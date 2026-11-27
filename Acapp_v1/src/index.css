@@ -1,0 +1,111 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  background: #94a3b8;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Phone shell */
+.phone-shell {
+  width: 393px;
+  height: 852px;
+  background: #dff2f8;
+  border-radius: 48px;
+  box-shadow:
+    0 0 0 10px #1e293b,
+    0 0 0 12px #334155,
+    0 32px 80px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Status bar */
+.phone-status-bar {
+  flex-shrink: 0;
+  height: 44px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 28px 0;
+  z-index: 10;
+}
+
+.status-time {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f1419;
+}
+
+.status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Body: scrollable content + sticky nav */
+.phone-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Scrollable area */
+.phone-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.phone-content::-webkit-scrollbar {
+  display: none;
+}
+
+/* Nav always at bottom of phone */
+.phone-nav {
+  flex-shrink: 0;
+}
+
+/* On real mobile — fill full screen, no shell */
+@media (max-width: 430px) {
+  body {
+    background: #dff2f8;
+  }
+
+  .phone-shell {
+    width: 100vw;
+    height: 100svh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .phone-status-bar {
+    display: none;
+  }
+}

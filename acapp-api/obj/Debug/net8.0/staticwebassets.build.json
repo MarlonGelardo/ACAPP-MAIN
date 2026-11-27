@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "C9xahqo3xrXnS1b8joVI6snr5wXPbNRPMoRV9Me9NS8=",
+  "Source": "acapp-api",
+  "BasePath": "_content/acapp-api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}

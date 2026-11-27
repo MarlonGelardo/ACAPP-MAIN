@@ -1,0 +1,76 @@
+import { useNavigate } from 'react-router-dom';
+import BottomNav from '../../components/BottomNav';
+import PhoneShell from '../../components/PhoneShell';
+
+const classes = [
+  { code: 'PC316', section: 'SECTION 1A', name: 'System Analysis and Design', instructor: 'Dr. Gabriel Santos', room: 'Room 204', schedule: 'Mon / Thu · 1:00–3:00 PM', featured: true },
+  { code: 'CS201', name: 'Data Structures', schedule: 'Tue / Fri · 3:30–5:00 PM · Lab 2', featured: false },
+  { code: 'CS304', name: 'Systems Architecture', schedule: 'Mon / Wed · 9:00–11:00 AM · R402', featured: false },
+];
+
+function MyClasses() {
+  const navigate = useNavigate();
+  return (
+    <PhoneShell nav={<BottomNav />}>
+      <div style={s.page}>
+        <div style={s.header}>
+          <button style={s.back} onClick={() => navigate('/student')}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <h1 style={s.title}>My classes</h1>
+        </div>
+        <p style={s.sub}>Student · BSIT · Section 1A</p>
+        <p style={s.sem}>1st semester · AY 2026–2027</p>
+
+        {classes.filter(c => c.featured).map(c => (
+          <div key={c.code} style={s.featured}>
+            <p style={s.featCode}>{c.code} · {c.section}</p>
+            <h2 style={s.featName}>{c.name}</h2>
+            <p style={s.featDetail}>{c.instructor} · {c.room}</p>
+            <p style={s.featDetail}>{c.schedule}</p>
+          </div>
+        ))}
+
+        {classes.filter(c => !c.featured).map(c => (
+          <div key={c.code} style={s.row}>
+            <div style={s.icon}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+            </div>
+            <div style={s.info}>
+              <p style={s.code}>{c.code} · {c.name}</p>
+              <p style={s.sched}>{c.schedule}</p>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        ))}
+
+        <button style={s.joinBtn}>+ Join a class</button>
+        <p style={s.hint}>Use the class code shared by your instructor.</p>
+        <div style={{ height: 16 }} />
+      </div>
+    </PhoneShell>
+  );
+}
+
+const s = {
+  page: { backgroundColor: '#dff2f8', padding: '20px 20px 0' },
+  header: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' },
+  back: { background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' },
+  title: { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
+  sub: { fontSize: '13px', color: '#6b7280', marginBottom: '12px' },
+  sem: { fontSize: '13px', fontWeight: '700', color: '#2563eb', marginBottom: '16px' },
+  featured: { backgroundColor: '#fff', borderRadius: '16px', padding: '20px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.07)' },
+  featCode: { fontSize: '12px', fontWeight: '700', color: '#2563eb', marginBottom: '8px' },
+  featName: { fontSize: '20px', fontWeight: '700', color: '#0f1419', marginBottom: '12px' },
+  featDetail: { fontSize: '13px', color: '#6b7280', marginBottom: '2px' },
+  row: { backgroundColor: '#fff', borderRadius: '14px', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  icon: { width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  info: { flex: 1 },
+  code: { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
+  sched: { fontSize: '12px', color: '#6b7280', margin: 0 },
+  joinBtn: { width: '100%', padding: '16px', backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '50px', fontSize: '16px', fontWeight: '700', cursor: 'pointer', marginTop: '20px' },
+  hint: { textAlign: 'center', fontSize: '12px', color: '#6b7280', marginTop: '10px' },
+};
+
+export default MyClasses;
+
