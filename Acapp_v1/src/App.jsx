@@ -2,18 +2,42 @@ import { Routes, Route } from 'react-router-dom';
 import Welcome from './pages/Welcome';
 import Login from './pages/Login';
 import Register from './pages/Register';
+
+// Student
 import StudentDashboard from './pages/student/StudentDashboard';
 import MyClasses from './pages/student/MyClasses';
 import Announcements from './pages/student/Announcements';
+import StudentInbox from './pages/student/StudentInbox';
 import Deadlines from './pages/student/Deadlines';
 import Profile from './pages/student/Profile';
+import StudentPulse from './pages/student/StudentPulse';
+import StudentGrades from './pages/student/StudentGrades';
+import StudentSchedule from './pages/student/StudentSchedule';
+import StudentResources from './pages/student/StudentResources';
+import StudentOrgs from './pages/student/StudentOrgs';
+
+// Faculty
 import FacultyDashboard from './pages/faculty/FacultyDashboard';
 import FacultyClasses from './pages/faculty/FacultyClasses';
 import FacultyAnnouncements from './pages/faculty/FacultyAnnouncements';
 import FacultyPulse from './pages/faculty/FacultyPulse';
 import FacultyProfile from './pages/faculty/FacultyProfile';
+import FacultyGrades from './pages/faculty/FacultyGrades';
+
+// Admin
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminInbox from './pages/admin/AdminInbox';
+import AdminPulse from './pages/admin/AdminPulse';
+import AdminProfile from './pages/admin/AdminProfile';
+import AdminTools from './pages/admin/AdminTools';
+import AdminUserManagement from './pages/admin/AdminUserManagement';
+import AdminRolesPermissions from './pages/admin/AdminRolesPermissions';
+import AdminSettings from './pages/admin/AdminSettings';
+import AdminDatabaseBackups from './pages/admin/AdminDatabaseBackups';
+import AdminLogsReports from './pages/admin/AdminLogsReports';
+import AdminCommunityReview from './pages/admin/AdminCommunityReview';
+import AdminCommunityAnnouncements from './pages/admin/AdminCommunityAnnouncements';
+import AdminCommunityEvents from './pages/admin/AdminCommunityEvents';
 
 function App() {
   return (
@@ -21,24 +45,42 @@ function App() {
       <Route path="/" element={<Welcome />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      
-      {/* Student routes */}
+
+      {/* ── Student ── */}
       <Route path="/student" element={<StudentDashboard />} />
       <Route path="/student/classes" element={<MyClasses />} />
-      <Route path="/student/inbox" element={<Announcements />} />
+      <Route path="/student/inbox" element={<StudentInbox />} />
+      <Route path="/student/announcements" element={<Announcements />} />
       <Route path="/student/deadlines" element={<Deadlines />} />
       <Route path="/student/profile" element={<Profile />} />
-      
-      {/* Faculty routes */}
+      <Route path="/student/pulse" element={<StudentPulse />} />
+      <Route path="/student/grades" element={<StudentGrades />} />
+      <Route path="/student/schedule" element={<StudentSchedule />} />
+      <Route path="/student/resources" element={<StudentResources />} />
+      <Route path="/student/orgs" element={<StudentOrgs />} />
+
+      {/* ── Faculty ── */}
       <Route path="/faculty" element={<FacultyDashboard />} />
       <Route path="/faculty/classes" element={<FacultyClasses />} />
       <Route path="/faculty/inbox" element={<FacultyAnnouncements />} />
       <Route path="/faculty/pulse" element={<FacultyPulse />} />
       <Route path="/faculty/profile" element={<FacultyProfile />} />
-      
-      {/* Admin routes */}
-      <Route path="/admin" element={<AdminDashboard />} />
-      <Route path="/admin/inbox" element={<AdminInbox />} />
+      <Route path="/faculty/grades" element={<FacultyGrades />} />
+
+      {/* ── Admin ── */}
+      <Route path="/admin"               element={<AdminDashboard />} />
+      <Route path="/admin/inbox"         element={<AdminInbox />} />
+      <Route path="/admin/pulse"         element={<AdminPulse />} />
+      <Route path="/admin/profile"       element={<AdminProfile />} />
+      <Route path="/admin/tools"         element={<AdminTools />} />
+      <Route path="/admin/users"         element={<AdminUserManagement />} />
+      <Route path="/admin/roles"         element={<AdminRolesPermissions />} />
+      <Route path="/admin/settings"      element={<AdminSettings />} />
+      <Route path="/admin/database"      element={<AdminDatabaseBackups />} />
+      <Route path="/admin/logs"          element={<AdminLogsReports />} />
+      <Route path="/admin/review"        element={<AdminCommunityReview />} />
+      <Route path="/admin/announcements" element={<AdminCommunityAnnouncements />} />
+      <Route path="/admin/events"        element={<AdminCommunityEvents />} />
     </Routes>
   );
 }

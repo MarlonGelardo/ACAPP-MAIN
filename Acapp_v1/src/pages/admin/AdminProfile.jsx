@@ -1,0 +1,231 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import PhoneShell from '../../components/PhoneShell';
+import AdminBottomNav from '../../components/AdminBottomNav';
+
+export default function AdminProfile() {
+  const navigate = useNavigate();
+  const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || 'System');
+  const [lastName,  setLastName]  = useState(localStorage.getItem('lastName')  || 'Admin');
+  const [email,     setEmail]     = useState(localStorage.getItem('email')     || 'admin@academic.edu');
+  const [phone,     setPhone]     = useState('+63 (917) 000 0001');
+
+  // 'profile' | 'edit' | 'notifications' | 'password'
+  const [view, setView] = useState('profile');
+  const [toast, setToast] = useState('');
+
+  // Notification prefs — lifted here so hooks never run conditionally
+  const [notifPrefs, setNotifPrefs] = useState({
+    'System alerts': true,
+    'User activity reports': true,
+    'Backup notifications': true,
+    'Community review alerts': false,
+    'Login anomalies': true,
+  });
+
+  function showToast(msg) {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2500);
+  }
+
+  function handleLogout() {
+    localStorage.clear();
+    navigate('/login');
+  }
+
+  function handleSaveEdit() {
+    localStorage.setItem('firstName', firstName);
+    localStorage.setItem('lastName',  lastName);
+    localStorage.setItem('email',     email);
+    localStorage.setItem('name',      `${firstName} ${lastName}`);
+    setView('profile');
+    showToast('Profile updated successfully.');
+  }
+
+  /* ── Edit view ── */
+  if (view === 'edit') {
+    return (
+      <PhoneShell nav={<AdminBottomNav />}>
+        <div style={s.page}>
+          <div style={s.topBar}>
+            <button style={s.backBtn} onClick={() => setView('profile')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+            </button>
+            <h1 style={s.title}>Edit profile</h1>
+          </div>
+          <div style={s.card}>
+            {[
+              { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Robert' },
+              { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Jose' },
+              { label: 'Email',      val: email,     set: setEmail,     type: 'email', placeholder: 'e.g. admin@academic.edu' },
+              { label: 'Phone',      val: phone,     set: setPhone,     type: 'tel',   placeholder: 'e.g. +63 917 000 0001' },
+            ].map((f, i) => (
+              <div key={i} style={s.field}>
+                <p style={s.fieldLabel}>{f.label}</p>
+                <input style={s.input} type={f.type || 'text'} value={f.val} placeholder={f.placeholder} onChange={e => f.set(e.target.value)} />
+              </div>
+            ))}
+          </div>
+          <button style={s.editBtn} onClick={handleSaveEdit}>Save changes</button>
+          <button style={s.cancelBtn} onClick={() => setView('profile')}>Cancel</button>
+          <div style={{ height: 16 }} />
+        </div>
+      </PhoneShell>
+    );
+  }
+
+  /* ── Notifications view ── */
+  if (view === 'notifications') {
+    return (
+      <PhoneShell nav={<AdminBottomNav />}>
+        <div style={s.page}>
+          <div style={s.topBar}>
+            <button style={s.backBtn} onClick={() => setView('profile')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+            </button>
+            <h1 style={s.title}>Notification Preferences</h1>
+          </div>
+          <div style={s.card}>
+            {Object.entries(notifPrefs).map(([label, on], i) => (
+              <div key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1 }}>
+                <span style={s.settingLabel}>{label}</span>
+                <button
+                  onClick={() => setNotifPrefs(p => ({ ...p, [label]: !p[label] }))}
+                  style={{ ...s.toggle, backgroundColor: on ? '#2563eb' : '#d1d5db', border: 'none', cursor: 'pointer' }}
+                >
+                  <div style={{ ...s.toggleThumb, transform: on ? 'translateX(18px)' : 'translateX(2px)' }} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <button style={s.editBtn} onClick={() => { setView('profile'); showToast('Notification preferences saved.'); }}>Save preferences</button>
+          <div style={{ height: 16 }} />
+        </div>
+      </PhoneShell>
+    );
+  }
+
+  /* ── Change password view ── */
+  if (view === 'password') {
+    return (
+      <PhoneShell nav={<AdminBottomNav />}>
+        <div style={s.page}>
+          <div style={s.topBar}>
+            <button style={s.backBtn} onClick={() => setView('profile')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+            </button>
+            <h1 style={s.title}>Change Password</h1>
+          </div>
+          <div style={s.card}>
+            {['Current password', 'New password', 'Confirm new password'].map((label, i) => (
+              <div key={i} style={s.field}>
+                <p style={s.fieldLabel}>{label}</p>
+                <input style={s.input} type="password" placeholder="••••••••••••" />
+              </div>
+            ))}
+          </div>
+          <button style={s.editBtn} onClick={() => { setView('profile'); showToast('Password changed successfully.'); }}>Update password</button>
+          <button style={s.cancelBtn} onClick={() => setView('profile')}>Cancel</button>
+          <div style={{ height: 16 }} />
+        </div>
+      </PhoneShell>
+    );
+  }
+
+  /* ── Main profile view ── */
+  const SETTINGS = [
+    { label: 'Notification Preferences', action: () => setView('notifications'), icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
+    { label: 'Change Password',          action: () => setView('password'),       icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> },
+    { label: 'Roles & Permissions',      action: () => navigate('/admin/roles'),  icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> },
+  ];
+
+  return (
+    <PhoneShell nav={<AdminBottomNav />}>
+      <div style={{ ...s.page, position: 'relative' }}>
+        {toast !== '' && <div style={s.toast}><p style={s.toastText}>{toast}</p></div>}
+
+        <div style={s.topBar}>
+          <button style={s.backBtn} onClick={() => navigate(-1)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+          </button>
+          <h1 style={s.title}>My profile</h1>
+        </div>
+
+        <div style={s.avatarCard}>
+          <div style={s.avatar}>
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <p style={s.name}>{firstName} {lastName}</p>
+          <p style={s.role}>Administrator</p>
+        </div>
+
+        <div style={s.section}>
+          <p style={s.sectionTitle}>Admin details</p>
+          <div style={s.card}>
+            {[
+              { label: 'Admin ID',    value: 'ADMIN-0001' },
+              { label: 'Email',       value: email },
+              { label: 'Phone',       value: phone },
+              { label: 'Department',  value: 'Academic Administration' },
+              { label: 'Campus',      value: 'Main Campus' },
+              { label: 'Access Level',value: 'Full Access' },
+            ].map((row, i) => (
+              <div key={i} style={{ ...s.row, borderTopWidth: i === 0 ? 0 : 1 }}>
+                <span style={s.rowLabel}>{row.label}</span>
+                <span style={s.rowValue}>{row.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={s.section}>
+          <p style={s.sectionTitle}>Account Settings</p>
+          <div style={s.card}>
+            {SETTINGS.map((item, i) => (
+              <button key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1, width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }} onClick={item.action}>
+                {item.icon}
+                <span style={s.settingLabel}>{item.label}</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button style={s.editBtn} onClick={() => setView('edit')}>Edit profile</button>
+        <button style={s.logoutBtn} onClick={handleLogout}>Log out</button>
+        <div style={{ height: 16 }} />
+      </div>
+    </PhoneShell>
+  );
+}
+
+const s = {
+  page: { backgroundColor: '#dff2f8', padding: '16px 16px 0', minHeight: '100%' },
+  topBar: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' },
+  backBtn: { background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' },
+  title: { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
+  avatarCard: { backgroundColor: '#fff', borderRadius: '16px', padding: '24px 16px', textAlign: 'center', marginBottom: '14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  avatar: { width: '80px', height: '80px', borderRadius: '50%', backgroundColor: '#e5e7eb', margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: '18px', fontWeight: '700', color: '#0f1419', margin: '0 0 4px' },
+  role: { fontSize: '13px', color: '#2563eb', fontWeight: '600', margin: 0 },
+  section: { marginBottom: '14px' },
+  sectionTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 8px' },
+  card: { backgroundColor: '#fff', borderRadius: '14px', padding: '0 14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  row: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderTop: '1px solid #f3f4f6' },
+  rowLabel: { fontSize: '13px', color: '#6b7280' },
+  rowValue: { fontSize: '13px', fontWeight: '600', color: '#0f1419', textAlign: 'right', maxWidth: '55%' },
+  settingRow: { display: 'flex', alignItems: 'center', gap: '10px', padding: '13px 0', borderTop: '1px solid #f3f4f6', cursor: 'pointer' },
+  settingLabel: { flex: 1, fontSize: '13px', color: '#0f1419' },
+  editBtn: { width: '100%', backgroundColor: '#1e3a8a', color: '#fff', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', marginBottom: '10px' },
+  logoutBtn: { width: '100%', backgroundColor: '#fef2f2', color: '#dc2626', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '14px', fontWeight: '700', cursor: 'pointer' },
+  cancelBtn: { width: '100%', backgroundColor: '#f3f4f6', color: '#374151', border: 'none', borderRadius: '12px', padding: '13px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  field: { padding: '10px 0', borderTop: '1px solid #f3f4f6' },
+  fieldLabel: { fontSize: '12px', fontWeight: '600', color: '#6b7280', margin: '0 0 6px' },
+  input: { width: '100%', padding: '11px 13px', fontSize: '14px', border: '1.5px solid #e5e7eb', borderRadius: '10px', outline: 'none', backgroundColor: '#fff', color: '#0f1419', boxSizing: 'border-box' },
+  toggle: { width: '40px', height: '22px', borderRadius: '11px', border: 'none', position: 'relative', flexShrink: 0 },
+  toggleThumb: { position: 'absolute', top: '2px', width: '18px', height: '18px', borderRadius: '50%', backgroundColor: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', transition: 'transform 0.2s' },
+  toast: { position: 'absolute', top: '12px', left: '16px', right: '16px', backgroundColor: '#1e3a8a', borderRadius: '10px', padding: '12px 16px', zIndex: 99 },
+  toastText: { fontSize: '13px', color: '#fff', fontWeight: '600', margin: 0, textAlign: 'center' },
+};

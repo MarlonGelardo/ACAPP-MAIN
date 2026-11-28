@@ -19,17 +19,17 @@ const activities = [
 ];
 
 const quickActions = [
-  { label: '+ Add New User', route: '/admin' },
-  { label: 'Generate Report', route: '/admin' },
-  { label: 'Database Backup', route: '/admin' },
-  { label: 'Config Security', route: '/admin' },
+  { label: '+ Add New User',  route: '/admin/users' },
+  { label: 'Generate Report', route: '/admin/logs' },
+  { label: 'Database Backup', route: '/admin/database' },
+  { label: 'Config Security', route: '/admin/settings' },
 ];
 
 const adminServices = [
-  { label: 'User Management', route: '/admin' },
-  { label: 'Roles & Permissions', route: '/admin' },
-  { label: 'Community Review', route: '/admin' },
-  { label: 'Administration Tools', route: '/admin' },
+  { label: 'User Management',     route: '/admin/users' },
+  { label: 'Roles & Permissions', route: '/admin/roles' },
+  { label: 'Community Review',    route: '/admin/review' },
+  { label: 'Administration Tools',route: '/admin/tools' },
 ];
 
 function AdminDashboard() {

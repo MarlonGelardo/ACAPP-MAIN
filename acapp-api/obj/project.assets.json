@@ -4173,11 +4173,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\FinalProject\\acapp-api\\acapp-api.csproj",
+      "projectUniqueName": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
       "projectName": "acapp-api",
-      "projectPath": "C:\\FinalProject\\acapp-api\\acapp-api.csproj",
+      "projectPath": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
       "packagesPath": "C:\\Users\\admin\\.nuget\\packages\\",
-      "outputPath": "C:\\FinalProject\\acapp-api\\obj\\",
+      "outputPath": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\admin\\AppData\\Roaming\\NuGet\\NuGet.Config"

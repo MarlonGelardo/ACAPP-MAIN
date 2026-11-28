@@ -30,9 +30,6 @@ function Welcome() {
           <button style={s.loginBtn} onClick={() => navigate('/login')}>
             Log in
           </button>
-          <button style={s.adminBtn} onClick={() => navigate('/login')}>
-            Admin log in
-          </button>
         </div>
 
       </div>
@@ -107,17 +104,6 @@ const s = {
     border: 'none',
     borderRadius: '50px',
     fontSize: '16px',
-    fontWeight: '700',
-    cursor: 'pointer',
-  },
-  adminBtn: {
-    width: '100%',
-    padding: '16px',
-    backgroundColor: '#1e40af',
-    color: '#ffffff',
-    border: 'none',
-    borderRadius: '50px',
-    fontSize: '15px',
     fontWeight: '700',
     cursor: 'pointer',
   },

@@ -37,7 +37,7 @@ function FacultyClasses() {
       <div style={s.page}>
         {/* Header */}
         <div style={s.topBar}>
-          <button style={s.backBtn} onClick={() => navigate('/faculty')}>
+          <button style={s.backBtn} onClick={() => navigate(-1)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M19 12H5M12 5l-7 7 7 7"/>
             </svg>
