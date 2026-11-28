@@ -72,10 +72,10 @@ public class AuthService : IAuthService
         var newUser = new User
         {
             FirstName = request.FirstName,
-            LastName = request.LastName,
-            Username = request.Username,
-            Email = request.Email,
-            Role = request.Role,
+            LastName  = request.LastName,
+            Username  = request.Username,
+            Email     = request.Email,
+            Role      = request.Role,
         };
 
         newUser.PasswordHash = _passwordHasher.HashPassword(newUser, request.Password);
@@ -85,8 +85,53 @@ public class AuthService : IAuthService
 
         return new RegisterResponse
         {
-            Id = newUser.Id,
+            Id      = newUser.Id,
             Message = "Registration successful"
+        };
+    }
+
+    public async Task<List<UserDto>> GetAllUsersAsync()
+    {
+        return await _DbContext.Users
+            .Select(u => new UserDto
+            {
+                Id        = u.Id,
+                FirstName = u.FirstName,
+                LastName  = u.LastName,
+                Username  = u.Username,
+                Email     = u.Email,
+                Role      = u.Role,
+                SubRole   = u.SubRole,
+                IsActive  = u.IsActive,
+            })
+            .ToListAsync();
+    }
+
+    public async Task<UserDto?> UpdateRoleAsync(int userId, UpdateRoleRequest request)
+    {
+        var validRoles = new[] { "Student", "Faculty", "Admin" };
+        if (!validRoles.Contains(request.Role))
+            throw new ArgumentException($"Invalid role '{request.Role}'.");
+
+        var user = await _DbContext.Users.FindAsync(userId);
+        if (user == null) return null;
+
+        user.Role    = request.Role;
+        user.SubRole = request.SubRole ?? "none";
+        user.UpdatedAt = DateTime.UtcNow;
+
+        await _DbContext.SaveChangesAsync();
+
+        return new UserDto
+        {
+            Id        = user.Id,
+            FirstName = user.FirstName,
+            LastName  = user.LastName,
+            Username  = user.Username,
+            Email     = user.Email,
+            Role      = user.Role,
+            SubRole   = user.SubRole,
+            IsActive  = user.IsActive,
         };
     }
 }

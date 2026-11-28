@@ -67,15 +67,44 @@ function Login() {
 
       localStorage.setItem('token', data.token);
       localStorage.setItem('role', data.role);
+
+      // Fetch real name + profile from the database
       try {
-        const payload = JSON.parse(atob(data.token.split('.')[1]));
-        const firstName = payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname'] || payload.given_name || '';
-        const lastName  = payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname']  || payload.family_name || '';
-        localStorage.setItem('firstName', firstName);
-        localStorage.setItem('lastName', lastName);
-        localStorage.setItem('name', [firstName, lastName].filter(Boolean).join(' ') || role);
-        localStorage.setItem('email', payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] || payload.email || '');
-      } catch {}
+        // Try by email first, then by username (identifier may be either)
+        let user = null;
+        const byEmail = await fetch(
+          `http://localhost:5286/api/Auto/users/me?email=${encodeURIComponent(form.identifier)}`
+        );
+        if (byEmail.ok) {
+          user = await byEmail.json();
+        } else {
+          // identifier might be a username — fetch all and find by username
+          const all = await fetch(`http://localhost:5286/api/Auto/users`);
+          if (all.ok) {
+            const list = await all.json();
+            const arr = Array.isArray(list) ? list : list.value ?? [];
+            user = arr.find(u => u.username === form.identifier || u.email === form.identifier) || null;
+          }
+        }
+
+        if (user) {
+          const firstName = user.firstName || '';
+          const lastName  = user.lastName  || '';
+          const fullName  = `${firstName} ${lastName}`.trim();
+          localStorage.setItem('firstName', firstName);
+          localStorage.setItem('lastName',  lastName);
+          localStorage.setItem('name',      fullName || data.role);
+          localStorage.setItem('email',     user.email || form.identifier);
+          localStorage.setItem('username',  user.username || '');
+          localStorage.setItem('subRole',   user.subRole || 'none');
+        } else {
+          localStorage.setItem('email', form.identifier);
+          localStorage.setItem('name',  data.role);
+        }
+      } catch {
+        localStorage.setItem('email', form.identifier);
+        localStorage.setItem('name',  data.role);
+      }
 
       if (data.role === 'Admin') navigate('/admin');
       else if (data.role === 'Faculty') navigate('/faculty');

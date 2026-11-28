@@ -57,6 +57,13 @@ namespace acapp_api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("SubRole")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("none");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 

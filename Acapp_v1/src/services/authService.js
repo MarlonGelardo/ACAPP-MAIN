@@ -40,3 +40,30 @@ export const loginUser = async ({ identifier, password }) => {
 
   return data; // { token, role, message, expiration }
 };
+
+// ── Admin user management ──────────────────────────────────────
+
+export const getAllUsers = async () => {
+  const response = await fetch(`${API_BASE_URL}/users`);
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(data.message || 'Failed to fetch users');
+  return Array.isArray(data) ? data : data.value ?? [];
+};
+
+export const getMyProfile = async (email) => {
+  const response = await fetch(`${API_BASE_URL}/users/me?email=${encodeURIComponent(email)}`);
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(data.message || 'User not found');
+  return data; // { id, firstName, lastName, email, role, subRole, isActive }
+};
+
+export const updateUserRole = async (userId, role, subRole = 'none') => {
+  const response = await fetch(`${API_BASE_URL}/users/${userId}/role`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role, subRole }),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(data.message || 'Failed to update role');
+  return data; // { message, user }
+};

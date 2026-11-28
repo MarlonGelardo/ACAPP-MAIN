@@ -23,6 +23,7 @@ namespace acapp_api.Data
                         entity.Property(u => u.Email).IsRequired().HasMaxLength(256);
                         entity.Property(u => u.PasswordHash).IsRequired();
                         entity.Property(u => u.Role).IsRequired().HasMaxLength(20);
+                        entity.Property(u => u.SubRole).HasMaxLength(20).HasDefaultValue("none");
                         entity.HasIndex(u => u.Username).IsUnique();
                         entity.HasIndex(u => u.Email).IsUnique();
                     });

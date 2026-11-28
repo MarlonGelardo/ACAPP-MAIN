@@ -1,14 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
-
-const INIT_USERS = [
-  { initials: 'MG', name: 'Marlon Gelardo',  email: 'marlongel@academic.edu', role: 'Student', id: '2026-0892', dept: 'Computer Science',       active: true },
-  { initials: 'JS', name: 'Jane Santos',      email: 'j.smith@academic.edu',   role: 'Faculty', id: '2026-0210', dept: 'Information Technology', active: true },
-  { initials: 'RJ', name: 'Robert Jose',      email: 'r.jose@admin.edu',       role: 'Admin',   id: 'ADMIN-001', dept: 'Academic Administration',active: true },
-  { initials: 'ED', name: 'Emily Dalubatan',  email: 'emily.d@academic.edu',   role: 'Student', id: '2026-0314', dept: 'Computer Science',       active: true },
-];
+import { getAllUsers, updateUserRole } from '../../services/authService';
 
 const ROLES  = ['Student', 'Faculty', 'Admin'];
 const DEPTS  = ['Computer Science', 'Information Technology', 'Academic Administration', 'Department of Engineering'];
@@ -79,9 +73,11 @@ const m = {
 export default function AdminUserManagement() {
   const navigate = useNavigate();
 
-  const [users,    setUsers]    = useState(INIT_USERS);
+  const [users,    setUsers]    = useState([]);
+  const [loading,  setLoading]  = useState(true);
+  const [apiError, setApiError] = useState('');
   const [search,   setSearch]   = useState('');
-  const [selected, setSelected] = useState(INIT_USERS[0]);
+  const [selected, setSelected] = useState(null);
 
   /* which modal is open: null | 'add' | 'edit' | 'modify' | 'deactivate' | 'success' */
   const [modal,  setModal]  = useState(null);
@@ -98,6 +94,30 @@ export default function AdminUserManagement() {
   const [studentSubRole, setStudentSubRole] = useState('none');
   const [showRoleConfirm, setShowRoleConfirm] = useState(false);
   const [prevRole, setPrevRole]         = useState('');
+  const [modifyLoading, setModifyLoading] = useState(false);
+  const [modifyError,   setModifyError]   = useState('');
+
+  // Load users from API on mount
+  useEffect(() => {
+    getAllUsers()
+      .then(data => {
+        const mapped = data.map(u => ({
+          dbId:     u.id,
+          initials: mkInitials(`${u.firstName} ${u.lastName}`),
+          name:     `${u.firstName} ${u.lastName}`,
+          email:    u.email,
+          role:     u.role,
+          subRole:  u.subRole || 'none',
+          id:       u.username,
+          dept:     'Academic',
+          active:   u.isActive,
+        }));
+        setUsers(mapped);
+        if (mapped.length > 0) setSelected(mapped[0]);
+      })
+      .catch(err => setApiError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
 
   /* helpers */
   function openEdit(u) {
@@ -148,19 +168,29 @@ export default function AdminUserManagement() {
   }
 
   /* ── Modify Role submit ── */
-  function handleModify() {
-    // For students, store subRole but keep main role as Student
+  async function handleModify() {
     const finalRole    = newRole;
     const finalSubRole = newRole === 'Student' ? studentSubRole : 'none';
-    setUsers(prev => prev.map(u =>
-      u.name === selected.name ? { ...u, role: finalRole, subRole: finalSubRole } : u
-    ));
-    setSelected(prev => ({ ...prev, role: finalRole, subRole: finalSubRole }));
-    // Persist to localStorage so StudentDashboard reflects it immediately
-    if (finalRole === 'Student') {
-      localStorage.setItem('subRole', finalSubRole);
+    setModifyLoading(true);
+    setModifyError('');
+    try {
+      await updateUserRole(selected.dbId, finalRole, finalSubRole);
+      // Update local state to reflect DB change
+      setUsers(prev => prev.map(u =>
+        u.dbId === selected.dbId ? { ...u, role: finalRole, subRole: finalSubRole } : u
+      ));
+      setSelected(prev => ({ ...prev, role: finalRole, subRole: finalSubRole }));
+      // Persist subRole to localStorage if it's the logged-in student
+      const myEmail = localStorage.getItem('email');
+      if (selected.email === myEmail && finalRole === 'Student') {
+        localStorage.setItem('subRole', finalSubRole);
+      }
+      setShowRoleConfirm(true);
+    } catch (err) {
+      setModifyError(err.message);
+    } finally {
+      setModifyLoading(false);
     }
-    setShowRoleConfirm(true);
   }
 
   /* ── Deactivate submit ── */
@@ -208,7 +238,9 @@ export default function AdminUserManagement() {
         {/* ── Directory ── */}
         <div style={s.card}>
           <p style={s.cardTitle}>User Directory</p>
-          {filtered.map((u, i) => (
+          {loading && <p style={s.empty}>Loading users...</p>}
+          {apiError !== '' && <p style={{ ...s.empty, color: '#dc2626' }}>{apiError}</p>}
+          {!loading && filtered.map((u, i) => (
             <button
               key={i}
               style={{ ...s.userRow, backgroundColor: selected?.name === u.name ? '#eff6ff' : '#fff', borderTopWidth: i === 0 ? 0 : 1, opacity: u.active ? 1 : 0.5 }}
@@ -498,15 +530,14 @@ export default function AdminUserManagement() {
             <div style={sh.card}>
               <p style={{ fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 14px' }}>Select system role</p>
               {ROLES.map(r => {
-                const isCurrent = r === selected?.role && (r !== 'Student');
-                const isChosen  = r === newRole;
+                const isChosen = r === newRole;
                 return (
                   <button key={r} style={sh.radioRow} onClick={() => setNewRole(r)}>
                     <div style={{ ...sh.radioOuter, borderColor: isChosen ? '#2563eb' : '#d1d5db' }}>
                       {isChosen && <div style={sh.radioInner} />}
                     </div>
                     <span style={{ fontSize: '14px', color: '#0f1419', fontWeight: isChosen ? '700' : '400' }}>
-                      {ROLE_LABELS[r]}{isCurrent ? ' (Current)' : ''}
+                      {ROLE_LABELS[r]}{r === selected?.role ? ' (Current)' : ''}
                     </span>
                   </button>
                 );
@@ -538,7 +569,10 @@ export default function AdminUserManagement() {
               </div>
             )}
 
-            <button style={{ ...sh.primaryBtn, marginTop: '4px' }} onClick={handleModify}>Apply Role Modification</button>
+            <button style={{ ...sh.primaryBtn, marginTop: '4px', opacity: modifyLoading ? 0.7 : 1 }} onClick={handleModify} disabled={modifyLoading}>
+              {modifyLoading ? 'Applying...' : 'Apply Role Modification'}
+            </button>
+            {modifyError !== '' && <p style={{ fontSize: '12px', color: '#dc2626', marginTop: '8px', textAlign: 'center' }}>{modifyError}</p>}
 
             {/* Access rights note */}
             <div style={{ ...sh.policyCard, marginTop: '10px' }}>
