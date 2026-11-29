@@ -9,6 +9,9 @@ lerna-debug.log*
 
 node_modules
 dist
+
+# Secrets. Commit .env.example only.
+.env
 dist-ssr
 *.local
 
