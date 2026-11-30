@@ -63,7 +63,7 @@ export default function FacultyClasses() {
           </div>
           <div style={s.actionRow}>
             <button style={s.actionBtn} onClick={() => navigate('/faculty/grades')}>Grade entry</button>
-            <button style={s.actionBtn} onClick={() => navigate('/faculty/inbox')}>Announcements</button>
+            <button style={s.actionBtn} onClick={() => navigate('/faculty/announcements')}>Announcements</button>
           </div>
           <button style={s.backFullBtn} onClick={() => setSelected(null)}>Back to classes</button>
           <div style={{ height: 16 }} />

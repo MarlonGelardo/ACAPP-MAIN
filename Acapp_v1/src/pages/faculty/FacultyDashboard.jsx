@@ -8,7 +8,7 @@ const quickActions = [
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> },
   { label: 'Grades',      color: '#16a34a', bg: '#f0fdf4', route: '/faculty/grades',
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> },
-  { label: 'Modules',     color: '#ea580c', bg: '#fff7ed', route: '/faculty/inbox',
+  { label: 'Modules',     color: '#ea580c', bg: '#fff7ed', route: '/faculty/announcements',
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> },
   { label: 'Class access', color: '#dc2626', bg: '#fef2f2', route: '/faculty/classes',
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> },
@@ -16,7 +16,7 @@ const quickActions = [
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg> },
   { label: 'Files',       color: '#16a34a', bg: '#f0fdf4', route: '/faculty/grades',
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg> },
-  { label: 'Activities',  color: '#ea580c', bg: '#fff7ed', route: '/faculty/inbox',
+  { label: 'Activities',  color: '#ea580c', bg: '#fff7ed', route: '/faculty/announcements',
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
   { label: 'Pulse',       color: '#7c3aed', bg: '#f5f3ff', route: '/faculty/pulse',
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> },
@@ -105,7 +105,7 @@ export default function FacultyDashboard() {
           {[
             { label: 'My Classes',     value: '4',  color: '#2563eb', route: '/faculty/classes',
               icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg> },
-            { label: 'Announcements',  value: '3',  color: '#16a34a', route: '/faculty/inbox',
+            { label: 'Announcements',  value: '3',  color: '#16a34a', route: '/faculty/announcements',
               icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg> },
             { label: 'Pending Grades', value: '12', color: '#dc2626', route: '/faculty/grades',
               icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> },
@@ -144,7 +144,7 @@ export default function FacultyDashboard() {
         <div style={s.section}>
           <div style={s.sectionRow}>
             <span style={s.sectionTitle}>Recent Announcements</span>
-            <button style={s.viewAll} onClick={() => navigate('/faculty/inbox')}>View All</button>
+            <button style={s.viewAll} onClick={() => navigate('/faculty/announcements')}>View All</button>
           </div>
           <div style={{ ...s.card, borderLeft: '4px solid #f97316', backgroundColor: '#fff7ed' }}>
             <div style={s.annRow}>

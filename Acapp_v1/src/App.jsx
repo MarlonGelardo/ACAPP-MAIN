@@ -6,6 +6,8 @@ import Register from './pages/Register';
 // Student
 import StudentDashboard from './pages/student/StudentDashboard';
 import MyClasses from './pages/student/MyClasses';
+import StudentClassDetail from './pages/student/StudentClassDetail';
+import StudentLearningMaterials from './pages/student/StudentLearningMaterials';
 import Announcements from './pages/student/Announcements';
 import StudentInbox from './pages/student/StudentInbox';
 import Deadlines from './pages/student/Deadlines';
@@ -19,6 +21,7 @@ import StudentOrgs from './pages/student/StudentOrgs';
 // Faculty
 import FacultyDashboard from './pages/faculty/FacultyDashboard';
 import FacultyClasses from './pages/faculty/FacultyClasses';
+import FacultyInbox from './pages/faculty/FacultyInbox';
 import FacultyAnnouncements from './pages/faculty/FacultyAnnouncements';
 import FacultyPulse from './pages/faculty/FacultyPulse';
 import FacultyProfile from './pages/faculty/FacultyProfile';
@@ -49,6 +52,8 @@ function App() {
       {/* ── Student ── */}
       <Route path="/student" element={<StudentDashboard />} />
       <Route path="/student/classes" element={<MyClasses />} />
+      <Route path="/student/class/:code" element={<StudentClassDetail />} />
+      <Route path="/student/learning-materials" element={<StudentLearningMaterials />} />
       <Route path="/student/inbox" element={<StudentInbox />} />
       <Route path="/student/announcements" element={<Announcements />} />
       <Route path="/student/deadlines" element={<Deadlines />} />
@@ -62,7 +67,8 @@ function App() {
       {/* ── Faculty ── */}
       <Route path="/faculty" element={<FacultyDashboard />} />
       <Route path="/faculty/classes" element={<FacultyClasses />} />
-      <Route path="/faculty/inbox" element={<FacultyAnnouncements />} />
+      <Route path="/faculty/inbox" element={<FacultyInbox />} />
+      <Route path="/faculty/announcements" element={<FacultyAnnouncements />} />
       <Route path="/faculty/pulse" element={<FacultyPulse />} />
       <Route path="/faculty/profile" element={<FacultyProfile />} />
       <Route path="/faculty/grades" element={<FacultyGrades />} />

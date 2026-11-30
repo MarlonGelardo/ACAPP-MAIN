@@ -3,41 +3,39 @@ import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import BottomNav from '../../components/BottomNav';
 
-const SUBJECTS = {
-  '1st': [
-    { code: 'PC316', name: 'System Analysis and Design',    grade: '1.25', units: 3, status: 'Passed' },
-    { code: 'CS304', name: 'Systems Architecture',           grade: '1.50', units: 3, status: 'Passed' },
-    { code: 'CS201', name: 'Data Structures & Algorithms',  grade: '1.75', units: 3, status: 'Passed' },
-    { code: 'IT102', name: 'Web Development Basics',        grade: '2.00', units: 3, status: 'Passed' },
-    { code: 'GE001', name: 'Ethics',                         grade: 'INC',  units: 3, status: 'Incomplete' },
-  ],
-  '2nd': [
-    { code: 'CS401', name: 'Software Engineering',           grade: '—', units: 3, status: 'Ongoing' },
-    { code: 'IT301', name: 'Network Administration',         grade: '—', units: 3, status: 'Ongoing' },
-    { code: 'CS402', name: 'Operating Systems',              grade: '—', units: 3, status: 'Ongoing' },
-    { code: 'GE002', name: 'Filipino 2',                     grade: '—', units: 3, status: 'Ongoing' },
-  ],
+const GRADES_DATA = {
+  '1st': {
+    overall: 89.0,
+    earned: 178,
+    total: 200,
+    assessments: [
+      { name: 'Quiz 1',          score: 18,  max: 20  },
+      { name: 'ERP Worksheet #1', score: 45, max: 50  },
+      { name: 'Midterm exam',     score: 88, max: 100 },
+      { name: 'Participation',    score: 27, max: 30  },
+    ],
+    formula: '178 ÷ 200 × 100 = 89.0%. No weighting.',
+    note: 'Read-only · Contact Dr. Santos for corrections.\nERP Worksheet #2 is not graded yet.',
+  },
+  '2nd': {
+    overall: null,
+    earned: 0,
+    total: 200,
+    assessments: [
+      { name: 'Lab Activity 1', score: null, max: 50  },
+      { name: 'Quiz 3',         score: null, max: 20  },
+      { name: 'Finals exam',    score: null, max: 100 },
+      { name: 'Project',        score: null, max: 30  },
+    ],
+    formula: 'No grades published yet for this semester.',
+    note: 'Read-only · Grades will appear once published by faculty.',
+  },
 };
 
-const gradeColor = (g) => {
-  if (g === 'INC') return '#ea580c';
-  if (g === '—')   return '#9ca3af';
-  const n = parseFloat(g);
-  if (n <= 1.5) return '#16a34a';
-  if (n <= 2.0) return '#2563eb';
-  return '#6b7280';
-};
-
-function StudentGrades() {
+export default function StudentGrades() {
   const navigate = useNavigate();
   const [sem, setSem] = useState('1st');
-
-  const subjects = SUBJECTS[sem] || [];
-  const passed = subjects.filter(s => s.status === 'Passed');
-  const gwa = passed.length
-    ? (passed.reduce((sum, s) => sum + parseFloat(s.grade) * s.units, 0) /
-       passed.reduce((sum, s) => sum + s.units, 0)).toFixed(2)
-    : sem === '2nd' ? 'In progress' : '—';
+  const data = GRADES_DATA[sem];
 
   return (
     <PhoneShell nav={<BottomNav />}>
@@ -49,55 +47,58 @@ function StudentGrades() {
               <path d="M19 12H5M12 5l-7 7 7 7"/>
             </svg>
           </button>
-          <h1 style={s.title}>My Grades</h1>
+          <h1 style={s.title}>My grades</h1>
         </div>
         <p style={s.subtitle}>Student · BSIT · Section 1A</p>
 
-        {/* Sem selector */}
+        {/* Semester tabs */}
         <div style={s.tabs}>
-          {['1st', '2nd'].map((t) => (
+          {['1st', '2nd'].map(t => (
             <button key={t} style={{ ...s.tab, ...(sem === t ? s.tabActive : {}) }} onClick={() => setSem(t)}>
               {t} Semester
             </button>
           ))}
         </div>
 
-        {/* GWA summary */}
-        <div style={s.gwaCard}>
-          <div style={s.gwaLeft}>
-            <p style={s.gwaLabel}>General Weighted Average</p>
-            <p style={s.gwaValue}>{gwa}</p>
-          </div>
-          <div style={s.gwaSep} />
-          <div style={s.gwaRight}>
-            <p style={s.gwaLabel}>Units Earned</p>
-            <p style={s.gwaValue}>{passed.reduce((sum, s) => sum + s.units, 0)}</p>
+        {/* Overall grade card */}
+        <div style={s.overallCard}>
+          <p style={s.overallLabel}>CURRENT OVERALL GRADE</p>
+          <div style={s.overallRow}>
+            <p style={s.overallPct}>
+              {data.overall !== null ? `${data.overall.toFixed(1)}%` : '—'}
+            </p>
+            <div style={s.overallRight}>
+              <p style={s.overallPoints}>{data.earned} / {data.total} points</p>
+              <p style={s.overallNote}>Published results only</p>
+            </div>
           </div>
         </div>
 
-        {/* Grade list */}
-        <div style={s.list}>
-          {subjects.map((sub, i) => (
-            <div key={i} style={s.card}>
-              <div style={s.cardLeft}>
-                <div style={s.iconBox}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/>
-                  </svg>
-                </div>
-                <div>
-                  <p style={s.subCode}>{sub.code}</p>
-                  <p style={s.subName}>{sub.name}</p>
-                  <p style={s.subUnits}>{sub.units} units</p>
-                </div>
-              </div>
-              <div style={s.gradeBox}>
-                <p style={{ ...s.gradeNum, color: gradeColor(sub.grade) }}>{sub.grade}</p>
-                <p style={{ ...s.gradeStatus, color: sub.status === 'Passed' ? '#16a34a' : sub.status === 'Ongoing' ? '#2563eb' : '#ea580c' }}>{sub.status}</p>
-              </div>
+        {/* Assessment table */}
+        <div style={s.tableCard}>
+          <div style={s.tableHeader}>
+            <span style={s.colHeader}>Assessment</span>
+            <span style={s.colHeader}>Score</span>
+          </div>
+          {data.assessments.map((a, i) => (
+            <div key={i} style={{ ...s.tableRow, borderTopWidth: i === 0 ? 0 : 1 }}>
+              <span style={s.assessName}>{a.name}</span>
+              <span style={s.assessScore}>
+                {a.score !== null ? `${a.score} / ${a.max}` : '—'}
+              </span>
             </div>
           ))}
         </div>
+
+        {/* How grade is calculated */}
+        <div style={s.formulaCard}>
+          <p style={s.formulaTitle}>How your grade is calculated</p>
+          <p style={s.formulaText}>Total earned ÷ total possible × 100.</p>
+          <p style={s.formulaText}>{data.formula}</p>
+        </div>
+
+        {/* Footer note */}
+        <p style={s.footNote}>{data.note}</p>
 
         <div style={{ height: 16 }} />
       </div>
@@ -106,30 +107,29 @@ function StudentGrades() {
 }
 
 const s = {
-  page: { backgroundColor: '#dff2f8', padding: '16px 16px 0', minHeight: '100%' },
-  topBar: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' },
-  backBtn: { background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' },
-  title: { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
-  subtitle: { fontSize: '12px', color: '#6b7280', margin: '0 0 14px' },
-  tabs: { display: 'flex', gap: '8px', marginBottom: '14px' },
-  tab: { flex: 1, padding: '10px', borderRadius: '20px', border: '1px solid #e5e7eb', fontSize: '13px', fontWeight: '500', color: '#6b7280', backgroundColor: '#fff', cursor: 'pointer', textAlign: 'center' },
-  tabActive: { backgroundColor: '#2563eb', color: '#fff', border: '1px solid #2563eb' },
-  gwaCard: { backgroundColor: '#1e3a8a', borderRadius: '14px', padding: '16px 20px', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '16px' },
-  gwaLeft: { flex: 1 },
-  gwaRight: { flex: 1, textAlign: 'right' },
-  gwaSep: { width: '1px', height: '36px', backgroundColor: 'rgba(255,255,255,0.3)' },
-  gwaLabel: { fontSize: '11px', color: 'rgba(255,255,255,0.7)', margin: '0 0 4px' },
-  gwaValue: { fontSize: '24px', fontWeight: '700', color: '#fff', margin: 0 },
-  list: { display: 'flex', flexDirection: 'column', gap: '8px' },
-  card: { backgroundColor: '#fff', borderRadius: '14px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  cardLeft: { display: 'flex', gap: '10px', alignItems: 'center', flex: 1 },
-  iconBox: { backgroundColor: '#eff6ff', borderRadius: '8px', padding: '8px', flexShrink: 0 },
-  subCode: { fontSize: '11px', fontWeight: '700', color: '#2563eb', margin: '0 0 2px' },
-  subName: { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
-  subUnits: { fontSize: '11px', color: '#9ca3af', margin: 0 },
-  gradeBox: { textAlign: 'right', flexShrink: 0 },
-  gradeNum: { fontSize: '20px', fontWeight: '700', margin: '0 0 2px' },
-  gradeStatus: { fontSize: '10px', fontWeight: '600', margin: 0 },
+  page:          { backgroundColor: '#dff2f8', padding: '16px 16px 0', minHeight: '100%' },
+  topBar:        { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' },
+  backBtn:       { background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' },
+  title:         { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
+  subtitle:      { fontSize: '12px', color: '#6b7280', margin: '0 0 14px' },
+  tabs:          { display: 'flex', gap: '0', marginBottom: '14px', backgroundColor: '#e5e7eb', borderRadius: '10px', padding: '3px' },
+  tab:           { flex: 1, padding: '10px', borderRadius: '8px', border: 'none', fontSize: '13px', fontWeight: '500', color: '#6b7280', backgroundColor: 'transparent', cursor: 'pointer', textAlign: 'center' },
+  tabActive:     { backgroundColor: '#2563eb', color: '#fff', fontWeight: '700' },
+  overallCard:   { backgroundColor: '#fff', borderRadius: '14px', padding: '16px 18px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  overallLabel:  { fontSize: '11px', fontWeight: '700', color: '#2563eb', letterSpacing: '0.5px', margin: '0 0 8px' },
+  overallRow:    { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' },
+  overallPct:    { fontSize: '42px', fontWeight: '700', color: '#2563eb', margin: 0, lineHeight: 1 },
+  overallRight:  { textAlign: 'right' },
+  overallPoints: { fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' },
+  overallNote:   { fontSize: '11px', color: '#9ca3af', margin: 0 },
+  tableCard:     { backgroundColor: '#fff', borderRadius: '14px', padding: '0 16px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  tableHeader:   { display: 'flex', justifyContent: 'space-between', padding: '14px 0 10px', borderBottom: '1.5px solid #f3f4f6' },
+  colHeader:     { fontSize: '13px', fontWeight: '700', color: '#0f1419' },
+  tableRow:      { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', borderTop: '1px solid #f3f4f6' },
+  assessName:    { fontSize: '14px', color: '#374151' },
+  assessScore:   { fontSize: '14px', fontWeight: '700', color: '#0f1419' },
+  formulaCard:   { backgroundColor: '#eff6ff', borderRadius: '14px', padding: '14px 16px', marginBottom: '12px' },
+  formulaTitle:  { fontSize: '13px', fontWeight: '700', color: '#2563eb', margin: '0 0 6px' },
+  formulaText:   { fontSize: '12px', color: '#374151', margin: '0 0 2px', lineHeight: '1.5' },
+  footNote:      { fontSize: '11px', color: '#9ca3af', lineHeight: '1.6', whiteSpace: 'pre-line' },
 };
-
-export default StudentGrades;

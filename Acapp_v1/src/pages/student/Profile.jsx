@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
@@ -8,6 +8,7 @@ export default function Profile() {
   const [name,  setName]  = useState(localStorage.getItem('name')  || 'Student');
   const [email, setEmail] = useState(localStorage.getItem('email') || '—');
   const [phone, setPhone] = useState('+63 (917) 843 2911');
+  const [userId, setUserId] = useState(localStorage.getItem('username') || '2026-0148');
 
   const [view, setView] = useState('profile');
   const [toast, setToast] = useState('');
@@ -19,6 +20,23 @@ export default function Profile() {
     'Grade updates':       false,
     'Organization events': true,
   });
+
+  // Sync from DB on mount
+  useEffect(() => {
+    const e = localStorage.getItem('email');
+    if (!e) return;
+    fetch(`http://localhost:5286/api/Auto/users/me?email=${encodeURIComponent(e)}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(user => {
+        if (!user) return;
+        if (user.firstName || user.lastName) {
+          const full = `${user.firstName} ${user.lastName}`.trim();
+          localStorage.setItem('name', full); setName(full);
+        }
+        if (user.email)    { localStorage.setItem('email',    user.email);    setEmail(user.email); }
+        if (user.username) { localStorage.setItem('username', user.username); setUserId(user.username); }
+      }).catch(() => {});
+  }, []);
 
   function showToast(msg) {
     setToast(msg);
@@ -33,7 +51,7 @@ export default function Profile() {
   }
 
   const details = [
-    { label: 'Student ID:', value: '2026-0148' },
+    { label: 'Student ID:', value: userId },
     { label: 'Email:', value: email },
     { label: 'Phone:', value: phone },
     { label: 'Program:', value: 'BS Information Technology' },
