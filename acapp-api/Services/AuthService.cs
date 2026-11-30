@@ -18,12 +18,18 @@ public class AuthService : IAuthService
     private readonly AppDbContext _DbContext;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IConfiguration _configuration;
+    private readonly IRegistrationEmailVerificationService _registrationEmailVerificationService;
 
-    public AuthService(AppDbContext dbContext, IPasswordHasher<User> passwordHasher, IConfiguration configuration)
+    public AuthService(
+        AppDbContext dbContext,
+        IPasswordHasher<User> passwordHasher,
+        IConfiguration configuration,
+        IRegistrationEmailVerificationService registrationEmailVerificationService)
     {
         _DbContext = dbContext;
         _passwordHasher = passwordHasher;
         _configuration = configuration;
+        _registrationEmailVerificationService = registrationEmailVerificationService;
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
@@ -84,33 +90,48 @@ public class AuthService : IAuthService
         };
     }
 
-    public async Task<RegisterResponse> RegisterAsync(RegisterRequest request)
+    public async Task<RegisterResponse> RegisterAsync(
+        RegisterRequest request,
+        CancellationToken cancellationToken)
     {
         var role = request.Role.Trim();
         if (role != "Student" && role != "Faculty")
             throw new ArgumentException("Only student and faculty registration is allowed.");
 
+        var email = request.Email.Trim();
+        var normalizedEmail = email.ToLowerInvariant();
+        var username = request.Username.Trim();
         var existingUser = await _DbContext.Users.FirstOrDefaultAsync(
-            u => u.Email == request.Email || u.Username == request.Username);
+            user => user.Email.ToLower() == normalizedEmail || user.Username == username,
+            cancellationToken);
 
         if (existingUser != null)
         {
             throw new ArgumentException("Email or username already exists");
         }
 
+        if (!await _registrationEmailVerificationService.TryConsumeCodeAsync(
+                email,
+                request.VerificationCode,
+                cancellationToken))
+        {
+            throw new ArgumentException("The email verification code is invalid or expired.");
+        }
+
         var newUser = new User
         {
             FirstName = FormatPersonName(request.FirstName),
             LastName  = FormatPersonName(request.LastName),
-            Username  = request.Username,
-            Email     = request.Email,
+            Username  = username,
+            PhoneNumber = request.PhoneNumber.Trim(),
+            Email     = email,
             Role      = role,
         };
 
         newUser.PasswordHash = _passwordHasher.HashPassword(newUser, request.Password);
 
         _DbContext.Users.Add(newUser);
-        await _DbContext.SaveChangesAsync();
+        await _DbContext.SaveChangesAsync(cancellationToken);
 
         return new RegisterResponse
         {
@@ -128,6 +149,7 @@ public class AuthService : IAuthService
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Username = user.Username,
+                PhoneNumber = user.PhoneNumber,
                 Email = user.Email,
                 Role = user.Role,
                 SubRole = "none",
@@ -155,6 +177,7 @@ public class AuthService : IAuthService
             FirstName = firstName,
             LastName = lastName,
             Username = username,
+            PhoneNumber = request.PhoneNumber.Trim(),
             Email = email,
             Role = role,
             SubRole = "none",
@@ -190,6 +213,7 @@ public class AuthService : IAuthService
         user.FirstName = firstName;
         user.LastName = lastName;
         user.Username = username;
+        user.PhoneNumber = request.PhoneNumber.Trim();
         user.Email = email;
         user.IsActive = request.IsActive;
         user.UpdatedAt = DateTime.UtcNow;
@@ -234,6 +258,7 @@ public class AuthService : IAuthService
                 LastName = user.LastName,
                 Username = user.Username,
                 Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
                 Role = user.Role,
             })
             .SingleOrDefaultAsync();
@@ -258,6 +283,8 @@ public class AuthService : IAuthService
         user.FirstName = firstName;
         user.LastName = lastName;
         user.Email = email;
+        if (request.PhoneNumber is not null)
+            user.PhoneNumber = request.PhoneNumber.Trim();
         user.UpdatedAt = DateTime.UtcNow;
         await _DbContext.SaveChangesAsync();
 
@@ -268,6 +295,7 @@ public class AuthService : IAuthService
             LastName = user.LastName,
             Username = user.Username,
             Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
             Role = user.Role,
         };
     }
@@ -332,6 +360,7 @@ public class AuthService : IAuthService
         LastName = user.LastName,
         Username = user.Username,
         Email = user.Email,
+        PhoneNumber = user.PhoneNumber,
         Role = user.Role,
         SubRole = "none",
         IsActive = user.IsActive,

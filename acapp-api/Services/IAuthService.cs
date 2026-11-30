@@ -7,7 +7,7 @@ namespace dotnet8_acapp_api.Services;
 public interface IAuthService
 {
     Task<LoginResponse>       LoginAsync(LoginRequest request);
-    Task<RegisterResponse>    RegisterAsync(RegisterRequest request);
+    Task<RegisterResponse>    RegisterAsync(RegisterRequest request, CancellationToken cancellationToken);
     Task<List<UserDto>>       GetAllUsersAsync();
     Task<UserDto>             CreateAdminUserAsync(AdminCreateUserRequest request);
     Task<UserDto?>            UpdateAdminUserAsync(int userId, AdminUpdateUserRequest request, int adminUserId);

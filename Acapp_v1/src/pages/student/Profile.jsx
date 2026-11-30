@@ -1,16 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
+import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
+import { confirmDiscardChanges } from '../../utils/confirmations';
+import { clearSessionPreservingNotifications } from '../../utils/session';
 
 export default function Profile() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const cachedName = localStorage.getItem('name') || '';
   const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || cachedName.split(' ')[0] || '');
   const [lastName, setLastName] = useState(localStorage.getItem('lastName') || cachedName.split(' ').slice(1).join(' '));
   const name = `${firstName} ${lastName}`.trim() || 'Student';
   const [email, setEmail] = useState(localStorage.getItem('email') || '—');
+  const [phoneNumber, setPhoneNumber] = useState(localStorage.getItem('phoneNumber') || '');
   const [userId, setUserId] = useState(localStorage.getItem('username') || '');
   const [role, setRole] = useState('Student');
 
@@ -19,6 +24,7 @@ export default function Profile() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
+  const editBaseline = useRef(null);
 
   // Notification prefs — lifted here so hooks never run conditionally
   const [notifPrefs, setNotifPrefs] = useState({
@@ -27,6 +33,8 @@ export default function Profile() {
     'Grade updates':       false,
     'Organization events': true,
   });
+  const [notifBaseline, setNotifBaseline] = useState(notifPrefs);
+  const [passwordFields, setPasswordFields] = useState({ current: '', next: '', confirm: '' });
 
   useEffect(() => {
     if (view === 'edit') return undefined;
@@ -44,6 +52,7 @@ export default function Profile() {
         setFirstName(accountFirstName);
         setLastName(accountLastName);
         setEmail(account.email || '');
+        setPhoneNumber(account.phoneNumber || '');
         setUserId(account.username || '');
         setRole(account.role || 'Student');
         setProfileError('');
@@ -51,6 +60,7 @@ export default function Profile() {
         localStorage.setItem('lastName', accountLastName);
         localStorage.setItem('name', fullName);
         localStorage.setItem('email', account.email || '');
+        localStorage.setItem('phoneNumber', account.phoneNumber || '');
         localStorage.setItem('username', account.username || '');
         localStorage.setItem('role', account.role || 'Student');
       } catch (error) {
@@ -76,11 +86,96 @@ export default function Profile() {
     setTimeout(() => setToast(''), 2500);
   }
 
+  function openEditProfile() {
+    editBaseline.current = {
+      firstName,
+      lastName,
+      email,
+      phoneNumber,
+    };
+    setProfileError('');
+    setView('edit');
+  }
+
+  async function cancelEditProfile() {
+    const baseline = editBaseline.current;
+    const currentEmail = email === '—' ? '' : email;
+    const baselineEmail = baseline?.email === '—' ? '' : baseline?.email;
+    const isDirty = !baseline
+      || firstName !== baseline.firstName
+      || lastName !== baseline.lastName
+      || currentEmail !== baselineEmail
+      || phoneNumber !== baseline.phoneNumber;
+    if (!await confirmDiscardChanges(isDirty, confirm)) return;
+    if (baseline) {
+      setFirstName(baseline.firstName);
+      setLastName(baseline.lastName);
+      setEmail(baseline.email);
+      setPhoneNumber(baseline.phoneNumber);
+    }
+    setView('profile');
+  }
+
+  function openNotifications() {
+    setNotifBaseline({ ...notifPrefs });
+    setView('notifications');
+  }
+
+  async function closeNotifications() {
+    const isDirty = Object.keys(notifBaseline).some(key => notifPrefs[key] !== notifBaseline[key]);
+    if (!await confirmDiscardChanges(isDirty, confirm)) return;
+    setNotifPrefs({ ...notifBaseline });
+    setView('profile');
+  }
+
+  function saveNotifications() {
+    setNotifBaseline({ ...notifPrefs });
+    setView('profile');
+    showToast('Notification preferences saved.');
+  }
+
+  function openPasswordForm() {
+    setPasswordFields({ current: '', next: '', confirm: '' });
+    setView('password');
+  }
+
+  async function closePasswordForm() {
+    const isDirty = Object.values(passwordFields).some(Boolean);
+    if (!await confirmDiscardChanges(isDirty, confirm)) return;
+    setPasswordFields({ current: '', next: '', confirm: '' });
+    setView('profile');
+  }
+
+  function savePasswordForm() {
+    setPasswordFields({ current: '', next: '', confirm: '' });
+    setView('profile');
+    showToast('Password changed successfully.');
+  }
+
+  async function handleLogout() {
+    const confirmed = await confirm({
+      title: 'Log out?',
+      message: 'Are you sure you want to log out of your account?',
+      confirmLabel: 'Log out',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
+    clearSessionPreservingNotifications();
+    navigate('/login');
+  }
+
   async function handleSaveEdit() {
     if (!firstName.trim() || !lastName.trim() || !email.trim()) {
       setProfileError('First name, last name, and email are required.');
       return;
     }
+
+    const confirmed = await confirm({
+      title: 'Save profile changes?',
+      message: 'Save these changes to your profile?',
+      confirmLabel: 'Save changes',
+    });
+    if (!confirmed) return;
 
     setProfileSaving(true);
     setProfileError('');
@@ -89,16 +184,19 @@ export default function Profile() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
+        phoneNumber: phoneNumber.trim(),
       });
       setFirstName(account.firstName);
       setLastName(account.lastName);
       setEmail(account.email);
+      setPhoneNumber(account.phoneNumber || '');
       setUserId(account.username);
       setRole(account.role);
       localStorage.setItem('firstName', account.firstName);
       localStorage.setItem('lastName', account.lastName);
       localStorage.setItem('name', `${account.firstName} ${account.lastName}`.trim());
       localStorage.setItem('email', account.email);
+      localStorage.setItem('phoneNumber', account.phoneNumber || '');
       localStorage.setItem('username', account.username);
       localStorage.setItem('role', account.role);
       setView('profile');
@@ -111,7 +209,10 @@ export default function Profile() {
   }
 
   const details = [
+    { label: 'First name:', value: firstName || '—' },
+    { label: 'Last name:', value: lastName || '—' },
     { label: 'Username:', value: userId || '—' },
+    { label: 'Contact number:', value: phoneNumber || '—' },
     { label: 'Email:', value: email || '—' },
     { label: 'Account role:', value: role },
   ];
@@ -122,7 +223,7 @@ export default function Profile() {
       <PhoneShell nav={<BottomNav />}>
         <div style={s.page}>
           <div style={s.header}>
-            <button style={s.back} onClick={() => setView('profile')}>
+            <button style={s.back} onClick={cancelEditProfile}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
             <h1 style={s.title}>Edit profile</h1>
@@ -131,6 +232,7 @@ export default function Profile() {
             {[
               { label: 'First name', val: firstName, set: setFirstName, type: 'text', placeholder: 'e.g. Juan', isName: true },
               { label: 'Last name', val: lastName, set: setLastName, type: 'text', placeholder: 'e.g. Dela Cruz', isName: true },
+              { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, type: 'tel', placeholder: 'e.g. +63 917 000 0000' },
               { label: 'Email', val: email === '—' ? '' : email, set: setEmail, type: 'email', placeholder: 'e.g. juan@academic.edu' },
             ].map((f, i) => (
               <div key={i} style={s.field}>
@@ -143,7 +245,7 @@ export default function Profile() {
           <button style={s.editBtn} onClick={handleSaveEdit} disabled={profileSaving}>
             {profileSaving ? 'Saving...' : 'Save changes'}
           </button>
-          <button style={{ ...s.logoutBtn, marginTop: '8px' }} onClick={() => setView('profile')}>Cancel</button>
+          <button style={{ ...s.logoutBtn, marginTop: '8px' }} onClick={cancelEditProfile}>Cancel</button>
           <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
@@ -156,7 +258,7 @@ export default function Profile() {
       <PhoneShell nav={<BottomNav />}>
         <div style={s.page}>
           <div style={s.header}>
-            <button style={s.back} onClick={() => setView('profile')}>
+            <button style={s.back} onClick={closeNotifications}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
             <h1 style={s.title}>Notification Settings</h1>
@@ -174,7 +276,7 @@ export default function Profile() {
               </div>
             ))}
           </div>
-          <button style={s.editBtn} onClick={() => { setView('profile'); showToast('Notification preferences saved.'); }}>Save preferences</button>
+          <button style={s.editBtn} onClick={saveNotifications}>Save preferences</button>
           <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
@@ -187,21 +289,31 @@ export default function Profile() {
       <PhoneShell nav={<BottomNav />}>
         <div style={s.page}>
           <div style={s.header}>
-            <button style={s.back} onClick={() => setView('profile')}>
+            <button style={s.back} onClick={closePasswordForm}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
             <h1 style={s.title}>Change Password</h1>
           </div>
           <div style={s.card}>
-            {['Current password', 'New password', 'Confirm new password'].map((label, i) => (
+            {[
+              { label: 'Current password', key: 'current' },
+              { label: 'New password', key: 'next' },
+              { label: 'Confirm new password', key: 'confirm' },
+            ].map((field, i) => (
               <div key={i} style={s.field}>
-                <p style={s.fieldLabel}>{label}</p>
-                <input style={s.input} type="password" placeholder="••••••••••••" />
+                <p style={s.fieldLabel}>{field.label}</p>
+                <input
+                  style={s.input}
+                  type="password"
+                  placeholder="••••••••••••"
+                  value={passwordFields[field.key]}
+                  onChange={event => setPasswordFields(current => ({ ...current, [field.key]: event.target.value }))}
+                />
               </div>
             ))}
           </div>
-          <button style={s.editBtn} onClick={() => { setView('profile'); showToast('Password changed successfully.'); }}>Update password</button>
-          <button style={{ ...s.logoutBtn, marginTop: '8px' }} onClick={() => setView('profile')}>Cancel</button>
+          <button style={s.editBtn} onClick={savePasswordForm}>Update password</button>
+          <button style={{ ...s.logoutBtn, marginTop: '8px' }} onClick={closePasswordForm}>Cancel</button>
           <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
@@ -249,8 +361,8 @@ export default function Profile() {
         <div style={s.card}>
           <p style={s.cardTitle}>Account Settings</p>
           {[
-            { label: 'Notification Settings', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>, action: () => setView('notifications') },
-            { label: 'Change Password',       icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>, action: () => setView('password') },
+            { label: 'Notification Settings', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>, action: openNotifications },
+            { label: 'Change Password',       icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>, action: openPasswordForm },
           ].map((item, i) => (
             <button key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1, width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }} onClick={item.action}>
               {item.icon}
@@ -260,8 +372,8 @@ export default function Profile() {
           ))}
         </div>
 
-        <button style={s.editBtn} onClick={() => setView('edit')} disabled={profileLoading}>Edit profile</button>
-        <button style={s.logoutBtn} onClick={() => { localStorage.clear(); navigate('/login'); }}>Log out</button>
+        <button style={s.editBtn} onClick={openEditProfile} disabled={profileLoading}>Edit profile</button>
+        <button style={s.logoutBtn} onClick={handleLogout}>Log out</button>
         <div style={{ height: 16 }} />
       </div>
     </PhoneShell>

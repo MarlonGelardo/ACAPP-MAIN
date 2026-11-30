@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 import { deleteMaterial, downloadMaterial, getFacultyMaterials, uploadMaterial } from '../../services/materialService';
 import { getFacultySubjects } from '../../services/subjectService';
+import { confirmDiscardChanges } from '../../utils/confirmations';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ACCEPTED_FILES = '.pdf,.doc,.docx,.ppt,.pptx';
@@ -20,6 +22,7 @@ function formatDate(value) {
 
 export default function FacultyMaterials() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const fileInput = useRef(null);
   const [subjects, setSubjects] = useState([]);
   const [materials, setMaterials] = useState([]);
@@ -84,6 +87,27 @@ export default function FacultyMaterials() {
     setShowForm(true);
   }
 
+  function isFormDirty() {
+    const initialSubjectId = approvedSubjects.length ? String(approvedSubjects[0].id) : '';
+    return form.subjectId !== initialSubjectId
+      || form.title !== ''
+      || form.kind !== 'Module'
+      || file !== null;
+  }
+
+  async function cancelForm() {
+    if (!await confirmDiscardChanges(isFormDirty(), confirm)) return;
+    setShowForm(false);
+    setForm({ subjectId: '', title: '', kind: 'Module' });
+    setFile(null);
+    setError('');
+    if (fileInput.current) fileInput.current.value = '';
+  }
+
+  async function navigateToDashboard() {
+    if (await confirmDiscardChanges(showForm && isFormDirty(), confirm)) navigate('/faculty');
+  }
+
   function handleFileChange(event) {
     const selectedFile = event.target.files?.[0] || null;
     setError('');
@@ -109,6 +133,12 @@ export default function FacultyMaterials() {
       setError('Choose an approved subject, enter a title, and select a file.');
       return;
     }
+    const confirmed = await confirm({
+      title: 'Share learning material?',
+      message: `Upload "${form.title.trim()}" for students in the selected subject?`,
+      confirmLabel: 'Upload material',
+    });
+    if (!confirmed) return;
     const data = new FormData();
     data.append('subjectId', form.subjectId);
     data.append('title', form.title.trim());
@@ -144,7 +174,13 @@ export default function FacultyMaterials() {
   }
 
   async function handleDelete(material) {
-    if (!window.confirm(`Delete "${material.title}" from ${material.subjectCode}?`)) return;
+    const confirmed = await confirm({
+      title: 'Delete material?',
+      message: `Delete "${material.title}" from ${material.subjectCode}?`,
+      confirmLabel: 'Delete material',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
     setBusyMaterialId(material.id);
     setError('');
     try {
@@ -162,7 +198,7 @@ export default function FacultyMaterials() {
     <PhoneShell nav={<FacultyBottomNav />}>
       <div style={s.page}>
         <div style={s.topBar}>
-          <button style={s.backBtn} onClick={() => navigate('/faculty')} aria-label="Back to dashboard">
+          <button style={s.backBtn} onClick={navigateToDashboard} aria-label="Back to dashboard">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <h1 style={{ ...s.title, flex: 1 }}>Modules & Documents</h1>
@@ -222,7 +258,7 @@ export default function FacultyMaterials() {
             </label>
             <div style={s.formActions}>
               <button style={s.primaryBtn} type="submit" disabled={saving}>{saving ? 'Uploading...' : 'Upload and attach'}</button>
-              <button style={s.cancelBtn} type="button" onClick={() => setShowForm(false)} disabled={saving}>Cancel</button>
+              <button style={s.cancelBtn} type="button" onClick={cancelForm} disabled={saving}>Cancel</button>
             </div>
           </form>
         )}

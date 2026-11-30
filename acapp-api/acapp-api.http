@@ -4,3 +4,52 @@ GET {{acapp_api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+@token = replace-with-a-valid-jwt
+
+### Check Gmail sender connection (Admin)
+GET {{acapp_api_HostAddress}}/api/admin/gmail/status
+Authorization: Bearer {{token}}
+
+### Start Gmail OAuth connection (Admin)
+POST {{acapp_api_HostAddress}}/api/admin/gmail/connect
+Authorization: Bearer {{token}}
+
+### Google redirects here after consent (normally called by Google)
+GET {{acapp_api_HostAddress}}/api/admin/gmail/oauth-callback?code=replace-with-google-code&state=replace-with-oauth-state
+
+### Request a Gmail verification code before registering
+POST {{acapp_api_HostAddress}}/api/registration/verification-code
+Content-Type: application/json
+
+{
+  "email": "new-user@gmail.com"
+}
+
+### Register after entering the code delivered by Gmail
+POST {{acapp_api_HostAddress}}/api/Auto/register
+Content-Type: application/json
+
+{
+  "firstName": "New",
+  "lastName": "User",
+  "username": "2026-1234",
+  "phoneNumber": "+1 555 0100",
+  "email": "new-user@gmail.com",
+  "verificationCode": "123456",
+  "password": "Example!Password1",
+  "role": "Student"
+}
+
+### Get read notification IDs for the signed-in user
+GET {{acapp_api_HostAddress}}/api/notifications/read
+Authorization: Bearer {{token}}
+
+### Mark notification IDs as read for the signed-in user
+PUT {{acapp_api_HostAddress}}/api/notifications/read
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "notificationIds": ["announcement-1-2026-12-01T00:00:00Z"]
+}

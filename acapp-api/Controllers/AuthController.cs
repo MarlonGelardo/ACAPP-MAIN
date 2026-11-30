@@ -34,11 +34,13 @@ namespace acapp_api.Controllers
         }
 
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+        public async Task<IActionResult> Register(
+            [FromBody] RegisterRequest request,
+            CancellationToken cancellationToken)
         {
             try
             {
-                var response = await _authService.RegisterAsync(request);
+                var response = await _authService.RegisterAsync(request, cancellationToken);
                 return Ok(new { message = "Registration successful" });
             }
             catch (ArgumentException ex)

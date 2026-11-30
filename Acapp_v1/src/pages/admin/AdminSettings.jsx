@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import { useConfirm } from '../../components/useConfirm';
+import { confirmDiscardChanges } from '../../utils/confirmations';
+import { getGmailAuthorizationUrl, getGmailSenderStatus } from '../../services/gmailOAuthService';
 
 function Toggle({ on, onToggle }) {
   return (
@@ -17,6 +20,7 @@ const tog = {
 
 function AdminSettings() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [institution, setInstitution] = useState('State Academic University');
   const [contactEmail, setContactEmail] = useState('admin@academic.edu');
   const [domainUrl, setDomainUrl] = useState('https://portal.academic.edu');
@@ -25,10 +29,73 @@ function AdminSettings() {
   const [autoBackup, setAutoBackup] = useState(true);
   const [lockout, setLockout] = useState('5 Attempts (Temporary Lockout)');
   const [saved, setSaved] = useState(false);
+  const [gmailStatus, setGmailStatus] = useState({ configured: false, connected: false, senderEmail: null });
+  const [gmailStatusLoading, setGmailStatusLoading] = useState(true);
+  const [gmailConnecting, setGmailConnecting] = useState(false);
+  const [gmailError, setGmailError] = useState('');
+  const [gmailNotice, setGmailNotice] = useState(() => {
+    const result = new URLSearchParams(window.location.search).get('gmail');
+    if (result === 'connected') return 'Gmail sender connected successfully.';
+    if (result === 'failed') return 'Gmail connection was not completed. Try again.';
+    return '';
+  });
+  const savedSettings = useRef({
+    institution: 'State Academic University',
+    contactEmail: 'admin@academic.edu',
+    domainUrl: 'https://portal.academic.edu',
+    mfa: true,
+    maintenance: false,
+    autoBackup: true,
+    lockout: '5 Attempts (Temporary Lockout)',
+  });
 
-  function handleSave() {
+  useEffect(() => {
+    let active = true;
+    getGmailSenderStatus()
+      .then(status => {
+        if (active) setGmailStatus(status);
+      })
+      .catch(error => {
+        if (active) setGmailError(error.message);
+      })
+      .finally(() => {
+        if (active) setGmailStatusLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSave() {
+    const confirmed = await confirm({
+      title: 'Save settings?',
+      message: 'Apply these application settings?',
+      confirmLabel: 'Save settings',
+    });
+    if (!confirmed) return;
+    savedSettings.current = { institution, contactEmail, domainUrl, mfa, maintenance, autoBackup, lockout };
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  }
+
+  async function handleBack() {
+    const currentSettings = { institution, contactEmail, domainUrl, mfa, maintenance, autoBackup, lockout };
+    const isDirty = JSON.stringify(currentSettings) !== JSON.stringify(savedSettings.current);
+    if (await confirmDiscardChanges(isDirty, confirm)) navigate(-1);
+  }
+
+  async function handleConnectGmail() {
+    setGmailError('');
+    setGmailNotice('');
+    setGmailConnecting(true);
+    try {
+      const { authorizationUrl } = await getGmailAuthorizationUrl();
+      window.location.assign(authorizationUrl);
+    } catch (error) {
+      setGmailError(error.message);
+      setGmailConnecting(false);
+    }
   }
 
   return (
@@ -37,7 +104,7 @@ function AdminSettings() {
         {/* Header */}
         <div style={s.topBar}>
           <div style={s.topLeft}>
-            <button style={s.backBtn} onClick={() => navigate(-1)}>
+            <button style={s.backBtn} onClick={handleBack}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <div>
@@ -96,6 +163,36 @@ function AdminSettings() {
           </select>
         </div>
 
+        <div style={s.card}>
+          <p style={s.cardTitle}>Email Verification Sender</p>
+          <p style={s.gmailStatus}>
+            {gmailStatusLoading
+              ? 'Checking Google connection...'
+              : gmailStatus.connected
+                ? `Connected: ${gmailStatus.senderEmail}`
+                : 'No Gmail sender connected'}
+          </p>
+          {!gmailStatus.configured && !gmailStatusLoading && (
+            <p style={s.gmailHint}>
+              Configure the Google OAuth client settings on the API before connecting a Gmail account.
+            </p>
+          )}
+          {gmailError && <p role="alert" style={s.gmailError}>{gmailError}</p>}
+          {gmailNotice && <p role="status" style={s.gmailNotice}>{gmailNotice}</p>}
+          <button
+            type="button"
+            style={s.gmailButton}
+            onClick={handleConnectGmail}
+            disabled={gmailStatusLoading || gmailConnecting || !gmailStatus.configured}
+          >
+            {gmailConnecting
+              ? 'Opening Google...'
+              : gmailStatus.connected
+                ? 'Change Gmail sender'
+                : 'Connect Gmail'}
+          </button>
+        </div>
+
         <div style={{ height: 16 }} />
       </div>
     </PhoneShell>
@@ -122,6 +219,11 @@ const s = {
   toggleLabel: { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
   toggleSub: { fontSize: '11px', color: '#6b7280', margin: 0, lineHeight: '1.4' },
   select: { width: '100%', padding: '12px 14px', fontSize: '13px', border: '1.5px solid #e5e7eb', borderRadius: '10px', outline: 'none', backgroundColor: '#fff', color: '#0f1419', cursor: 'pointer' },
+  gmailStatus: { fontSize: '13px', color: '#0f1419', margin: '0 0 8px' },
+  gmailHint: { fontSize: '11px', color: '#6b7280', lineHeight: '1.5', margin: '0 0 10px' },
+  gmailError: { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '8px', padding: '9px 10px', margin: '0 0 10px', overflowWrap: 'anywhere' },
+  gmailNotice: { fontSize: '12px', color: '#166534', backgroundColor: '#f0fdf4', borderRadius: '8px', padding: '9px 10px', margin: '0 0 10px' },
+  gmailButton: { width: '100%', color: '#fff', backgroundColor: '#2563eb', border: 'none', borderRadius: '10px', padding: '13px', fontSize: '14px', fontWeight: '700', cursor: 'pointer' },
 };
 
 export default AdminSettings;

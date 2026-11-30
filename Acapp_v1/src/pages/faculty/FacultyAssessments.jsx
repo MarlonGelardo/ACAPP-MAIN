@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 import {
   createAssignment,
   deleteAssignment,
@@ -11,6 +12,7 @@ import {
 } from '../../services/assignmentService';
 import { createExam, deleteExam, getFacultyExams } from '../../services/examService';
 import { getFacultySubjects } from '../../services/subjectService';
+import { confirmDiscardChanges } from '../../utils/confirmations';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ACCEPTED_FILES = '.pdf,.doc,.docx,.ppt,.pptx';
@@ -25,10 +27,11 @@ function formatSize(bytes) {
     : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function FacultyAssessments() {
+export default function FacultyAssessments({ assessmentType }) {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const attachmentInput = useRef(null);
-  const [tab, setTab] = useState('Exams');
+  const tab = assessmentType;
   const [subjects, setSubjects] = useState([]);
   const [exams, setExams] = useState([]);
   const [assignments, setAssignments] = useState([]);
@@ -103,8 +106,49 @@ export default function FacultyAssessments() {
     }
   }
 
+  function isAssessmentFormDirty() {
+    const initialSubjectId = approvedSubjects.length ? String(approvedSubjects[0].id) : '';
+    if (tab === 'Exams') {
+      return examForm.subjectId !== initialSubjectId
+        || examForm.title !== ''
+        || examForm.startsAt !== ''
+        || examForm.room !== ''
+        || examForm.details !== '';
+    }
+
+    return assignmentForm.subjectId !== initialSubjectId
+      || assignmentForm.title !== ''
+      || assignmentForm.instructions !== ''
+      || assignmentForm.dueAt !== ''
+      || attachment !== null;
+  }
+
+  function resetForm() {
+    setFormOpen(false);
+    setExamForm({ subjectId: '', title: '', startsAt: '', room: '', details: '' });
+    setAssignmentForm({ subjectId: '', title: '', instructions: '', dueAt: '' });
+    setAttachment(null);
+    if (attachmentInput.current) attachmentInput.current.value = '';
+  }
+
+  async function cancelForm() {
+    if (!await confirmDiscardChanges(isAssessmentFormDirty(), confirm)) return;
+    resetForm();
+  }
+
+  async function navigateBack() {
+    if (formOpen && !await confirmDiscardChanges(isAssessmentFormDirty(), confirm)) return;
+    navigate('/faculty');
+  }
+
   async function handleExamSubmit(event) {
     event.preventDefault();
+    const confirmed = await confirm({
+      title: 'Publish exam schedule?',
+      message: `Publish "${examForm.title.trim()}" to students in the selected subject?`,
+      confirmLabel: 'Publish exam',
+    });
+    if (!confirmed) return;
     setError('');
     setFeedback('');
     setSaving(true);
@@ -126,6 +170,12 @@ export default function FacultyAssessments() {
 
   async function handleAssignmentSubmit(event) {
     event.preventDefault();
+    const confirmed = await confirm({
+      title: 'Publish assignment?',
+      message: `Publish "${assignmentForm.title.trim()}" to students in the selected subject?`,
+      confirmLabel: 'Publish assignment',
+    });
+    if (!confirmed) return;
     setError('');
     setFeedback('');
     const data = new FormData();
@@ -151,7 +201,13 @@ export default function FacultyAssessments() {
   }
 
   async function handleDeleteExam(exam) {
-    if (!window.confirm(`Delete "${exam.title}" from ${exam.subjectCode}?`)) return;
+    const confirmed = await confirm({
+      title: 'Delete exam schedule?',
+      message: `Delete "${exam.title}" from ${exam.subjectCode}?`,
+      confirmLabel: 'Delete exam',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
     setBusyId(exam.id);
     setError('');
     try {
@@ -166,7 +222,13 @@ export default function FacultyAssessments() {
   }
 
   async function handleDeleteAssignment(assignment) {
-    if (!window.confirm(`Delete "${assignment.title}" from ${assignment.subjectCode}? This also removes student submissions.`)) return;
+    const confirmed = await confirm({
+      title: 'Delete assignment?',
+      message: `Delete "${assignment.title}" from ${assignment.subjectCode}? This also removes student submissions.`,
+      confirmLabel: 'Delete assignment',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
     setBusyId(assignment.id);
     setError('');
     try {
@@ -224,34 +286,29 @@ export default function FacultyAssessments() {
     <PhoneShell nav={<FacultyBottomNav />}>
       <div style={s.page}>
         <div style={s.header}>
-          <button style={s.back} onClick={() => navigate('/faculty')} aria-label="Back to dashboard">
+          <button
+            style={s.back}
+            onClick={formOpen ? cancelForm : navigateBack}
+            aria-label={formOpen ? 'Cancel assessment form' : 'Back to dashboard'}
+          >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
-          <h1 style={s.title}>Exams & Assignments</h1>
-          <button style={s.addBtn} onClick={openForm} disabled={!approvedSubjects.length} aria-label={`Add ${tab.toLowerCase()}`}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </button>
+          <h1 style={s.title}>{tab}</h1>
+          {!formOpen && (
+            <button style={s.addBtn} onClick={openForm} disabled={!approvedSubjects.length} aria-label={`Add ${tab.toLowerCase()}`}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          )}
         </div>
-        <p style={s.subtitle}>Publish live records to students enrolled in your approved subjects.</p>
+        {!formOpen && (
+          <p style={s.subtitle}>
+            {tab === 'Exams'
+              ? 'Publish exam schedules to students enrolled in your approved subjects.'
+              : 'Publish assignments to students enrolled in your approved subjects.'}
+          </p>
+        )}
         {error && <p role="alert" style={s.error}>{error}</p>}
         {feedback && <p role="status" style={s.success}>{feedback}</p>}
-
-        <div style={s.tabs}>
-          {['Exams', 'Assignments'].map(value => (
-            <button
-              key={value}
-              style={{ ...s.tab, ...(tab === value ? s.activeTab : {}) }}
-              onClick={() => {
-                setTab(value);
-                setFormOpen(false);
-                setError('');
-                setFeedback('');
-              }}
-            >
-              {value}
-            </button>
-          ))}
-        </div>
 
         {formOpen && (
           tab === 'Exams' ? (
@@ -276,7 +333,7 @@ export default function FacultyAssessments() {
               </label>
               <div style={s.formActions}>
                 <button style={s.primaryBtn} type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish exam'}</button>
-                <button style={s.cancelBtn} type="button" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</button>
+                <button style={s.cancelBtn} type="button" onClick={cancelForm} disabled={saving}>Cancel</button>
               </div>
             </form>
           ) : (
@@ -318,74 +375,78 @@ export default function FacultyAssessments() {
               </label>
               <div style={s.formActions}>
                 <button style={s.primaryBtn} type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish assignment'}</button>
-                <button style={s.cancelBtn} type="button" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</button>
+                <button style={s.cancelBtn} type="button" onClick={cancelForm} disabled={saving}>Cancel</button>
               </div>
             </form>
           )
         )}
 
-        <div style={s.sectionHeading}>
-          <h2 style={s.sectionTitle}>{tab === 'Exams' ? 'Published exam schedules' : 'Published assignments'}</h2>
-          <span style={s.count}>{loading ? '…' : visibleRecords.length}</span>
-        </div>
-        {loading ? <p style={s.empty}>Loading records...</p> : visibleRecords.length === 0 ? (
-          <p style={s.empty}>No {tab.toLowerCase()} have been published for your approved subjects.</p>
-        ) : (
-          <div style={s.list}>
-            {visibleRecords.map(record => (
-              <div key={record.id} style={s.recordCard}>
-                <div style={s.recordHeading}>
-                  <div style={s.recordInfo}>
-                    <p style={s.recordTitle}>{record.title}</p>
-                    <p style={s.recordMeta}>{record.subjectCode} · {record.subjectName} · {record.section}</p>
-                    <p style={s.recordMeta}>{tab === 'Exams' ? formatDate(record.startsAt) : `Due ${formatDate(record.dueAt)}`}</p>
-                    {tab === 'Exams' && <p style={s.recordMeta}>Room {record.room}</p>}
-                    {tab === 'Assignments' && <p style={s.recordMeta}>{record.submissionCount} submissions{record.attachmentFileName ? ` · Attachment: ${record.attachmentFileName}` : ''}</p>}
-                  </div>
-                  <button
-                    style={s.deleteBtn}
-                    onClick={() => tab === 'Exams' ? handleDeleteExam(record) : handleDeleteAssignment(record)}
-                    disabled={busyId === record.id}
-                    aria-label={`Delete ${record.title}`}
-                  >
-                    {busyId === record.id ? '...' : 'Delete'}
-                  </button>
-                </div>
-                {tab === 'Exams' && record.details && <p style={s.recordDetails}>{record.details}</p>}
-                {tab === 'Assignments' && (
-                  <>
-                    <p style={s.recordDetails}>{record.instructions}</p>
-                    <button style={s.submissionsBtn} onClick={() => toggleSubmissions(record)} disabled={busyId === record.id}>
-                      {openSubmissionsId === record.id ? 'Hide submissions' : `View submissions (${record.submissionCount})`}
-                    </button>
-                    {openSubmissionsId === record.id && (
-                      <div style={s.submissionsList}>
-                        {busyId === record.id && <p style={s.empty}>Loading submissions...</p>}
-                        {!busyId && submissions[record.id]?.length === 0 && <p style={s.empty}>No student submissions yet.</p>}
-                        {submissions[record.id]?.map(submission => (
-                          <div key={submission.studentId} style={s.submissionRow}>
-                            <div style={s.recordInfo}>
-                              <p style={s.recordTitle}>{submission.studentName} · {submission.studentUsername}</p>
-                              <p style={s.recordMeta}>{submission.fileName} · {formatSize(submission.fileSize)} · {formatDate(submission.uploadedAt)}{submission.isLate ? ' · Late' : ''}</p>
-                            </div>
-                            <button
-                              style={s.downloadBtn}
-                              onClick={() => handleDownloadSubmission(record.id, submission)}
-                              disabled={busyId === record.id}
-                            >
-                              Download
-                            </button>
-                          </div>
-                        ))}
+        {!formOpen && (
+          <>
+            <div style={s.sectionHeading}>
+              <h2 style={s.sectionTitle}>{tab === 'Exams' ? 'Published exam schedules' : 'Published assignments'}</h2>
+              <span style={s.count}>{loading ? '…' : visibleRecords.length}</span>
+            </div>
+            {loading ? <p style={s.empty}>Loading records...</p> : visibleRecords.length === 0 ? (
+              <p style={s.empty}>No {tab.toLowerCase()} have been published for your approved subjects.</p>
+            ) : (
+              <div style={s.list}>
+                {visibleRecords.map(record => (
+                  <div key={record.id} style={s.recordCard}>
+                    <div style={s.recordHeading}>
+                      <div style={s.recordInfo}>
+                        <p style={s.recordTitle}>{record.title}</p>
+                        <p style={s.recordMeta}>{record.subjectCode} · {record.subjectName} · {record.section}</p>
+                        <p style={s.recordMeta}>{tab === 'Exams' ? formatDate(record.startsAt) : `Due ${formatDate(record.dueAt)}`}</p>
+                        {tab === 'Exams' && <p style={s.recordMeta}>Room {record.room}</p>}
+                        {tab === 'Assignments' && <p style={s.recordMeta}>{record.submissionCount} submissions{record.attachmentFileName ? ` · Attachment: ${record.attachmentFileName}` : ''}</p>}
                       </div>
+                      <button
+                        style={s.deleteBtn}
+                        onClick={() => tab === 'Exams' ? handleDeleteExam(record) : handleDeleteAssignment(record)}
+                        disabled={busyId === record.id}
+                        aria-label={`Delete ${record.title}`}
+                      >
+                        {busyId === record.id ? '...' : 'Delete'}
+                      </button>
+                    </div>
+                    {tab === 'Exams' && record.details && <p style={s.recordDetails}>{record.details}</p>}
+                    {tab === 'Assignments' && (
+                      <>
+                        <p style={s.recordDetails}>{record.instructions}</p>
+                        <button style={s.submissionsBtn} onClick={() => toggleSubmissions(record)} disabled={busyId === record.id}>
+                          {openSubmissionsId === record.id ? 'Hide submissions' : `View submissions (${record.submissionCount})`}
+                        </button>
+                        {openSubmissionsId === record.id && (
+                          <div style={s.submissionsList}>
+                            {busyId === record.id && <p style={s.empty}>Loading submissions...</p>}
+                            {!busyId && submissions[record.id]?.length === 0 && <p style={s.empty}>No student submissions yet.</p>}
+                            {submissions[record.id]?.map(submission => (
+                              <div key={submission.studentId} style={s.submissionRow}>
+                                <div style={s.recordInfo}>
+                                  <p style={s.recordTitle}>{submission.studentName} · {submission.studentUsername}</p>
+                                  <p style={s.recordMeta}>{submission.fileName} · {formatSize(submission.fileSize)} · {formatDate(submission.uploadedAt)}{submission.isLate ? ' · Late' : ''}</p>
+                                </div>
+                                <button
+                                  style={s.downloadBtn}
+                                  onClick={() => handleDownloadSubmission(record.id, submission)}
+                                  disabled={busyId === record.id}
+                                >
+                                  Download
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
                     )}
-                  </>
-                )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+            {!approvedSubjects.length && !loading && <p style={s.empty}>You need an approved subject before you can publish exams or assignments.</p>}
+          </>
         )}
-        {!approvedSubjects.length && !loading && <p style={s.empty}>You need an approved subject before you can publish exams or assignments.</p>}
         <div style={{ height: 16 }} />
       </div>
     </PhoneShell>

@@ -301,6 +301,31 @@ namespace acapp_api.Migrations
                     b.ToTable("CourseAssignmentSubmissions");
                 });
 
+            modelBuilder.Entity("acapp_api.Models.EmailVerificationCode", b =>
+                {
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Email");
+
+                    b.ToTable("EmailVerificationCodes");
+                });
+
             modelBuilder.Entity("acapp_api.Models.ExamSchedule", b =>
                 {
                     b.Property<int>("Id")
@@ -343,6 +368,31 @@ namespace acapp_api.Migrations
                     b.HasIndex("SubjectId", "StartsAt");
 
                     b.ToTable("ExamSchedules");
+                });
+
+            modelBuilder.Entity("acapp_api.Models.GmailOAuthCredential", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("ConnectedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ProtectedRefreshToken")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SenderEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GmailOAuthCredentials");
                 });
 
             modelBuilder.Entity("acapp_api.Models.GradeRecord", b =>
@@ -444,6 +494,23 @@ namespace acapp_api.Migrations
                     b.HasIndex("UploadedByFacultyId", "UploadedAt");
 
                     b.ToTable("LearningMaterials");
+                });
+
+            modelBuilder.Entity("acapp_api.Models.NotificationReadState", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NotificationId")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset>("ReadAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("UserId", "NotificationId");
+
+                    b.ToTable("NotificationReadStates");
                 });
 
             modelBuilder.Entity("acapp_api.Models.Subject", b =>
@@ -622,6 +689,11 @@ namespace acapp_api.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -839,6 +911,15 @@ namespace acapp_api.Migrations
                     b.Navigation("Subject");
 
                     b.Navigation("UploadedByFaculty");
+                });
+
+            modelBuilder.Entity("acapp_api.Models.NotificationReadState", b =>
+                {
+                    b.HasOne("acapp_api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("acapp_api.Models.Subject", b =>

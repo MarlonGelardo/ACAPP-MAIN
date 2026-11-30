@@ -16,4 +16,7 @@ public class UpdateMyProfileRequest
     [EmailAddress]
     [StringLength(256)]
     public string Email { get; set; } = string.Empty;
+
+    [StringLength(30)]
+    public string? PhoneNumber { get; set; }
 }

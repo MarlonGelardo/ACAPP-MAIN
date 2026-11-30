@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
+import { useConfirm } from '../../components/useConfirm';
 import {
   downloadAssignmentAttachment,
   downloadMySubmission,
@@ -18,6 +19,7 @@ function formatDate(value) {
 
 export default function Deadlines() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const location = useLocation();
   const subjectId = location.state?.subjectId;
   const returnTo = location.state?.returnTo;
@@ -70,6 +72,15 @@ export default function Deadlines() {
       setError('Choose a file before submitting.');
       return;
     }
+    const confirmed = await confirm({
+      title: assignment.isSubmitted ? 'Replace submission?' : 'Submit assignment?',
+      message: assignment.isSubmitted
+        ? `Replace your existing submission for "${assignment.title}"?`
+        : `Submit your file for "${assignment.title}"?`,
+      confirmLabel: assignment.isSubmitted ? 'Replace submission' : 'Submit assignment',
+      ...(assignment.isSubmitted ? { confirmVariant: 'danger' } : {}),
+    });
+    if (!confirmed) return;
 
     setBusyId(assignment.id);
     setError('');

@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 import { getFacultyGrades, saveAssessmentGrades } from '../../services/gradeService';
 import { getFacultySubjects, getSubjectStudents } from '../../services/subjectService';
+import { confirmDiscardChanges } from '../../utils/confirmations';
 
 const EMPTY_FORM = { subjectId: '', assessmentName: '', semester: '1st', maxScore: '100' };
 
@@ -13,6 +15,7 @@ function getGroupKey(grade) {
 
 export default function FacultyGrades() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [tab, setTab] = useState('Pending Upload');
   const [subjects, setSubjects] = useState([]);
   const [records, setRecords] = useState([]);
@@ -26,6 +29,7 @@ export default function FacultyGrades() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+  const gradeBaseline = useRef(null);
 
   const approvedSubjects = useMemo(
     () => subjects.filter(subject => subject.status === 'Approved'),
@@ -106,16 +110,46 @@ export default function FacultyGrades() {
     }
 
     const subjectId = group?.subjectId ?? approvedSubjects[0].id;
-    setForm(group ? {
+    const initialForm = group ? {
       subjectId: String(group.subjectId),
       assessmentName: group.assessmentName,
       semester: group.semester,
       maxScore: String(group.maxScore),
-    } : { ...EMPTY_FORM, subjectId: String(subjectId) });
+    } : { ...EMPTY_FORM, subjectId: String(subjectId) };
+    gradeBaseline.current = {
+      form: initialForm,
+      scores: Object.fromEntries((group?.records ?? []).map(record => [record.studentId, String(record.score)])),
+    };
+    setForm(initialForm);
     setExistingAssessment(Boolean(group));
     setFeedback('');
     setEditing(true);
     await loadRoster(subjectId, group?.records ?? []);
+  }
+
+  function isGradeFormDirty() {
+    const baseline = gradeBaseline.current;
+    if (!baseline) return true;
+    const formChanged = Object.keys(baseline.form).some(field => form[field] !== baseline.form[field]);
+    const scoresChanged = roster.some(student => (scores[student.id] ?? '') !== (baseline.scores[student.id] ?? ''));
+    return formChanged || scoresChanged;
+  }
+
+  async function cancelAssessment() {
+    if (!await confirmDiscardChanges(isGradeFormDirty(), confirm)) return;
+    setEditing(false);
+    setForm(EMPTY_FORM);
+    setRoster([]);
+    setScores({});
+    gradeBaseline.current = null;
+  }
+
+  async function navigateBack() {
+    if (editing) {
+      await cancelAssessment();
+      return;
+    }
+    navigate(-1);
   }
 
   async function handleSubjectChange(subjectId) {
@@ -148,6 +182,21 @@ export default function FacultyGrades() {
     )) {
       setError(`Scores must be between 0 and ${maxScore}.`);
       return;
+    }
+    if (isPublished) {
+      const confirmed = await confirm({
+        title: 'Publish grades?',
+        message: `Publish "${form.assessmentName.trim()}" grades to ${grades.length} enrolled students?`,
+        confirmLabel: 'Publish grades',
+      });
+      if (!confirmed) return;
+    } else {
+      const confirmed = await confirm({
+        title: 'Save grade draft?',
+        message: `Save "${form.assessmentName.trim()}" as a draft?`,
+        confirmLabel: 'Save draft',
+      });
+      if (!confirmed) return;
     }
 
     setSaving(true);
@@ -184,7 +233,7 @@ export default function FacultyGrades() {
       <PhoneShell nav={<FacultyBottomNav />}>
         <div style={s.page}>
           <div style={s.topBar}>
-            <button style={s.backBtn} onClick={() => setEditing(false)} aria-label="Back to grades">
+            <button style={s.backBtn} onClick={cancelAssessment} aria-label="Back to grades">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <h1 style={s.title}>{existingAssessment ? 'Edit Grades' : 'New Assessment'}</h1>
@@ -284,7 +333,7 @@ export default function FacultyGrades() {
     <PhoneShell nav={<FacultyBottomNav />}>
       <div style={s.page}>
         <div style={s.topBar}>
-          <button style={s.backBtn} onClick={() => navigate(-1)} aria-label="Back">
+          <button style={s.backBtn} onClick={navigateBack} aria-label="Back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <h1 style={{ ...s.title, flex: 1 }}>Academic Grades</h1>

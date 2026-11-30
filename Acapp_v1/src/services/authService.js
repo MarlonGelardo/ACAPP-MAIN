@@ -1,4 +1,5 @@
-const API_BASE_URL = 'http://localhost:5286/api/Auto';
+const API_ORIGIN = 'http://localhost:5286/api';
+const API_BASE_URL = `${API_ORIGIN}/Auto`;
 
 const getErrorMessage = (data, fallback) => {
   if (data?.message) return data.message;
@@ -16,11 +17,34 @@ const parseResponse = async (response) => {
   }
 };
 
-export const registerUser = async ({ firstName, lastName, username, email, password, role }) => {
+export const requestRegistrationVerificationCode = async (email) => {
+  const response = await fetch(`${API_ORIGIN}/registration/verification-code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+
+  const data = await parseResponse(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, 'Could not send the verification code.'));
+  }
+  return data;
+};
+
+export const registerUser = async ({
+  firstName,
+  lastName,
+  username,
+  phoneNumber,
+  email,
+  verificationCode,
+  password,
+  role,
+}) => {
   const response = await fetch(`${API_BASE_URL}/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ firstName, lastName, username, email, password, role }),
+    body: JSON.stringify({ firstName, lastName, username, phoneNumber, email, verificationCode, password, role }),
   });
 
   const data = await parseResponse(response);
@@ -111,7 +135,7 @@ export const getMyProfile = async () => {
   return data;
 };
 
-export const updateMyProfile = async ({ firstName, lastName, email }) => {
+export const updateMyProfile = async ({ firstName, lastName, email, phoneNumber }) => {
   const token = localStorage.getItem('token');
   if (!token) throw new Error('Your session is missing. Please sign in again.');
   const response = await fetch(`${API_BASE_URL}/profile`, {
@@ -120,7 +144,7 @@ export const updateMyProfile = async ({ firstName, lastName, email }) => {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ firstName, lastName, email }),
+    body: JSON.stringify({ firstName, lastName, email, phoneNumber }),
   });
   const data = await parseResponse(response);
   if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to update your account profile.'));

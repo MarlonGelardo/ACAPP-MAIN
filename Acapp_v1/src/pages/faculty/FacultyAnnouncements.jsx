@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 import { createAnnouncement, getFacultyAnnouncements } from '../../services/announcementService';
 import { getFacultySubjects } from '../../services/subjectService';
+import { confirmDiscardChanges } from '../../utils/confirmations';
 
 const TABS = ['All', 'General', 'Important'];
 const EMPTY_FORM = { title: '', content: '', tag: 'General', subjectId: '' };
@@ -17,6 +19,7 @@ function formatDate(value) {
 
 export default function FacultyAnnouncements() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [tab, setTab] = useState('All');
   const [announcements, setAnnouncements] = useState([]);
   const [subjects, setSubjects] = useState([]);
@@ -50,8 +53,29 @@ export default function FacultyAnnouncements() {
     setError('');
   }
 
+  function isComposeDirty() {
+    return Object.keys(EMPTY_FORM).some(field => form[field] !== EMPTY_FORM[field]);
+  }
+
+  async function cancelCompose() {
+    if (!await confirmDiscardChanges(isComposeDirty(), confirm)) return;
+    setForm(EMPTY_FORM);
+    setShowCompose(false);
+    setError('');
+  }
+
+  async function navigateToDashboard() {
+    if (await confirmDiscardChanges(showCompose && isComposeDirty(), confirm)) navigate('/faculty');
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
+    const confirmed = await confirm({
+      title: 'Publish announcement?',
+      message: `Publish "${form.title.trim()}" to students in the selected subject?`,
+      confirmLabel: 'Publish announcement',
+    });
+    if (!confirmed) return;
     setSaving(true);
     setError('');
     setFeedback('');
@@ -101,19 +125,25 @@ export default function FacultyAnnouncements() {
     <PhoneShell nav={<FacultyBottomNav />}>
       <div style={s.page}>
         <div style={s.topBar}>
-          <button style={s.backBtn} onClick={() => navigate('/faculty')} aria-label="Back to dashboard">
+          <button
+            style={s.backBtn}
+            onClick={showCompose ? cancelCompose : navigateToDashboard}
+            aria-label={showCompose ? 'Cancel new announcement' : 'Back to dashboard'}
+          >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <h1 style={{ ...s.title, flex: 1 }}>Announcements</h1>
-          <button
-            style={{ ...s.addBtn, opacity: subjects.length ? 1 : 0.5 }}
-            onClick={() => { setShowCompose(true); setError(''); }}
-            disabled={!subjects.length}
-            aria-label="Create announcement"
-            title={subjects.length ? 'Create announcement' : 'An approved subject is required'}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </button>
+          {!showCompose && (
+            <button
+              style={{ ...s.addBtn, opacity: subjects.length ? 1 : 0.5 }}
+              onClick={() => { setShowCompose(true); setError(''); }}
+              disabled={!subjects.length}
+              aria-label="Create announcement"
+              title={subjects.length ? 'Create announcement' : 'An approved subject is required'}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          )}
         </div>
 
         {error && <p role="alert" style={s.error}>{error}</p>}
@@ -148,42 +178,46 @@ export default function FacultyAnnouncements() {
             </label>
             <div style={s.formActions}>
               <button style={s.primaryBtn} type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish announcement'}</button>
-              <button style={s.cancelBtn} type="button" onClick={() => { setShowCompose(false); setError(''); }}>Cancel</button>
+              <button style={s.cancelBtn} type="button" onClick={cancelCompose}>Cancel</button>
             </div>
           </form>
         )}
 
-        <div style={s.tabs}>
-          {TABS.map(value => (
-            <button key={value} style={{ ...s.tab, ...(tab === value ? s.tabActive : {}) }} onClick={() => setTab(value)}>{value}</button>
-          ))}
-        </div>
+        {!showCompose && (
+          <>
+            <div style={s.tabs}>
+              {TABS.map(value => (
+                <button key={value} style={{ ...s.tab, ...(tab === value ? s.tabActive : {}) }} onClick={() => setTab(value)}>{value}</button>
+              ))}
+            </div>
 
-        {loading ? <p style={s.empty}>Loading announcements...</p> : filtered.length ? (
-          <div style={s.list}>
-            {filtered.map(announcement => (
-              <button key={announcement.id} style={s.card} onClick={() => setSelected(announcement)}>
-                <div style={s.cardTop}>
-                  <div style={s.iconBox}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-                  </div>
-                  <div style={s.cardInfo}>
-                    <div style={s.cardHeading}>
-                      <p style={s.cardTitle}>{announcement.title}</p>
-                      <span style={{ ...s.badge, ...(announcement.tag === 'Important' ? s.importantBadge : s.generalBadge) }}>{announcement.tag}</span>
+            {loading ? <p style={s.empty}>Loading announcements...</p> : filtered.length ? (
+              <div style={s.list}>
+                {filtered.map(announcement => (
+                  <button key={announcement.id} style={s.card} onClick={() => setSelected(announcement)}>
+                    <div style={s.cardTop}>
+                      <div style={s.iconBox}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                      </div>
+                      <div style={s.cardInfo}>
+                        <div style={s.cardHeading}>
+                          <p style={s.cardTitle}>{announcement.title}</p>
+                          <span style={{ ...s.badge, ...(announcement.tag === 'Important' ? s.importantBadge : s.generalBadge) }}>{announcement.tag}</span>
+                        </div>
+                        <p style={s.cardDesc}>{announcement.content}</p>
+                        <p style={s.cardDate}>{announcement.subjectCode} · {announcement.section} · {formatDate(announcement.createdAt)}</p>
+                      </div>
                     </div>
-                    <p style={s.cardDesc}>{announcement.content}</p>
-                    <p style={s.cardDate}>{announcement.subjectCode} · {announcement.section} · {formatDate(announcement.createdAt)}</p>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div style={s.emptyCard}>
-            <p style={s.emptyTitle}>No announcements yet</p>
-            <p style={s.empty}>{subjects.length ? 'Create an announcement for one of your approved subjects.' : 'An approved subject is required before you can publish an announcement.'}</p>
-          </div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div style={s.emptyCard}>
+                <p style={s.emptyTitle}>No announcements yet</p>
+                <p style={s.empty}>{subjects.length ? 'Create an announcement for one of your approved subjects.' : 'An approved subject is required before you can publish an announcement.'}</p>
+              </div>
+            )}
+          </>
         )}
         <div style={{ height: 16 }} />
       </div>

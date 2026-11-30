@@ -24,6 +24,9 @@ namespace acapp_api.Data
                 public DbSet<ChatConversationMember> ChatConversationMembers { get; set; }
                 public DbSet<ChatMessage> ChatMessages { get; set; }
                 public DbSet<ChatAttachment> ChatAttachments { get; set; }
+                public DbSet<NotificationReadState> NotificationReadStates { get; set; }
+                public DbSet<EmailVerificationCode> EmailVerificationCodes { get; set; }
+                public DbSet<GmailOAuthCredential> GmailOAuthCredentials { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
                 {
@@ -35,6 +38,7 @@ namespace acapp_api.Data
                         entity.Property(u => u.LastName).IsRequired().HasMaxLength(100);
                         entity.Property(u => u.Username).IsRequired().HasMaxLength(50);
                         entity.Property(u => u.Email).IsRequired().HasMaxLength(256);
+                        entity.Property(u => u.PhoneNumber).IsRequired().HasMaxLength(30);
                         entity.Property(u => u.PasswordHash).IsRequired();
                         entity.Property(u => u.Role).IsRequired().HasMaxLength(20);
                         entity.Property(u => u.SubRole).HasMaxLength(20).HasDefaultValue("none");
@@ -278,6 +282,34 @@ namespace acapp_api.Data
                             .WithMany(message => message.Attachments)
                             .HasForeignKey(attachment => attachment.MessageId)
                             .OnDelete(DeleteBehavior.Cascade);
+                    });
+
+                    modelBuilder.Entity<NotificationReadState>(entity =>
+                    {
+                        entity.HasKey(state => new { state.UserId, state.NotificationId });
+                        entity.Property(state => state.NotificationId).IsRequired().HasMaxLength(256);
+                        entity.Property(state => state.ReadAt).IsRequired();
+                        entity.HasOne<User>()
+                            .WithMany()
+                            .HasForeignKey(state => state.UserId)
+                            .OnDelete(DeleteBehavior.Cascade);
+                    });
+
+                    modelBuilder.Entity<EmailVerificationCode>(entity =>
+                    {
+                        entity.HasKey(item => item.Email);
+                        entity.Property(item => item.Email).IsRequired().HasMaxLength(256);
+                        entity.Property(item => item.CodeHash).IsRequired().HasMaxLength(100);
+                        entity.Property(item => item.SentAt).IsRequired();
+                        entity.Property(item => item.ExpiresAt).IsRequired();
+                        entity.Property(item => item.FailedAttempts).IsRequired();
+                    });
+
+                    modelBuilder.Entity<GmailOAuthCredential>(entity =>
+                    {
+                        entity.HasKey(credential => credential.Id);
+                        entity.Property(credential => credential.ProtectedRefreshToken).IsRequired().HasMaxLength(4096);
+                        entity.Property(credential => credential.ConnectedAt).IsRequired();
                     });
                 }
             }

@@ -1,7 +1,8 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Welcome from './pages/Welcome';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import VerifyEmail from './pages/VerifyEmail';
 
 // Student
 import StudentDashboard from './pages/student/StudentDashboard';
@@ -51,6 +52,7 @@ function App() {
       <Route path="/" element={<Welcome />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
 
       {/* ── Student ── */}
       <Route path="/student" element={<StudentDashboard />} />
@@ -79,7 +81,9 @@ function App() {
       <Route path="/faculty/profile" element={<FacultyProfile />} />
       <Route path="/faculty/grades" element={<FacultyGrades />} />
       <Route path="/faculty/materials" element={<FacultyMaterials />} />
-      <Route path="/faculty/assessments" element={<FacultyAssessments />} />
+      <Route path="/faculty/exams" element={<FacultyAssessments assessmentType="Exams" />} />
+      <Route path="/faculty/assignments" element={<FacultyAssessments assessmentType="Assignments" />} />
+      <Route path="/faculty/assessments" element={<Navigate to="/faculty/exams" replace />} />
 
       {/* ── Admin ── */}
       <Route path="/admin"               element={<AdminDashboard />} />

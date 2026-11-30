@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 import {
   createAdminUser,
   getAllUsers,
@@ -9,9 +10,25 @@ import {
   updateAdminUser,
   updateUserRole,
 } from '../../services/authService';
+import { confirmDiscardChanges } from '../../utils/confirmations';
 
 const ROLES  = ['Student', 'Faculty', 'Admin'];
 const ROLE_LABELS = { Student: 'University Student', Faculty: 'Faculty Instructor', Admin: 'System Admin' };
+const ROLE_FILTERS = [
+  { value: 'All', label: 'All' },
+  { value: 'Student', label: 'Students' },
+  { value: 'Faculty', label: 'Faculty' },
+  { value: 'Admin', label: 'Admins' },
+];
+const EMPTY_ADD_FORM = {
+  firstName: '',
+  lastName: '',
+  username: '',
+  email: '',
+  phoneNumber: '',
+  role: 'Faculty Instructor',
+  password: '',
+};
 
 const ROLE_CAPABILITIES = {
   Faculty: [
@@ -47,6 +64,7 @@ function mapUser(user) {
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
+    phoneNumber: user.phoneNumber || '',
     role: user.role,
     id: user.username,
     active: user.isActive,
@@ -57,7 +75,7 @@ function mapUser(user) {
 /* ── modal overlay — stays inside the phone shell ── */
 function Modal({ children, onClose }) {
   return (
-    <div style={m.overlay} onClick={onClose}>
+    <div style={m.overlay} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div style={m.sheet} onClick={e => e.stopPropagation()}>
         {children}
       </div>
@@ -85,12 +103,14 @@ const m = {
 
 export default function AdminUserManagement() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
 
   const [users,    setUsers]    = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [apiError, setApiError] = useState('');
   const [search,   setSearch]   = useState('');
   const [selected, setSelected] = useState(null);
+  const [roleFilter, setRoleFilter] = useState('All');
 
   /* which modal is open: null | 'add' | 'edit' | 'modify' | 'deactivate' | 'delete' | 'success' */
   const [modal,  setModal]  = useState(null);
@@ -99,14 +119,7 @@ export default function AdminUserManagement() {
   const [userActionError, setUserActionError] = useState('');
 
   /* ── Add User form state ── */
-  const [addForm, setAddForm] = useState({
-    firstName: '',
-    lastName: '',
-    username: '',
-    email: '',
-    role: 'Faculty Instructor',
-    password: '',
-  });
+  const [addForm, setAddForm] = useState(EMPTY_ADD_FORM);
 
   /* ── Edit User form state (pre-filled from selected) ── */
   const [editForm, setEditForm] = useState({});
@@ -155,6 +168,7 @@ export default function AdminUserManagement() {
       firstName: u.firstName,
       lastName: u.lastName,
       email: u.email,
+      phoneNumber: u.phoneNumber,
       id: u.id,
       status: u.active ? 'Active' : 'Inactive',
     });
@@ -167,14 +181,63 @@ export default function AdminUserManagement() {
     setShowRoleConfirm(false);
     setModal('modify');
   }
+
+  async function closeModifyModal() {
+    if (modifyLoading) return;
+    if (!await confirmDiscardChanges(newRole !== prevRole, confirm)) return;
+    setModal(null);
+    setShowRoleConfirm(false);
+  }
   function showSuccess(msg) {
     setSuccessMsg(msg);
     setUserActionError('');
     setModal('success');
   }
 
+  function isAddFormDirty() {
+    return Object.keys(EMPTY_ADD_FORM).some(field => addForm[field] !== EMPTY_ADD_FORM[field]);
+  }
+
+  async function closeAddModal() {
+    if (userActionLoading) return;
+    if (!await confirmDiscardChanges(isAddFormDirty(), confirm)) return;
+    setAddForm({ ...EMPTY_ADD_FORM });
+    setUserActionError('');
+    setModal(null);
+  }
+
+  function isEditFormDirty() {
+    return !selected
+      || editForm.firstName !== selected.firstName
+      || editForm.lastName !== selected.lastName
+      || editForm.phoneNumber !== selected.phoneNumber
+      || editForm.id !== selected.id
+      || editForm.email !== selected.email
+      || editForm.status !== (selected.active ? 'Active' : 'Inactive');
+  }
+
+  async function closeEditModal() {
+    if (userActionLoading) return;
+    if (!await confirmDiscardChanges(isEditFormDirty(), confirm)) return;
+    setEditForm({});
+    setUserActionError('');
+    setModal(null);
+  }
+
+  async function openDeactivate() {
+    if (modal === 'edit' && !await confirmDiscardChanges(isEditFormDirty(), confirm)) return;
+    setUserActionError('');
+    setModal('deactivate');
+  }
+
   async function handleAdd() {
     const roleMapped = addForm.role === 'Faculty Instructor' ? 'Faculty' : addForm.role === 'System Admin' ? 'Admin' : 'Student';
+    const confirmed = await confirm({
+      title: 'Create user account?',
+      message: `Create an account for ${addForm.firstName.trim()} ${addForm.lastName.trim()}?`,
+      confirmLabel: 'Create account',
+    });
+    if (!confirmed) return;
     setUserActionLoading(true);
     setUserActionError('');
     try {
@@ -183,13 +246,14 @@ export default function AdminUserManagement() {
         lastName: addForm.lastName.trim(),
         username: addForm.username.trim(),
         email: addForm.email.trim(),
+        phoneNumber: addForm.phoneNumber.trim(),
         password: addForm.password,
         role: roleMapped,
       });
       const newUser = mapUser(created);
       setUsers(current => [...current, newUser]);
       setSelected(newUser);
-      setAddForm({ firstName: '', lastName: '', username: '', email: '', role: 'Faculty Instructor', password: '' });
+      setAddForm({ ...EMPTY_ADD_FORM });
       showSuccess(`${newUser.name} has been registered successfully.`);
     } catch (error) {
       setUserActionError(error.message);
@@ -199,6 +263,12 @@ export default function AdminUserManagement() {
   }
 
   async function handleEditSave() {
+    const confirmed = await confirm({
+      title: 'Save user changes?',
+      message: `Save the updated details for ${selected.name}?`,
+      confirmLabel: 'Save changes',
+    });
+    if (!confirmed) return;
     setUserActionLoading(true);
     setUserActionError('');
     try {
@@ -207,6 +277,7 @@ export default function AdminUserManagement() {
         lastName: editForm.lastName.trim(),
         username: editForm.id.trim(),
         email: editForm.email.trim(),
+        phoneNumber: editForm.phoneNumber.trim(),
         isActive: editForm.status === 'Active',
       }));
       setUsers(current => current.map(user => user.dbId === updated.dbId ? updated : user));
@@ -219,8 +290,13 @@ export default function AdminUserManagement() {
     }
   }
 
+  function reviewRoleChange() {
+    setModifyError('');
+    setShowRoleConfirm(true);
+  }
+
   /* ── Modify Role submit ── */
-  async function handleModify() {
+  async function confirmRoleChange() {
     const finalRole = newRole;
     setModifyLoading(true);
     setModifyError('');
@@ -232,7 +308,7 @@ export default function AdminUserManagement() {
       ));
       setSelected(prev => ({ ...prev, role: finalRole }));
       if (selected.email === localStorage.getItem('email')) localStorage.removeItem('subRole');
-      setShowRoleConfirm(true);
+      showSuccess(`${selected.name}'s role has been changed to ${ROLE_LABELS[finalRole]}.`);
     } catch (err) {
       setModifyError(err.message);
     } finally {
@@ -250,6 +326,7 @@ export default function AdminUserManagement() {
         lastName: selected.lastName,
         username: selected.id,
         email: selected.email,
+        phoneNumber: selected.phoneNumber,
         isActive: false,
       }));
       setUsers(current => current.map(user => user.dbId === updated.dbId ? updated : user));
@@ -278,9 +355,13 @@ export default function AdminUserManagement() {
   }
 
   const filtered = users.filter(u =>
-    u.name.toLowerCase().includes(search.toLowerCase()) ||
-    u.email.toLowerCase().includes(search.toLowerCase())
+    (roleFilter === 'All' || u.role === roleFilter) &&
+    (
+      u.name.toLowerCase().includes(search.toLowerCase()) ||
+      u.email.toLowerCase().includes(search.toLowerCase())
+    )
   );
+  const selectedMatchesFilter = selected && (roleFilter === 'All' || selected.role === roleFilter);
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
@@ -315,6 +396,26 @@ export default function AdminUserManagement() {
         {/* ── Directory ── */}
         <div style={s.card}>
           <p style={s.cardTitle}>User Directory</p>
+          <div style={s.roleFilters} role="group" aria-label="Filter users by role">
+            {ROLE_FILTERS.map(filter => {
+              const count = filter.value === 'All'
+                ? users.length
+                : users.filter(user => user.role === filter.value).length;
+              const active = roleFilter === filter.value;
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  style={{ ...s.roleFilter, ...(active ? s.roleFilterActive : {}) }}
+                  onClick={() => setRoleFilter(filter.value)}
+                  aria-pressed={active}
+                >
+                  <span>{filter.label}</span>
+                  <span style={s.roleFilterCount}>{count}</span>
+                </button>
+              );
+            })}
+          </div>
           {loading && <p style={s.empty}>Loading users...</p>}
           {apiError !== '' && <p style={{ ...s.empty, color: '#dc2626' }}>{apiError}</p>}
           {!loading && filtered.map((u, i) => (
@@ -336,7 +437,7 @@ export default function AdminUserManagement() {
         </div>
 
         {/* ── Selected User Detail ── */}
-        {selected && (
+        {selectedMatchesFilter && (
           <div style={s.card}>
             <p style={s.cardTitle}>Selected User</p>
             <div style={s.selectedRow}>
@@ -346,6 +447,12 @@ export default function AdminUserManagement() {
                 <p style={s.selectedId}>Username: {selected.id}</p>
               </div>
             </div>
+            <p style={s.detailLabel}>FIRST NAME</p>
+            <p style={s.detailValue}>{selected.firstName}</p>
+            <p style={s.detailLabel}>LAST NAME</p>
+            <p style={s.detailValue}>{selected.lastName}</p>
+            <p style={s.detailLabel}>CONTACT NUMBER</p>
+            <p style={s.detailValue}>{selected.phoneNumber || '—'}</p>
             <p style={s.detailLabel}>EMAIL ADDRESS</p>
             <p style={s.detailValue}>{selected.email}</p>
             <p style={s.detailLabel}>STATUS</p>
@@ -360,7 +467,7 @@ export default function AdminUserManagement() {
                 {selected.active && (
                   <button
                     style={s.deactivateBtn}
-                    onClick={() => { setUserActionError(''); setModal('deactivate'); }}
+                    onClick={openDeactivate}
                   >
                     Deactivate Account
                   </button>
@@ -383,9 +490,9 @@ export default function AdminUserManagement() {
           MODAL: Add New User
       ══════════════════════════════ */}
       {modal === 'add' && (
-        <Modal onClose={() => setModal(null)}>
+        <Modal onClose={closeAddModal}>
           <div style={sh.headerRow}>
-            <button style={sh.closeBtn} onClick={() => setModal(null)}>
+            <button style={sh.closeBtn} onClick={closeAddModal}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <div>
@@ -405,6 +512,7 @@ export default function AdminUserManagement() {
               { label: 'FIRST NAME', key: 'firstName', placeholder: 'e.g. Marcus', type: 'text' },
               { label: 'LAST NAME', key: 'lastName', placeholder: 'e.g. Vance', type: 'text' },
               { label: 'USERNAME', key: 'username', placeholder: 'e.g. marcus.vance', type: 'text' },
+              { label: 'CONTACT NUMBER', key: 'phoneNumber', placeholder: 'e.g. +63 917 000 0000', type: 'tel' },
               { label: 'EMAIL ADDRESS', key: 'email', placeholder: 'e.g. m.vance@academic.edu', type: 'email' },
             ].map(f => (
               <div key={f.key} style={sh.field}>
@@ -434,9 +542,12 @@ export default function AdminUserManagement() {
             </div>
 
             {userActionError && <p role="alert" style={sh.error}>{userActionError}</p>}
-            <button style={{ ...sh.primaryBtn, opacity: userActionLoading ? 0.7 : 1 }} onClick={handleAdd} disabled={userActionLoading}>
-              {userActionLoading ? 'Registering...' : '+ Register New Account'}
-            </button>
+            <div style={sh.twoBtn}>
+              <button style={{ ...sh.primaryBtn, opacity: userActionLoading ? 0.7 : 1 }} onClick={handleAdd} disabled={userActionLoading}>
+                {userActionLoading ? 'Registering...' : '+ Register New Account'}
+              </button>
+              <button style={sh.outlineBtn} onClick={closeAddModal} disabled={userActionLoading}>Cancel</button>
+            </div>
           </div>
 
           <p style={sh.policyText}>Accounts are saved to the system immediately. Set a temporary password and share it with the user securely.</p>
@@ -447,9 +558,9 @@ export default function AdminUserManagement() {
           MODAL: Edit User
       ══════════════════════════════ */}
       {modal === 'edit' && (
-        <Modal onClose={() => setModal(null)}>
+        <Modal onClose={closeEditModal}>
           <div style={sh.headerRow}>
-            <button style={sh.closeBtn} onClick={() => setModal(null)}>
+            <button style={sh.closeBtn} onClick={closeEditModal}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <div>
@@ -462,6 +573,7 @@ export default function AdminUserManagement() {
             {[
               { label: 'First name', key: 'firstName', type: 'text', placeholder: 'e.g. Marlon' },
               { label: 'Last name', key: 'lastName', type: 'text', placeholder: 'e.g. Gelardo' },
+              { label: 'Contact number', key: 'phoneNumber', type: 'tel', placeholder: 'e.g. +63 917 000 0000' },
               { label: 'Username', key: 'id', type: 'text', placeholder: 'e.g. marlon.gelardo' },
               { label: 'Institutional email', key: 'email', type: 'email', placeholder: 'e.g. marlon@academic.edu' },
             ].map(f => (
@@ -484,12 +596,12 @@ export default function AdminUserManagement() {
               <button style={{ ...sh.primaryBtn, opacity: userActionLoading ? 0.7 : 1 }} onClick={handleEditSave} disabled={userActionLoading}>
                 {userActionLoading ? 'Saving...' : 'Save user changes'}
               </button>
-              <button style={sh.outlineBtn} onClick={() => setModal(null)}>Cancel</button>
+              <button style={sh.outlineBtn} onClick={closeEditModal} disabled={userActionLoading}>Cancel</button>
             </div>
 
             {selected?.active && selected.email !== localStorage.getItem('email') && (
               <>
-                <button style={sh.deactivateLink} onClick={() => { setUserActionError(''); setModal('deactivate'); }}>
+                <button style={sh.deactivateLink} onClick={openDeactivate}>
                   Deactivate this account ›
                 </button>
                 <p style={sh.deactivateHint}>Confirmation required before deactivation.</p>
@@ -503,13 +615,13 @@ export default function AdminUserManagement() {
           MODAL: Modify Role
       ══════════════════════════════ */}
       {modal === 'modify' && (
-        <Modal onClose={() => { setModal(null); setShowRoleConfirm(false); }}>
+        <Modal onClose={closeModifyModal}>
 
           {/* ── Confirmation screen (after Apply) ── */}
           {showRoleConfirm ? (
             <>
               <div style={sh.headerRow}>
-                <button style={sh.closeBtn} onClick={() => { setModal(null); setShowRoleConfirm(false); }}>
+                <button style={sh.closeBtn} onClick={closeModifyModal}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
                 </button>
                 <div>
@@ -529,7 +641,7 @@ export default function AdminUserManagement() {
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   </div>
                   <div>
-                    <p style={{ fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' }}>Role change confirmed</p>
+                    <p style={{ fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' }}>Review role change</p>
                     <p style={{ fontSize: '12px', color: '#6b7280', margin: 0 }}>{selected?.name} · ID #{selected?.id}</p>
                   </div>
                 </div>
@@ -563,7 +675,18 @@ export default function AdminUserManagement() {
                 ))}
               </div>
 
-              <button style={sh.primaryBtn} onClick={() => { setModal(null); setShowRoleConfirm(false); }}>Done</button>
+              <div style={sh.twoBtn}>
+                <button style={sh.primaryBtn} onClick={confirmRoleChange} disabled={modifyLoading}>
+                  {modifyLoading ? 'Applying...' : 'Confirm role change'}
+                </button>
+                <button
+                  style={sh.outlineBtn}
+                  onClick={() => { setModal(null); setShowRoleConfirm(false); }}
+                  disabled={modifyLoading}
+                >
+                  Cancel
+                </button>
+              </div>
             </>
 
           ) : (
@@ -571,7 +694,7 @@ export default function AdminUserManagement() {
           /* ── Role picker screen ── */
           <>
             <div style={sh.headerRow}>
-              <button style={sh.closeBtn} onClick={() => setModal(null)}>
+              <button style={sh.closeBtn} onClick={closeModifyModal}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
               </button>
               <div>
@@ -612,8 +735,8 @@ export default function AdminUserManagement() {
               })}
             </div>
 
-            <button style={{ ...sh.primaryBtn, marginTop: '4px', opacity: modifyLoading ? 0.7 : 1 }} onClick={handleModify} disabled={modifyLoading}>
-              {modifyLoading ? 'Applying...' : 'Apply Role Modification'}
+            <button style={{ ...sh.primaryBtn, marginTop: '4px', opacity: modifyLoading ? 0.7 : 1 }} onClick={reviewRoleChange} disabled={modifyLoading}>
+              Review Role Modification
             </button>
             {modifyError !== '' && <p style={{ fontSize: '12px', color: '#dc2626', marginTop: '8px', textAlign: 'center' }}>{modifyError}</p>}
 
@@ -717,6 +840,10 @@ const s = {
   addBtn:     { backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '10px', padding: '10px 14px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', flexShrink: 0 },
   card:       { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   cardTitle:  { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 10px' },
+  roleFilters: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '6px', marginBottom: '8px' },
+  roleFilter: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', minWidth: 0, border: '1px solid #dbe3eb', borderRadius: '9px', padding: '7px 3px', backgroundColor: '#fff', color: '#475569', fontSize: '10px', fontWeight: '600', cursor: 'pointer' },
+  roleFilterActive: { borderColor: '#2563eb', backgroundColor: '#eff6ff', color: '#1d4ed8' },
+  roleFilterCount: { fontSize: '11px', fontWeight: '700' },
   userRow:    { width: '100%', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 4px', borderTop: '1px solid #f3f4f6', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', borderRadius: '8px' },
   avatar:     { width: '38px', height: '38px', borderRadius: '50%', backgroundColor: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   avatarText: { fontSize: '12px', fontWeight: '700', color: '#1e40af' },

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 
 const BACKUPS = [
   { name: 'Weekly_Complete_Backup.sql', size: '235 MB', date: 'Sep 15, 2026', type: 'Scheduled' },
@@ -14,9 +15,19 @@ const typeColor = { Scheduled: '#2563eb', Manual: '#6b7280' };
 
 function AdminDatabaseBackups() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [cmdToast, setCmdToast] = useState('');
 
-  function runCmd(label) {
+  async function runCmd(label) {
+    if (label === 'Restore\nDatabase') {
+      const confirmed = await confirm({
+        title: 'Restore database?',
+        message: 'Existing transactional data will be overwritten. Do you want to continue?',
+        confirmLabel: 'Restore database',
+        confirmVariant: 'danger',
+      });
+      if (!confirmed) return;
+    }
     const messages = {
       'Create\nBackup':    '✅ Backup created successfully.',
       'Manage\nStorage':   '📁 Storage manager opened.',

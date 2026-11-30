@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createChatHubConnection, getChatConversations } from '../services/chatService';
+import { getReadNotificationIds, markNotificationsRead } from '../services/notificationService';
 
 function getUserId() {
   const token = localStorage.getItem('token');
@@ -37,9 +38,40 @@ export default function DashboardNotifications({ role, items = [] }) {
   const [open, setOpen] = useState(false);
   const [chatConversations, setChatConversations] = useState([]);
   const [chatError, setChatError] = useState('');
+  const [notificationError, setNotificationError] = useState('');
+  const [readStateLoaded, setReadStateLoaded] = useState(false);
   const containerRef = useRef(null);
   const storageKey = `acapp.notifications.read.${role}.${getUserId()}`;
-  const [readIds, setReadIds] = useState(() => readStoredIds(storageKey));
+  const [readIds, setReadIds] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadReadState() {
+      try {
+        const legacyIds = readStoredIds(storageKey);
+        const response = await getReadNotificationIds();
+
+        if (legacyIds.length) {
+          await markNotificationsRead(legacyIds);
+          if (active) localStorage.removeItem(storageKey);
+        }
+
+        if (active) {
+          setReadIds([...new Set([...(response.notificationIds || []), ...legacyIds])]);
+        }
+      } catch (error) {
+        if (active) setNotificationError(`Read status could not be loaded or saved: ${error.message}`);
+      } finally {
+        if (active) setReadStateLoaded(true);
+      }
+    }
+
+    loadReadState();
+    return () => {
+      active = false;
+    };
+  }, [storageKey]);
 
   const refreshChats = useCallback(async () => {
     try {
@@ -129,19 +161,31 @@ export default function DashboardNotifications({ role, items = [] }) {
       .slice(0, 30);
   }, [chatConversations, items, role]);
 
-  const unreadCount = notifications.filter(item => !readIds.includes(item.id)).length;
+  const unreadCount = readStateLoaded
+    ? notifications.filter(item => !readIds.includes(String(item.id))).length
+    : 0;
 
-  function markRead(id) {
-    if (readIds.includes(id)) return;
-    const updated = [...readIds, id].slice(-300);
-    localStorage.setItem(storageKey, JSON.stringify(updated));
-    setReadIds(updated);
+  async function markRead(id) {
+    const notificationId = String(id);
+    if (readIds.includes(notificationId)) return;
+    try {
+      await markNotificationsRead([notificationId]);
+      setReadIds(current => current.includes(notificationId) ? current : [...current, notificationId]);
+      setNotificationError('');
+    } catch (error) {
+      setNotificationError(`Read status could not be saved: ${error.message}`);
+    }
   }
 
-  function markAllRead() {
-    const updated = [...new Set([...readIds, ...notifications.map(item => item.id)])].slice(-300);
-    localStorage.setItem(storageKey, JSON.stringify(updated));
-    setReadIds(updated);
+  async function markAllRead() {
+    const notificationIds = notifications.map(item => String(item.id));
+    try {
+      await markNotificationsRead(notificationIds);
+      setReadIds(current => [...new Set([...current, ...notificationIds])]);
+      setNotificationError('');
+    } catch (error) {
+      setNotificationError(`Read status could not be saved: ${error.message}`);
+    }
   }
 
   function openNotification(item) {
@@ -169,15 +213,20 @@ export default function DashboardNotifications({ role, items = [] }) {
           <div style={s.panelHeader}>
             <div>
               <p style={s.panelTitle}>Notifications</p>
-              <p style={s.panelSubtitle}>{unreadCount ? `${unreadCount} unread` : 'You’re all caught up'}</p>
+              <p style={s.panelSubtitle}>
+                {!readStateLoaded ? 'Loading read status…' : unreadCount ? `${unreadCount} unread` : 'You’re all caught up'}
+              </p>
             </div>
-            {unreadCount > 0 && <button style={s.markAll} onClick={markAllRead}>Mark all read</button>}
+            {readStateLoaded && unreadCount > 0 && (
+              <button style={s.markAll} onClick={markAllRead}>Mark all read</button>
+            )}
           </div>
+          {notificationError && <p role="alert" style={s.error}>{notificationError}</p>}
           {chatError && <p role="alert" style={s.error}>{chatError}</p>}
           {notifications.length ? (
             <div style={s.list}>
               {notifications.map(item => {
-                const unread = !readIds.includes(item.id);
+                const unread = readStateLoaded && !readIds.includes(String(item.id));
                 return (
                   <button
                     key={item.id}

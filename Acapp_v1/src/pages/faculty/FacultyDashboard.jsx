@@ -140,11 +140,18 @@ export default function FacultyDashboard() {
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>,
     },
     {
-      label: 'Exams & Assignments',
-      value: exams === null || assignments === null ? '—' : exams.length + assignments.length,
+      label: 'Exams',
+      value: exams === null ? '—' : exams.length,
       color: '#ea580c',
-      route: '/faculty/assessments',
+      route: '/faculty/exams',
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+    },
+    {
+      label: 'Assignments',
+      value: assignments === null ? '—' : assignments.length,
+      color: '#2563eb',
+      route: '/faculty/assignments',
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>,
     },
   ];
   const notificationItems = [
@@ -170,7 +177,7 @@ export default function FacultyDashboard() {
       title: `Exam scheduled · ${exam.title}`,
       description: `${exam.subjectCode} · ${formatDate(exam.startsAt)} · Room ${exam.room}`,
       at: exam.createdAt || exam.startsAt,
-      route: '/faculty/assessments',
+      route: '/faculty/exams',
     })),
     ...(assignments || []).flatMap(assignment => [
       {
@@ -179,7 +186,7 @@ export default function FacultyDashboard() {
         title: `Assignment posted · ${assignment.title}`,
         description: `${assignment.subjectCode} · Due ${formatDate(assignment.dueAt)}`,
         at: assignment.createdAt,
-        route: '/faculty/assessments',
+        route: '/faculty/assignments',
       },
       ...(assignment.latestSubmissionAt ? [{
         id: `submission-${assignment.id}-${assignment.latestSubmissionAt}`,
@@ -187,7 +194,7 @@ export default function FacultyDashboard() {
         title: `New submission · ${assignment.title}`,
         description: `${assignment.latestSubmissionStudentName || 'A student'} submitted work for ${assignment.subjectCode}.`,
         at: assignment.latestSubmissionAt,
-        route: '/faculty/assessments',
+        route: '/faculty/assignments',
       }] : []),
     ]),
   ];

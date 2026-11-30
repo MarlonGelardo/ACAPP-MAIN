@@ -8,9 +8,12 @@ import {
   getStudentSubjects,
   requestSubjectJoinByCode,
 } from '../../services/subjectService';
+import { useConfirm } from '../../components/useConfirm';
+import { confirmDiscardChanges } from '../../utils/confirmations';
 
 export default function MyClasses() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [subjects, setSubjects] = useState(null);
   const [joinRequests, setJoinRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -130,15 +133,32 @@ export default function MyClasses() {
     }
   }
 
+  async function toggleJoinForm() {
+    if (showJoinForm) {
+      if (!await confirmDiscardChanges(classCode.trim() !== '', confirm)) return;
+      setClassCode('');
+      setRequestError('');
+      setShowJoinForm(false);
+    } else {
+      setFeedback('');
+      setShowJoinForm(true);
+    }
+  }
+
+  async function navigateBack() {
+    if (!await confirmDiscardChanges(showJoinForm && classCode.trim() !== '', confirm)) return;
+    navigate(-1);
+  }
+
   return (
     <PhoneShell nav={<BottomNav />}>
       <div style={s.page}>
         <div style={s.header}>
-          <button style={s.back} onClick={() => navigate(-1)} aria-label="Back">
+          <button style={s.back} onClick={navigateBack} aria-label="Back">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
           <h1 style={s.title}>My classes</h1>
-          <button style={s.browseButton} onClick={() => { setShowJoinForm(value => !value); setFeedback(''); }}>
+          <button style={s.browseButton} onClick={toggleJoinForm}>
             {showJoinForm ? 'My classes' : 'Join a class'}
           </button>
         </div>

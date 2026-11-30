@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 import { createChatHubConnection } from '../../services/chatService';
+import { confirmDiscardChanges } from '../../utils/confirmations';
 import {
   createSubject,
   enrollStudent,
@@ -25,6 +27,7 @@ const EMPTY_FORM = { code: '', name: '', section: '', schedule: '', room: '' };
 
 export default function FacultyClasses() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [subjects, setSubjects] = useState([]);
   const [tab, setTab] = useState('All');
   const [search, setSearch] = useState('');
@@ -171,6 +174,12 @@ export default function FacultyClasses() {
 
   async function handleCreateSubject(event) {
     event.preventDefault();
+    const confirmed = await confirm({
+      title: 'Submit subject for approval?',
+      message: `Submit "${form.name.trim()}" for admin approval?`,
+      confirmLabel: 'Submit subject',
+    });
+    if (!confirmed) return;
     setCreating(true);
     setCreateError('');
     setFeedback('');
@@ -186,6 +195,26 @@ export default function FacultyClasses() {
     } finally {
       setCreating(false);
     }
+  }
+
+  async function toggleCreateForm() {
+    if (showCreate) {
+      const isDirty = Object.values(form).some(value => value.trim() !== '');
+      if (!await confirmDiscardChanges(isDirty, confirm)) return;
+      setForm(EMPTY_FORM);
+      setCreateError('');
+      setShowCreate(false);
+      return;
+    }
+
+    setForm(EMPTY_FORM);
+    setCreateError('');
+    setShowCreate(true);
+  }
+
+  async function navigateToDashboard() {
+    const isDirty = showCreate && Object.values(form).some(value => value.trim() !== '');
+    if (await confirmDiscardChanges(isDirty, confirm)) navigate('/faculty');
   }
 
   async function handleEnrollStudent(event) {
@@ -207,7 +236,14 @@ export default function FacultyClasses() {
   }
 
   async function handleRemoveStudent(student) {
-    if (!selected || !window.confirm(`Remove ${student.firstName} ${student.lastName} from this subject?`)) return;
+    if (!selected) return;
+    const confirmed = await confirm({
+      title: 'Remove student?',
+      message: `Remove ${student.firstName} ${student.lastName} from ${selected.code}?`,
+      confirmLabel: 'Remove',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
     setRosterBusy(true);
     setRosterError('');
     try {
@@ -224,6 +260,15 @@ export default function FacultyClasses() {
 
   async function handleReviewJoinRequest(joinRequest, status) {
     if (!selected) return;
+    if (status === 'Rejected') {
+      const confirmed = await confirm({
+        title: 'Decline join request?',
+        message: `Decline ${joinRequest.firstName} ${joinRequest.lastName}'s request to join ${selected.code}?`,
+        confirmLabel: 'Decline request',
+        confirmVariant: 'danger',
+      });
+      if (!confirmed) return;
+    }
     setReviewingStudentId(joinRequest.studentId);
     setRosterError('');
     try {
@@ -386,14 +431,14 @@ export default function FacultyClasses() {
     <PhoneShell nav={<FacultyBottomNav />}>
       <div style={s.page}>
         <div style={s.topBar}>
-          <button style={s.backBtn} onClick={() => navigate('/faculty')} aria-label="Back to dashboard">
+          <button style={s.backBtn} onClick={navigateToDashboard} aria-label="Back to dashboard">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <h1 style={s.title}>My Subjects</h1>
         </div>
         <p style={s.subtitle}>Manage subject proposals and your approved student rosters.</p>
 
-        <button style={s.createBtn} onClick={() => { setShowCreate(value => !value); setCreateError(''); }}>
+        <button style={s.createBtn} onClick={toggleCreateForm}>
           {showCreate ? 'Cancel' : '+ Create subject'}
         </button>
 

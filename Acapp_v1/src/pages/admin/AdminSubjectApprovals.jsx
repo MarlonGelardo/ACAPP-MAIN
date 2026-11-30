@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 import { getPendingSubjects, reviewSubject } from '../../services/subjectService';
 
 export default function AdminSubjectApprovals() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [subjects, setSubjects] = useState([]);
   const [notes, setNotes] = useState({});
   const [loading, setLoading] = useState(true);
@@ -44,6 +46,15 @@ export default function AdminSubjectApprovals() {
   }, []);
 
   async function handleReview(subject, status) {
+    if (status === 'Rejected') {
+      const confirmed = await confirm({
+        title: 'Reject subject proposal?',
+        message: `Reject ${subject.code} · ${subject.name}?`,
+        confirmLabel: 'Reject proposal',
+        confirmVariant: 'danger',
+      });
+      if (!confirmed) return;
+    }
     setBusyId(subject.id);
     setError('');
     setFeedback('');

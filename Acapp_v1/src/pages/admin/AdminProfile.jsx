@@ -1,14 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
+import { confirmDiscardChanges } from '../../utils/confirmations';
+import { clearSessionPreservingNotifications } from '../../utils/session';
 
 export default function AdminProfile() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || 'System');
   const [lastName,  setLastName]  = useState(localStorage.getItem('lastName')  || 'Admin');
   const [email,     setEmail]     = useState(localStorage.getItem('email')     || 'admin@academic.edu');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [username, setUsername] = useState(localStorage.getItem('username') || '');
   const [accountId, setAccountId] = useState('');
   const [role, setRole] = useState('Admin');
@@ -19,6 +24,7 @@ export default function AdminProfile() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
+  const editBaseline = useRef(null);
 
   // Notification prefs — lifted here so hooks never run conditionally
   const [notifPrefs, setNotifPrefs] = useState({
@@ -28,6 +34,8 @@ export default function AdminProfile() {
     'Community review alerts': false,
     'Login anomalies': true,
   });
+  const [notifBaseline, setNotifBaseline] = useState(notifPrefs);
+  const [passwordFields, setPasswordFields] = useState({ current: '', next: '', confirm: '' });
 
   useEffect(() => {
     if (view === 'edit') return undefined;
@@ -43,6 +51,7 @@ export default function AdminProfile() {
         setFirstName(account.firstName);
         setLastName(account.lastName);
         setEmail(account.email);
+        setPhoneNumber(account.phoneNumber || '');
         setUsername(account.username);
         setAccountId(String(account.id));
         setRole(account.role);
@@ -50,6 +59,7 @@ export default function AdminProfile() {
         localStorage.setItem('lastName', account.lastName);
         localStorage.setItem('name', fullName);
         localStorage.setItem('email', account.email);
+        localStorage.setItem('phoneNumber', account.phoneNumber || '');
         localStorage.setItem('username', account.username);
         localStorage.setItem('role', account.role);
         setProfileError('');
@@ -76,8 +86,74 @@ export default function AdminProfile() {
     setTimeout(() => setToast(''), 2500);
   }
 
-  function handleLogout() {
-    localStorage.clear();
+  function openEditProfile() {
+    editBaseline.current = { firstName, lastName, email, phoneNumber };
+    setProfileError('');
+    setView('edit');
+  }
+
+  async function cancelEditProfile() {
+    const baseline = editBaseline.current;
+    const isDirty = !baseline
+      || firstName !== baseline.firstName
+      || lastName !== baseline.lastName
+      || email !== baseline.email
+      || phoneNumber !== baseline.phoneNumber;
+    if (!await confirmDiscardChanges(isDirty, confirm)) return;
+    if (baseline) {
+      setFirstName(baseline.firstName);
+      setLastName(baseline.lastName);
+      setEmail(baseline.email);
+      setPhoneNumber(baseline.phoneNumber);
+    }
+    setView('profile');
+  }
+
+  function openNotifications() {
+    setNotifBaseline({ ...notifPrefs });
+    setView('notifications');
+  }
+
+  async function closeNotifications() {
+    const isDirty = Object.keys(notifBaseline).some(key => notifPrefs[key] !== notifBaseline[key]);
+    if (!await confirmDiscardChanges(isDirty, confirm)) return;
+    setNotifPrefs({ ...notifBaseline });
+    setView('profile');
+  }
+
+  function saveNotifications() {
+    setNotifBaseline({ ...notifPrefs });
+    setView('profile');
+    showToast('Notification preferences saved.');
+  }
+
+  function openPasswordForm() {
+    setPasswordFields({ current: '', next: '', confirm: '' });
+    setView('password');
+  }
+
+  async function closePasswordForm() {
+    const isDirty = Object.values(passwordFields).some(Boolean);
+    if (!await confirmDiscardChanges(isDirty, confirm)) return;
+    setPasswordFields({ current: '', next: '', confirm: '' });
+    setView('profile');
+  }
+
+  function savePasswordForm() {
+    setPasswordFields({ current: '', next: '', confirm: '' });
+    setView('profile');
+    showToast('Password changed successfully.');
+  }
+
+  async function handleLogout() {
+    const confirmed = await confirm({
+      title: 'Log out?',
+      message: 'Are you sure you want to log out of your account?',
+      confirmLabel: 'Log out',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
+    clearSessionPreservingNotifications();
     navigate('/login');
   }
 
@@ -87,6 +163,13 @@ export default function AdminProfile() {
       return;
     }
 
+    const confirmed = await confirm({
+      title: 'Save profile changes?',
+      message: 'Save these changes to your profile?',
+      confirmLabel: 'Save changes',
+    });
+    if (!confirmed) return;
+
     setProfileSaving(true);
     setProfileError('');
     try {
@@ -94,10 +177,12 @@ export default function AdminProfile() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
+        phoneNumber: phoneNumber.trim(),
       });
       setFirstName(account.firstName);
       setLastName(account.lastName);
       setEmail(account.email);
+      setPhoneNumber(account.phoneNumber || '');
       setUsername(account.username);
       setAccountId(String(account.id));
       setRole(account.role);
@@ -105,6 +190,7 @@ export default function AdminProfile() {
       localStorage.setItem('lastName', account.lastName);
       localStorage.setItem('name', `${account.firstName} ${account.lastName}`.trim());
       localStorage.setItem('email', account.email);
+      localStorage.setItem('phoneNumber', account.phoneNumber || '');
       localStorage.setItem('username', account.username);
       localStorage.setItem('role', account.role);
       setView('profile');
@@ -122,7 +208,7 @@ export default function AdminProfile() {
       <PhoneShell nav={<AdminBottomNav />}>
         <div style={s.page}>
           <div style={s.topBar}>
-            <button style={s.backBtn} onClick={() => setView('profile')}>
+            <button style={s.backBtn} onClick={cancelEditProfile}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <h1 style={s.title}>Edit profile</h1>
@@ -131,6 +217,7 @@ export default function AdminProfile() {
             {[
               { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Robert', isName: true },
               { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Jose', isName: true },
+              { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, placeholder: 'e.g. +63 917 000 0000', type: 'tel' },
               { label: 'Email',      val: email,     set: setEmail,     type: 'email', placeholder: 'e.g. admin@academic.edu' },
             ].map((f, i) => (
               <div key={i} style={s.field}>
@@ -143,7 +230,7 @@ export default function AdminProfile() {
           <button style={{ ...s.editBtn, opacity: profileSaving ? 0.7 : 1 }} onClick={handleSaveEdit} disabled={profileSaving}>
             {profileSaving ? 'Saving...' : 'Save changes'}
           </button>
-          <button style={s.cancelBtn} onClick={() => setView('profile')}>Cancel</button>
+          <button style={s.cancelBtn} onClick={cancelEditProfile}>Cancel</button>
           <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
@@ -156,7 +243,7 @@ export default function AdminProfile() {
       <PhoneShell nav={<AdminBottomNav />}>
         <div style={s.page}>
           <div style={s.topBar}>
-            <button style={s.backBtn} onClick={() => setView('profile')}>
+            <button style={s.backBtn} onClick={closeNotifications}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <h1 style={s.title}>Notification Preferences</h1>
@@ -174,7 +261,7 @@ export default function AdminProfile() {
               </div>
             ))}
           </div>
-          <button style={s.editBtn} onClick={() => { setView('profile'); showToast('Notification preferences saved.'); }}>Save preferences</button>
+          <button style={s.editBtn} onClick={saveNotifications}>Save preferences</button>
           <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
@@ -187,21 +274,31 @@ export default function AdminProfile() {
       <PhoneShell nav={<AdminBottomNav />}>
         <div style={s.page}>
           <div style={s.topBar}>
-            <button style={s.backBtn} onClick={() => setView('profile')}>
+            <button style={s.backBtn} onClick={closePasswordForm}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <h1 style={s.title}>Change Password</h1>
           </div>
           <div style={s.card}>
-            {['Current password', 'New password', 'Confirm new password'].map((label, i) => (
+            {[
+              { label: 'Current password', key: 'current' },
+              { label: 'New password', key: 'next' },
+              { label: 'Confirm new password', key: 'confirm' },
+            ].map((field, i) => (
               <div key={i} style={s.field}>
-                <p style={s.fieldLabel}>{label}</p>
-                <input style={s.input} type="password" placeholder="••••••••••••" />
+                <p style={s.fieldLabel}>{field.label}</p>
+                <input
+                  style={s.input}
+                  type="password"
+                  placeholder="••••••••••••"
+                  value={passwordFields[field.key]}
+                  onChange={event => setPasswordFields(current => ({ ...current, [field.key]: event.target.value }))}
+                />
               </div>
             ))}
           </div>
-          <button style={s.editBtn} onClick={() => { setView('profile'); showToast('Password changed successfully.'); }}>Update password</button>
-          <button style={s.cancelBtn} onClick={() => setView('profile')}>Cancel</button>
+          <button style={s.editBtn} onClick={savePasswordForm}>Update password</button>
+          <button style={s.cancelBtn} onClick={closePasswordForm}>Cancel</button>
           <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
@@ -210,8 +307,8 @@ export default function AdminProfile() {
 
   /* ── Main profile view ── */
   const SETTINGS = [
-    { label: 'Notification Preferences', action: () => setView('notifications'), icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
-    { label: 'Change Password',          action: () => setView('password'),       icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> },
+    { label: 'Notification Preferences', action: openNotifications, icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
+    { label: 'Change Password',          action: openPasswordForm,       icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> },
     { label: 'Roles & Permissions',      action: () => navigate('/admin/roles'),  icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> },
   ];
 
@@ -242,7 +339,10 @@ export default function AdminProfile() {
           <div style={s.card}>
             {[
               { label: 'Account ID',  value: profileLoading ? 'Loading...' : accountId || '—' },
+              { label: 'First name',  value: firstName || '—' },
+              { label: 'Last name',   value: lastName || '—' },
               { label: 'Username',    value: username || '—' },
+              { label: 'Contact number', value: phoneNumber || '—' },
               { label: 'Email',       value: email },
               { label: 'Role',        value: role },
             ].map((row, i) => (
@@ -268,7 +368,7 @@ export default function AdminProfile() {
         </div>
 
         {profileError && <p role="alert" style={s.error}>{profileError}</p>}
-        <button style={s.editBtn} onClick={() => setView('edit')}>Edit profile</button>
+        <button style={s.editBtn} onClick={openEditProfile}>Edit profile</button>
         <button style={s.logoutBtn} onClick={handleLogout}>Log out</button>
         <div style={{ height: 16 }} />
       </div>
@@ -293,7 +393,7 @@ const s = {
   rowValue: { fontSize: '13px', fontWeight: '600', color: '#0f1419', textAlign: 'right', maxWidth: '55%' },
   settingRow: { display: 'flex', alignItems: 'center', gap: '10px', padding: '13px 0', borderTop: '1px solid #f3f4f6', cursor: 'pointer' },
   settingLabel: { flex: 1, fontSize: '13px', color: '#0f1419' },
-  editBtn: { width: '100%', backgroundColor: '#1e3a8a', color: '#fff', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', marginBottom: '10px' },
+  editBtn: { width: '100%', backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', marginBottom: '10px' },
   logoutBtn: { width: '100%', backgroundColor: '#fef2f2', color: '#dc2626', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '14px', fontWeight: '700', cursor: 'pointer' },
   cancelBtn: { width: '100%', backgroundColor: '#f3f4f6', color: '#374151', border: 'none', borderRadius: '12px', padding: '13px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
   field: { padding: '10px 0', borderTop: '1px solid #f3f4f6' },

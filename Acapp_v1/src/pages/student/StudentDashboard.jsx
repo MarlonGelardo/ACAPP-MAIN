@@ -261,12 +261,14 @@ export default function StudentDashboard() {
                 <span style={s.sectionTitle}>My class schedules</span>
                 <button style={s.viewAll} onClick={() => navigate('/student/schedule')}>View All</button>
               </div>
-              {subjects.map((subject, index) => (
-                <div key={subject.id} style={{ ...s.recordCard, borderTopWidth: index === 0 ? 0 : 1 }}>
-                  <p style={s.recordTitle}>{subject.code} · {subject.name}</p>
-                  <p style={s.recordMeta}>{subject.section} · {subject.schedule} · {subject.room}</p>
-                </div>
-              ))}
+              <div style={s.scheduleRecords}>
+                {subjects.map((subject, index) => (
+                  <div key={subject.id} style={{ ...s.recordCard, borderTopWidth: index === 0 ? 0 : 1 }}>
+                    <p style={s.recordTitle}>{subject.code} · {subject.name}</p>
+                    <p style={s.recordMeta}>{subject.section} · {subject.schedule} · {subject.room}</p>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div style={s.section}>
@@ -432,6 +434,7 @@ const s = {
   sectionRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' },
   sectionTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: 0 },
   viewAll: { background: 'none', border: 'none', fontSize: '12px', color: '#2563eb', fontWeight: '600', cursor: 'pointer' },
+  scheduleRecords: { backgroundColor: '#fff', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   recordCard: { backgroundColor: '#fff', borderTop: '1px solid #f3f4f6', padding: '12px 14px' },
   recordTitle: { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 4px' },
   recordMeta: { display: 'block', fontSize: '11px', color: '#6b7280', margin: 0, lineHeight: '1.5' },
