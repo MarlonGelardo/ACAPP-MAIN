@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
+import { getMyProfile } from '../../services/authService';
 
 export default function FacultyProfile() {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ export default function FacultyProfile() {
 
   const [view, setView] = useState('profile'); // 'profile' | 'edit' | 'notifications' | 'password'
   const [toast, setToast] = useState('');
+  const [profileError, setProfileError] = useState('');
 
   const [notifPrefs, setNotifPrefs] = useState({
     'Class announcements': true,
@@ -22,19 +24,40 @@ export default function FacultyProfile() {
     'System alerts':        true,
   });
 
-  // Sync from DB on mount
   useEffect(() => {
-    const e = localStorage.getItem('email');
-    if (!e) return;
-    fetch(`http://localhost:5286/api/Auto/users/me?email=${encodeURIComponent(e)}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(user => {
-        if (!user) return;
-        if (user.firstName) { setFirstName(user.firstName); localStorage.setItem('firstName', user.firstName); }
-        if (user.lastName)  { setLastName(user.lastName);   localStorage.setItem('lastName',  user.lastName); }
-        if (user.email)     { setEmail(user.email);         localStorage.setItem('email',     user.email); }
-        if (user.username)  { setUsername(user.username);   localStorage.setItem('username',  user.username); }
-      }).catch(() => {});
+    let active = true;
+    let refreshing = false;
+    const syncProfile = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const account = await getMyProfile();
+        if (!active) return;
+        setFirstName(account.firstName);
+        setLastName(account.lastName);
+        setEmail(account.email);
+        setUsername(account.username);
+        localStorage.setItem('firstName', account.firstName);
+        localStorage.setItem('lastName', account.lastName);
+        localStorage.setItem('email', account.email);
+        localStorage.setItem('username', account.username);
+        localStorage.setItem('name', `${account.firstName} ${account.lastName}`.trim());
+        setProfileError('');
+      } catch (error) {
+        if (active) setProfileError(error.message);
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    syncProfile();
+    const intervalId = window.setInterval(syncProfile, 30000);
+    window.addEventListener('focus', syncProfile);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncProfile);
+    };
   }, []);
 
   function showToast(msg) { setToast(msg); setTimeout(() => setToast(''), 2500); }
@@ -54,14 +77,14 @@ export default function FacultyProfile() {
           </div>
           <div style={s.card}>
             {[
-              { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Gabriel' },
-              { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Santos' },
+              { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Gabriel', isName: true },
+              { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Santos', isName: true },
               { label: 'Email',      val: email,     set: setEmail,     placeholder: 'e.g. gabriel@academic.edu', type: 'email' },
               { label: 'Phone',      val: phone,     set: setPhone,     placeholder: 'e.g. +63 917 000 0000',   type: 'tel' },
             ].map((f, i) => (
               <div key={i} style={s.field}>
                 <p style={s.fieldLabel}>{f.label}</p>
-                <input style={s.input} type={f.type || 'text'} value={f.val} placeholder={f.placeholder} onChange={e => f.set(e.target.value)} />
+                <input style={f.isName ? { ...s.input, textTransform: 'capitalize' } : s.input} type={f.type || 'text'} value={f.val} placeholder={f.placeholder} onChange={e => f.set(e.target.value)} />
               </div>
             ))}
           </div>
@@ -152,6 +175,7 @@ export default function FacultyProfile() {
           <p style={s.name}>{firstName} {lastName}</p>
           <p style={s.role}>Faculty</p>
         </div>
+        {profileError && <p role="alert" style={s.error}>{profileError}</p>}
 
         {/* Faculty details */}
         <div style={s.section}>
@@ -215,6 +239,7 @@ const s = {
   row:          { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderTop: '1px solid #f3f4f6' },
   rowLabel:     { fontSize: '13px', color: '#6b7280' },
   rowValue:     { fontSize: '13px', fontWeight: '600', color: '#0f1419', textAlign: 'right', maxWidth: '55%' },
+  error:        { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px' },
   settingRow:   { display: 'flex', alignItems: 'center', gap: '10px', padding: '13px 0', borderTop: '1px solid #f3f4f6', cursor: 'pointer' },
   settingLabel: { flex: 1, fontSize: '13px', color: '#0f1419' },
   editBtn:      { width: '100%', backgroundColor: '#1e3a8a', color: '#fff', border: 'none', borderRadius: '50px', padding: '15px', fontSize: '15px', fontWeight: '700', cursor: 'pointer', marginBottom: '10px' },

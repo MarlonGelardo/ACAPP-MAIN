@@ -14,6 +14,6 @@ namespace acapp_api.Models
         public string SubRole   { get; set; } = "none";  // none | class | org | dual
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-        public bool IsActive = true;
+        public bool IsActive { get; set; } = true;
     }
 }

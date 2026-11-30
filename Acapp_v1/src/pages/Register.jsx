@@ -102,7 +102,7 @@ export default function Register() {
 
             {/* Summary card */}
             <div style={st.summaryCard}>
-              <p style={st.summaryName}>{form.firstName} {form.lastName}</p>
+              <p style={{ ...st.summaryName, textTransform: 'capitalize' }}>{form.firstName} {form.lastName}</p>
               <p style={st.summaryDetail}>Requested role · {role}</p>
               <p style={st.summaryDetail}>{form.email}</p>
               <p style={st.summaryDetail}>BSIT · Section 1A</p>
@@ -187,14 +187,14 @@ export default function Register() {
                 <label style={st.label}>First name</label>
                 <input type="text" name="firstName" value={form.firstName} onChange={handleChange}
                   placeholder="e.g. Juan"
-                  style={{ ...st.input, borderColor: errors.firstName ? '#dc2626' : '#d1d5db' }} />
+                  style={{ ...st.input, textTransform: 'capitalize', borderColor: errors.firstName ? '#dc2626' : '#d1d5db' }} />
                 {errors.firstName && <span style={st.fieldError}>{errors.firstName}</span>}
               </div>
               <div style={st.halfField}>
                 <label style={st.label}>Last name</label>
                 <input type="text" name="lastName" value={form.lastName} onChange={handleChange}
                   placeholder="e.g. Dela Cruz"
-                  style={{ ...st.input, borderColor: errors.lastName ? '#dc2626' : '#d1d5db' }} />
+                  style={{ ...st.input, textTransform: 'capitalize', borderColor: errors.lastName ? '#dc2626' : '#d1d5db' }} />
                 {errors.lastName && <span style={st.fieldError}>{errors.lastName}</span>}
               </div>
             </div>

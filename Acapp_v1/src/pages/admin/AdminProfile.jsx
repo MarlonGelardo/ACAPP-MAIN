@@ -1,18 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import { getMyProfile, updateMyProfile } from '../../services/authService';
 
 export default function AdminProfile() {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || 'System');
   const [lastName,  setLastName]  = useState(localStorage.getItem('lastName')  || 'Admin');
   const [email,     setEmail]     = useState(localStorage.getItem('email')     || 'admin@academic.edu');
-  const [phone,     setPhone]     = useState('+63 (917) 000 0001');
+  const [username, setUsername] = useState(localStorage.getItem('username') || '');
+  const [accountId, setAccountId] = useState('');
+  const [role, setRole] = useState('Admin');
 
   // 'profile' | 'edit' | 'notifications' | 'password'
   const [view, setView] = useState('profile');
   const [toast, setToast] = useState('');
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
 
   // Notification prefs — lifted here so hooks never run conditionally
   const [notifPrefs, setNotifPrefs] = useState({
@@ -22,6 +28,48 @@ export default function AdminProfile() {
     'Community review alerts': false,
     'Login anomalies': true,
   });
+
+  useEffect(() => {
+    if (view === 'edit') return undefined;
+    let active = true;
+    let refreshing = false;
+    const syncProfile = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const account = await getMyProfile();
+        if (!active) return;
+        const fullName = `${account.firstName} ${account.lastName}`.trim();
+        setFirstName(account.firstName);
+        setLastName(account.lastName);
+        setEmail(account.email);
+        setUsername(account.username);
+        setAccountId(String(account.id));
+        setRole(account.role);
+        localStorage.setItem('firstName', account.firstName);
+        localStorage.setItem('lastName', account.lastName);
+        localStorage.setItem('name', fullName);
+        localStorage.setItem('email', account.email);
+        localStorage.setItem('username', account.username);
+        localStorage.setItem('role', account.role);
+        setProfileError('');
+      } catch (error) {
+        if (active) setProfileError(error.message);
+      } finally {
+        if (active) setProfileLoading(false);
+        refreshing = false;
+      }
+    };
+
+    syncProfile();
+    const intervalId = window.setInterval(syncProfile, 30000);
+    window.addEventListener('focus', syncProfile);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncProfile);
+    };
+  }, [view]);
 
   function showToast(msg) {
     setToast(msg);
@@ -33,13 +81,39 @@ export default function AdminProfile() {
     navigate('/login');
   }
 
-  function handleSaveEdit() {
-    localStorage.setItem('firstName', firstName);
-    localStorage.setItem('lastName',  lastName);
-    localStorage.setItem('email',     email);
-    localStorage.setItem('name',      `${firstName} ${lastName}`);
-    setView('profile');
-    showToast('Profile updated successfully.');
+  async function handleSaveEdit() {
+    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
+      setProfileError('First name, last name, and email are required.');
+      return;
+    }
+
+    setProfileSaving(true);
+    setProfileError('');
+    try {
+      const account = await updateMyProfile({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+      });
+      setFirstName(account.firstName);
+      setLastName(account.lastName);
+      setEmail(account.email);
+      setUsername(account.username);
+      setAccountId(String(account.id));
+      setRole(account.role);
+      localStorage.setItem('firstName', account.firstName);
+      localStorage.setItem('lastName', account.lastName);
+      localStorage.setItem('name', `${account.firstName} ${account.lastName}`.trim());
+      localStorage.setItem('email', account.email);
+      localStorage.setItem('username', account.username);
+      localStorage.setItem('role', account.role);
+      setView('profile');
+      showToast('Profile updated successfully.');
+    } catch (error) {
+      setProfileError(error.message);
+    } finally {
+      setProfileSaving(false);
+    }
   }
 
   /* ── Edit view ── */
@@ -55,18 +129,20 @@ export default function AdminProfile() {
           </div>
           <div style={s.card}>
             {[
-              { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Robert' },
-              { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Jose' },
+              { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Robert', isName: true },
+              { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Jose', isName: true },
               { label: 'Email',      val: email,     set: setEmail,     type: 'email', placeholder: 'e.g. admin@academic.edu' },
-              { label: 'Phone',      val: phone,     set: setPhone,     type: 'tel',   placeholder: 'e.g. +63 917 000 0001' },
             ].map((f, i) => (
               <div key={i} style={s.field}>
                 <p style={s.fieldLabel}>{f.label}</p>
-                <input style={s.input} type={f.type || 'text'} value={f.val} placeholder={f.placeholder} onChange={e => f.set(e.target.value)} />
+                <input style={f.isName ? { ...s.input, textTransform: 'capitalize' } : s.input} type={f.type || 'text'} value={f.val} placeholder={f.placeholder} onChange={e => f.set(e.target.value)} />
               </div>
             ))}
           </div>
-          <button style={s.editBtn} onClick={handleSaveEdit}>Save changes</button>
+          {profileError && <p role="alert" style={s.error}>{profileError}</p>}
+          <button style={{ ...s.editBtn, opacity: profileSaving ? 0.7 : 1 }} onClick={handleSaveEdit} disabled={profileSaving}>
+            {profileSaving ? 'Saving...' : 'Save changes'}
+          </button>
           <button style={s.cancelBtn} onClick={() => setView('profile')}>Cancel</button>
           <div style={{ height: 16 }} />
         </div>
@@ -165,12 +241,10 @@ export default function AdminProfile() {
           <p style={s.sectionTitle}>Admin details</p>
           <div style={s.card}>
             {[
-              { label: 'Admin ID',    value: 'ADMIN-0001' },
+              { label: 'Account ID',  value: profileLoading ? 'Loading...' : accountId || '—' },
+              { label: 'Username',    value: username || '—' },
               { label: 'Email',       value: email },
-              { label: 'Phone',       value: phone },
-              { label: 'Department',  value: 'Academic Administration' },
-              { label: 'Campus',      value: 'Main Campus' },
-              { label: 'Access Level',value: 'Full Access' },
+              { label: 'Role',        value: role },
             ].map((row, i) => (
               <div key={i} style={{ ...s.row, borderTopWidth: i === 0 ? 0 : 1 }}>
                 <span style={s.rowLabel}>{row.label}</span>
@@ -193,6 +267,7 @@ export default function AdminProfile() {
           </div>
         </div>
 
+        {profileError && <p role="alert" style={s.error}>{profileError}</p>}
         <button style={s.editBtn} onClick={() => setView('edit')}>Edit profile</button>
         <button style={s.logoutBtn} onClick={handleLogout}>Log out</button>
         <div style={{ height: 16 }} />
@@ -224,6 +299,7 @@ const s = {
   field: { padding: '10px 0', borderTop: '1px solid #f3f4f6' },
   fieldLabel: { fontSize: '12px', fontWeight: '600', color: '#6b7280', margin: '0 0 6px' },
   input: { width: '100%', padding: '11px 13px', fontSize: '14px', border: '1.5px solid #e5e7eb', borderRadius: '10px', outline: 'none', backgroundColor: '#fff', color: '#0f1419', boxSizing: 'border-box' },
+  error: { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px' },
   toggle: { width: '40px', height: '22px', borderRadius: '11px', border: 'none', position: 'relative', flexShrink: 0 },
   toggleThumb: { position: 'absolute', top: '2px', width: '18px', height: '18px', borderRadius: '50%', backgroundColor: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', transition: 'transform 0.2s' },
   toast: { position: 'absolute', top: '12px', left: '16px', right: '16px', backgroundColor: '#1e3a8a', borderRadius: '10px', padding: '12px 16px', zIndex: 99 },

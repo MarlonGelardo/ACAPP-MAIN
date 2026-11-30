@@ -2,16 +2,23 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
+import { getMyProfile, updateMyProfile } from '../../services/authService';
 
 export default function Profile() {
   const navigate = useNavigate();
-  const [name,  setName]  = useState(localStorage.getItem('name')  || 'Student');
+  const cachedName = localStorage.getItem('name') || '';
+  const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || cachedName.split(' ')[0] || '');
+  const [lastName, setLastName] = useState(localStorage.getItem('lastName') || cachedName.split(' ').slice(1).join(' '));
+  const name = `${firstName} ${lastName}`.trim() || 'Student';
   const [email, setEmail] = useState(localStorage.getItem('email') || '—');
-  const [phone, setPhone] = useState('+63 (917) 843 2911');
-  const [userId, setUserId] = useState(localStorage.getItem('username') || '2026-0148');
+  const [userId, setUserId] = useState(localStorage.getItem('username') || '');
+  const [role, setRole] = useState('Student');
 
   const [view, setView] = useState('profile');
   const [toast, setToast] = useState('');
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
 
   // Notification prefs — lifted here so hooks never run conditionally
   const [notifPrefs, setNotifPrefs] = useState({
@@ -21,43 +28,92 @@ export default function Profile() {
     'Organization events': true,
   });
 
-  // Sync from DB on mount
   useEffect(() => {
-    const e = localStorage.getItem('email');
-    if (!e) return;
-    fetch(`http://localhost:5286/api/Auto/users/me?email=${encodeURIComponent(e)}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(user => {
-        if (!user) return;
-        if (user.firstName || user.lastName) {
-          const full = `${user.firstName} ${user.lastName}`.trim();
-          localStorage.setItem('name', full); setName(full);
-        }
-        if (user.email)    { localStorage.setItem('email',    user.email);    setEmail(user.email); }
-        if (user.username) { localStorage.setItem('username', user.username); setUserId(user.username); }
-      }).catch(() => {});
-  }, []);
+    if (view === 'edit') return undefined;
+    let active = true;
+    let refreshing = false;
+    const syncProfile = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const account = await getMyProfile();
+        if (!active) return;
+        const accountFirstName = account.firstName || '';
+        const accountLastName = account.lastName || '';
+        const fullName = `${accountFirstName} ${accountLastName}`.trim();
+        setFirstName(accountFirstName);
+        setLastName(accountLastName);
+        setEmail(account.email || '');
+        setUserId(account.username || '');
+        setRole(account.role || 'Student');
+        setProfileError('');
+        localStorage.setItem('firstName', accountFirstName);
+        localStorage.setItem('lastName', accountLastName);
+        localStorage.setItem('name', fullName);
+        localStorage.setItem('email', account.email || '');
+        localStorage.setItem('username', account.username || '');
+        localStorage.setItem('role', account.role || 'Student');
+      } catch (error) {
+        if (active) setProfileError(error.message);
+      } finally {
+        if (active) setProfileLoading(false);
+        refreshing = false;
+      }
+    };
+
+    syncProfile();
+    const intervalId = window.setInterval(syncProfile, 30000);
+    window.addEventListener('focus', syncProfile);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncProfile);
+    };
+  }, [view]);
 
   function showToast(msg) {
     setToast(msg);
     setTimeout(() => setToast(''), 2500);
   }
 
-  function handleSaveEdit() {
-    localStorage.setItem('name', name);
-    localStorage.setItem('email', email);
-    setView('profile');
-    showToast('Profile updated successfully.');
+  async function handleSaveEdit() {
+    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
+      setProfileError('First name, last name, and email are required.');
+      return;
+    }
+
+    setProfileSaving(true);
+    setProfileError('');
+    try {
+      const account = await updateMyProfile({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+      });
+      setFirstName(account.firstName);
+      setLastName(account.lastName);
+      setEmail(account.email);
+      setUserId(account.username);
+      setRole(account.role);
+      localStorage.setItem('firstName', account.firstName);
+      localStorage.setItem('lastName', account.lastName);
+      localStorage.setItem('name', `${account.firstName} ${account.lastName}`.trim());
+      localStorage.setItem('email', account.email);
+      localStorage.setItem('username', account.username);
+      localStorage.setItem('role', account.role);
+      setView('profile');
+      showToast('Account profile updated.');
+    } catch (error) {
+      setProfileError(error.message);
+    } finally {
+      setProfileSaving(false);
+    }
   }
 
   const details = [
-    { label: 'Student ID:', value: userId },
-    { label: 'Email:', value: email },
-    { label: 'Phone:', value: phone },
-    { label: 'Program:', value: 'BS Information Technology' },
-    { label: 'Section:', value: '1A' },
-    { label: 'Campus:', value: 'Main Campus, Building A' },
-    { label: 'Room Assignments:', value: 'BSIT Laboratories' },
+    { label: 'Username:', value: userId || '—' },
+    { label: 'Email:', value: email || '—' },
+    { label: 'Account role:', value: role },
   ];
 
   /* ── Edit profile view ── */
@@ -73,17 +129,20 @@ export default function Profile() {
           </div>
           <div style={s.card}>
             {[
-              { label: 'Full name', val: name,  set: setName,  type: 'text',  placeholder: 'e.g. Juan Dela Cruz' },
-              { label: 'Email',     val: email, set: setEmail, type: 'email', placeholder: 'e.g. juan@academic.edu' },
-              { label: 'Phone',     val: phone, set: setPhone, type: 'tel',   placeholder: 'e.g. +63 917 123 4567' },
+              { label: 'First name', val: firstName, set: setFirstName, type: 'text', placeholder: 'e.g. Juan', isName: true },
+              { label: 'Last name', val: lastName, set: setLastName, type: 'text', placeholder: 'e.g. Dela Cruz', isName: true },
+              { label: 'Email', val: email === '—' ? '' : email, set: setEmail, type: 'email', placeholder: 'e.g. juan@academic.edu' },
             ].map((f, i) => (
               <div key={i} style={s.field}>
                 <p style={s.fieldLabel}>{f.label}</p>
-                <input style={s.input} type={f.type} value={f.val} placeholder={f.placeholder} onChange={e => f.set(e.target.value)} />
+                <input style={f.isName ? { ...s.input, textTransform: 'capitalize' } : s.input} type={f.type} value={f.val} placeholder={f.placeholder} onChange={e => f.set(e.target.value)} />
               </div>
             ))}
+            {profileError && <p role="alert" style={s.profileError}>{profileError}</p>}
           </div>
-          <button style={s.editBtn} onClick={handleSaveEdit}>Save changes</button>
+          <button style={s.editBtn} onClick={handleSaveEdit} disabled={profileSaving}>
+            {profileSaving ? 'Saving...' : 'Save changes'}
+          </button>
           <button style={{ ...s.logoutBtn, marginTop: '8px' }} onClick={() => setView('profile')}>Cancel</button>
           <div style={{ height: 16 }} />
         </div>
@@ -164,6 +223,9 @@ export default function Profile() {
           <h1 style={s.title}>My profile</h1>
         </div>
 
+        {profileLoading && <p style={s.profileStatus}>Syncing account profile...</p>}
+        {profileError && <p role="alert" style={s.profileError}>{profileError}</p>}
+
         <div style={s.avatarCard}>
           <div style={s.avatar}>
             <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -171,7 +233,7 @@ export default function Profile() {
             </svg>
           </div>
           <p style={s.avatarName}>{name}</p>
-          <p style={s.avatarRole}>STUDENT</p>
+          <p style={s.avatarRole}>{role.toUpperCase()}</p>
         </div>
 
         <div style={s.card}>
@@ -198,7 +260,7 @@ export default function Profile() {
           ))}
         </div>
 
-        <button style={s.editBtn} onClick={() => setView('edit')}>Edit profile</button>
+        <button style={s.editBtn} onClick={() => setView('edit')} disabled={profileLoading}>Edit profile</button>
         <button style={s.logoutBtn} onClick={() => { localStorage.clear(); navigate('/login'); }}>Log out</button>
         <div style={{ height: 16 }} />
       </div>
@@ -220,6 +282,8 @@ const s = {
   detailRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', paddingBottom: '10px', borderTop: '1px solid #f3f4f6' },
   detailLabel: { fontSize: '13px', color: '#6b7280' },
   detailValue: { fontSize: '13px', fontWeight: '600', color: '#0f1419', textAlign: 'right', maxWidth: '55%' },
+  profileStatus: { fontSize: '12px', color: '#6b7280', margin: '-12px 0 12px' },
+  profileError: { fontSize: '12px', lineHeight: '1.4', color: '#dc2626', margin: '0 0 12px', overflowWrap: 'anywhere' },
   settingRow: { display: 'flex', alignItems: 'center', gap: '10px', paddingTop: '12px', paddingBottom: '12px', borderTop: '1px solid #f3f4f6' },
   settingLabel: { flex: 1, fontSize: '14px', color: '#0f1419' },
   editBtn: { width: '100%', padding: '15px', backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '50px', fontSize: '15px', fontWeight: '700', cursor: 'pointer', marginBottom: '10px' },

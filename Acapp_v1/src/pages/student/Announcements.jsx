@@ -1,50 +1,62 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
+import { getStudentAnnouncements } from '../../services/announcementService';
 
-const ANNOUNCEMENTS = [
-  { id: 1, title: 'Class Suspension (No Class)', class: 'PC316', date: 'Sep 10, 2026', tag: 'Important',
-    detailTitle: 'PC316 class suspension',
-    category: 'CLASS ADVISORY',
-    author: 'Dr. Gabriel Santos',
-    fullDate: 'September 10, 2026 · 8:15 AM',
-    body: "Today's PC316 System Analysis and Design class is suspended due to severe weather and the campus safety advisory. Do not travel to campus for this session.\n\nReview Module 2 and continue ERP Worksheet #2 independently. The worksheet deadline remains September 15, 2026 at 11:59 PM.\n\nA make-up session will be announced in ACAPP. Stay safe and monitor class updates.",
-    attachments: [
-      { name: 'Campus safety advisory.pdf', meta: 'PDF · 248 KB · Download attachment' },
-      { name: 'PC316 · System Analysis and Design', meta: 'Related class · View class details', isClass: true },
-    ],
-  },
-  { id: 2, title: 'Submit ERP Worksheet #2', class: 'CS201', date: 'Sep 12, 2026', tag: 'Reminder',
-    detailTitle: 'ERP Worksheet #2 Reminder',
-    category: 'REMINDER',
-    author: 'Dr. Gabriel Santos',
-    fullDate: 'September 12, 2026 · 9:00 AM',
-    body: 'ERP Worksheet #2 is due September 15. Submit via the app under Deadlines. Late submissions will not be accepted.',
-    attachments: [],
-  },
-  { id: 3, title: 'Midterm Exam Schedule Released', class: 'CS304', date: 'Sep 14, 2026', tag: 'Important',
-    detailTitle: 'Midterm Exam Schedule',
-    category: 'CLASS ADVISORY',
-    author: 'Dr. Jose Reyes',
-    fullDate: 'September 14, 2026 · 10:00 AM',
-    body: 'Midterm exams are scheduled September 20–24. Check your class schedule for exact times and rooms. Bring your student ID and any required materials.',
-    attachments: [],
-  },
-];
-
-const FILTERS = ['All', 'Important', 'Reminders'];
+const FILTERS = ['All', 'General', 'Important'];
 
 export default function Announcements() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { subjectId, subjectCode, returnTo } = location.state || {};
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
+  const [announcements, setAnnouncements] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const filtered = ANNOUNCEMENTS.filter(a => {
-    const matchFilter = filter === 'All' || (filter === 'Important' && a.tag === 'Important') || (filter === 'Reminders' && a.tag === 'Reminder');
-    return matchFilter && a.title.toLowerCase().includes(search.toLowerCase());
+  useEffect(() => {
+    let active = true;
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const data = await getStudentAnnouncements();
+        if (active) {
+          setAnnouncements(data);
+          setError('');
+          setSelected(current => current && !data.some(item => item.id === current.id) ? null : current);
+        }
+      } catch (requestError) {
+        if (active) setError(requestError.message);
+      } finally {
+        if (active) setLoading(false);
+        refreshing = false;
+      }
+    };
+
+    refresh();
+    const intervalId = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+
+  const scopedAnnouncements = subjectId
+    ? announcements.filter(announcement => announcement.subjectId === subjectId)
+    : announcements;
+  const filtered = scopedAnnouncements.filter(a => {
+    const matchFilter = filter === 'All' || a.tag.toLowerCase() === filter.toLowerCase();
+    return matchFilter && `${a.title} ${a.subjectCode} ${a.content}`.toLowerCase().includes(search.toLowerCase());
   });
+
+  const formatDate = value => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
   /* ── Announcement detail ── */
   if (selected) {
@@ -57,31 +69,15 @@ export default function Announcements() {
             </button>
             <h1 style={s.title}>Announcement details</h1>
           </div>
-          <p style={s.sub}>Student · BSIT · Section 1A</p>
+          <p style={s.sub}>{selected.subjectCode} · {selected.section}</p>
 
           <div style={s.detailCard}>
-            <p style={s.detailCategory}>{selected.category}</p>
-            <h2 style={s.detailTitle}>{selected.detailTitle}</h2>
-            <p style={s.detailAuthor}>{selected.author}</p>
-            <p style={s.detailDate}>{selected.fullDate}</p>
-            <p style={s.detailBody}>{selected.body}</p>
+            <p style={s.detailCategory}>{selected.tag === 'Important' ? 'IMPORTANT' : 'GENERAL'} · {selected.subjectCode} · {selected.section}</p>
+            <h2 style={s.detailTitle}>{selected.title}</h2>
+            <p style={s.detailAuthor}>{selected.facultyName}</p>
+            <p style={s.detailDate}>{formatDate(selected.createdAt)}</p>
+            <p style={s.detailBody}>{selected.content}</p>
           </div>
-
-          {selected.attachments.map((att, i) => (
-            <button key={i} style={s.attCard} onClick={() => att.isClass ? navigate('/student/class/PC316') : {}}>
-              <div style={s.attIcon}>
-                {att.isClass
-                  ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
-                  : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                }
-              </div>
-              <div style={{ flex: 1 }}>
-                <p style={s.attName}>{att.name}</p>
-                <p style={s.attMeta}>{att.meta}</p>
-              </div>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-          ))}
 
           <div style={{ height: 16 }} />
         </div>
@@ -94,12 +90,13 @@ export default function Announcements() {
     <PhoneShell nav={<BottomNav />}>
       <div style={s.page}>
         <div style={s.header}>
-          <button style={s.back} onClick={() => navigate(-1)}>
+          <button style={s.back} onClick={() => returnTo ? navigate(returnTo) : navigate(-1)}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
           <h1 style={s.title}>Announcements</h1>
         </div>
-        <p style={s.sub}>Student · BSIT · Section 1A</p>
+        <p style={s.sub}>{subjectCode ? `Updates for ${subjectCode}` : 'Updates for your enrolled subjects'}</p>
+        {error && <p role="alert" style={s.error}>{error}</p>}
 
         <div style={s.searchBox}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -114,7 +111,8 @@ export default function Announcements() {
         </div>
 
         <div style={s.listCard}>
-          {filtered.length === 0 && <p style={s.empty}>No announcements found.</p>}
+          {loading && <p style={s.empty}>Loading announcements...</p>}
+          {!loading && filtered.length === 0 && <p style={s.empty}>{error ? 'Announcements could not be loaded.' : 'No announcements yet.'}</p>}
           {filtered.map(a => (
             <button key={a.id} style={s.item} onClick={() => setSelected(a)}>
               <div style={s.itemIcon}>
@@ -122,12 +120,12 @@ export default function Announcements() {
               </div>
               <div style={s.itemBody}>
                 <p style={s.itemTitle}>{a.title}</p>
-                <p style={s.itemMeta}>{a.class} · {a.date}</p>
+                <p style={s.itemMeta}>{a.subjectCode} · {a.section} · {formatDate(a.createdAt)}</p>
               </div>
-              <span style={{ ...s.tag, backgroundColor: a.tag === 'Important' ? '#eff6ff' : '#f0fdf4', color: a.tag === 'Important' ? '#2563eb' : '#16a34a' }}>{a.tag}</span>
+              <span style={{ ...s.tag, backgroundColor: a.tag === 'Important' ? '#fef2f2' : '#eff6ff', color: a.tag === 'Important' ? '#dc2626' : '#2563eb' }}>{a.tag}</span>
             </button>
           ))}
-          {filtered.length > 0 && <p style={s.count}>{filtered.length} announcement{filtered.length !== 1 ? 's' : ''}</p>}
+          {!loading && filtered.length > 0 && <p style={s.count}>{filtered.length} announcement{filtered.length !== 1 ? 's' : ''}</p>}
         </div>
         <div style={{ height: 16 }} />
       </div>
@@ -155,6 +153,7 @@ const s = {
   tag:        { fontSize: '11px', fontWeight: '600', padding: '4px 10px', borderRadius: '20px', whiteSpace: 'nowrap' },
   count:      { textAlign: 'center', fontSize: '12px', color: '#9ca3af', padding: '8px 0 4px' },
   empty:      { textAlign: 'center', fontSize: '13px', color: '#9ca3af', padding: '24px 0' },
+  error:      { backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px', fontSize: '12px', lineHeight: '1.4', color: '#dc2626', overflowWrap: 'anywhere' },
   detailCard: { backgroundColor: '#fff', borderRadius: '14px', padding: '16px', marginBottom: '10px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   detailCategory: { fontSize: '11px', fontWeight: '700', color: '#2563eb', letterSpacing: '0.5px', margin: '0 0 6px' },
   detailTitle:{ fontSize: '20px', fontWeight: '700', color: '#0f1419', margin: '0 0 8px', lineHeight: '1.3' },

@@ -8,9 +8,6 @@ const TOOLS = [
   { label: 'Settings & Security',    sub: 'Configure app settings and security policies.',        route: '/admin/settings' },
   { label: 'Database & Backups',     sub: 'Manage backup files and restore records.',             route: '/admin/database' },
   { label: 'Logs & Reports',         sub: 'Review audit records and export reports.',             route: '/admin/logs' },
-  { label: 'Community Review',       sub: 'Make final Student membership decisions.',             route: '/admin/review' },
-  { label: 'Community Announcements',sub: 'Review organization posts and publication.',           route: '/admin/announcements' },
-  { label: 'Community Events',       sub: 'Review member events, audience and RSVP.',            route: '/admin/events' },
 ];
 
 function AdminTools() {

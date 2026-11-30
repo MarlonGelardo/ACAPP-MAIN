@@ -1,5 +1,12 @@
 const API_BASE_URL = 'http://localhost:5286/api/Auto';
 
+const getErrorMessage = (data, fallback) => {
+  if (data?.message) return data.message;
+  if (data?.title) return data.title;
+  const validationErrors = Object.values(data?.errors || {}).flat();
+  return validationErrors.length ? validationErrors.join(' ') : fallback;
+};
+
 const parseResponse = async (response) => {
   const text = await response.text();
   try {
@@ -43,27 +50,92 @@ export const loginUser = async ({ identifier, password }) => {
 
 // ── Admin user management ──────────────────────────────────────
 
+const getAdminHeaders = (hasBody = false) => {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  return {
+    ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+    Authorization: `Bearer ${token}`,
+  };
+};
+
 export const getAllUsers = async () => {
-  const response = await fetch(`${API_BASE_URL}/users`);
+  const response = await fetch(`${API_BASE_URL}/users`, {
+    headers: getAdminHeaders(),
+  });
   const data = await parseResponse(response);
-  if (!response.ok) throw new Error(data.message || 'Failed to fetch users');
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to fetch users.'));
   return Array.isArray(data) ? data : data.value ?? [];
 };
 
-export const getMyProfile = async (email) => {
-  const response = await fetch(`${API_BASE_URL}/users/me?email=${encodeURIComponent(email)}`);
-  const data = await parseResponse(response);
-  if (!response.ok) throw new Error(data.message || 'User not found');
-  return data; // { id, firstName, lastName, email, role, subRole, isActive }
-};
-
-export const updateUserRole = async (userId, role, subRole = 'none') => {
-  const response = await fetch(`${API_BASE_URL}/users/${userId}/role`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role, subRole }),
+export const createAdminUser = async (user) => {
+  const response = await fetch(`${API_BASE_URL}/users`, {
+    method: 'POST',
+    headers: getAdminHeaders(true),
+    body: JSON.stringify(user),
   });
   const data = await parseResponse(response);
-  if (!response.ok) throw new Error(data.message || 'Failed to update role');
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to create user.'));
+  return data;
+};
+
+export const updateAdminUser = async (userId, user) => {
+  const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+    method: 'PUT',
+    headers: getAdminHeaders(true),
+    body: JSON.stringify(user),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to update user.'));
+  return data;
+};
+
+export const permanentlyDeleteUser = async (userId) => {
+  const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+    method: 'DELETE',
+    headers: getAdminHeaders(),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to delete user.'));
+  return data;
+};
+
+export const getMyProfile = async () => {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  const response = await fetch(`${API_BASE_URL}/profile`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to load your account profile.'));
+  return data;
+};
+
+export const updateMyProfile = async ({ firstName, lastName, email }) => {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  const response = await fetch(`${API_BASE_URL}/profile`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ firstName, lastName, email }),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to update your account profile.'));
+  return data;
+};
+
+export const updateUserRole = async (userId, role) => {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  const response = await fetch(`${API_BASE_URL}/users/${userId}/role`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ role }),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to update role.'));
   return data; // { message, user }
 };

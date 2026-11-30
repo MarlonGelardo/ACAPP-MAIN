@@ -2,22 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
-
-const enrollmentData = [
-  { day: 'M', value: 20 },
-  { day: 'T', value: 55 },
-  { day: 'W', value: 35 },
-  { day: 'T', value: 60 },
-  { day: 'F', value: 45 },
-  { day: 'S', value: 70 },
-];
-const maxVal = 70;
-
-const activities = [
-  { title: 'User Database Backup Success',        time: 'Today, 04:12 AM · System' },
-  { title: 'Faculty access updated',              time: 'Yesterday, 06:45 PM · Admin' },
-  { title: 'Failed Login Attempt Limit Exceeded', time: 'Yesterday, 02:11 PM · 192.168.1.45' },
-];
+import { getAllUsers, getMyProfile } from '../../services/authService';
+import { getPendingSubjects } from '../../services/subjectService';
 
 const quickActions = [
   { label: '+ Add New User',  route: '/admin/users' },
@@ -28,8 +14,8 @@ const quickActions = [
 
 const adminServices = [
   { label: 'User Management',      route: '/admin/users' },
+  { label: 'Subject Approvals',    route: '/admin/subjects' },
   { label: 'Roles & Permissions',  route: '/admin/roles' },
-  { label: 'Community Review',     route: '/admin/review' },
   { label: 'Administration Tools', route: '/admin/tools' },
 ];
 
@@ -41,20 +27,58 @@ export default function AdminDashboard() {
     const full = (fn + ' ' + ln).trim();
     return full || localStorage.getItem('name') || '';
   });
+  const [users, setUsers] = useState([]);
+  const [pendingSubjects, setPendingSubjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [dataError, setDataError] = useState('');
 
   useEffect(() => {
-    const email = localStorage.getItem('email');
-    if (!email) return;
-    fetch(`http://localhost:5286/api/Auto/users/me?email=${encodeURIComponent(email)}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(user => {
-        if (user && (user.firstName || user.lastName)) {
-          const full = `${user.firstName} ${user.lastName}`.trim();
-          localStorage.setItem('name', full);
-          setDisplayName(full);
-        }
-      }).catch(() => {});
+    let active = true;
+    let refreshing = false;
+    const syncOverview = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const [accounts, proposals, profile] = await Promise.all([
+          getAllUsers(),
+          getPendingSubjects(),
+          getMyProfile(),
+        ]);
+        if (!active) return;
+        setUsers(accounts);
+        setPendingSubjects(proposals);
+        const fullName = `${profile.firstName} ${profile.lastName}`.trim();
+        setDisplayName(fullName);
+        localStorage.setItem('firstName', profile.firstName);
+        localStorage.setItem('lastName', profile.lastName);
+        localStorage.setItem('name', fullName);
+        localStorage.setItem('email', profile.email);
+        localStorage.setItem('username', profile.username);
+        setDataError('');
+      } catch (error) {
+        if (active) setDataError(error.message);
+      } finally {
+        if (active) setLoading(false);
+        refreshing = false;
+      }
+    };
+
+    syncOverview();
+    const intervalId = window.setInterval(syncOverview, 30000);
+    window.addEventListener('focus', syncOverview);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncOverview);
+    };
   }, []);
+
+  const studentCount = users.filter(user => user.role === 'Student').length;
+  const facultyCount = users.filter(user => user.role === 'Faculty').length;
+  const maxRoleCount = Math.max(studentCount, facultyCount, users.filter(user => user.role === 'Admin').length, 1);
+  const recentUsers = [...users]
+    .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt))
+    .slice(0, 3);
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
@@ -65,7 +89,7 @@ export default function AdminDashboard() {
           <div>
             <p style={s.appName}>ACADEMIC CENTRALIZED APP</p>
             <h1 style={s.title}>Admin Overview</h1>
-            <p style={s.subtitle}>System Status &amp; Quick Insights</p>
+            <p style={s.subtitle}>System Status &amp; Quick Insights{displayName ? ` · ${displayName}` : ''}</p>
           </div>
           <div style={s.shieldIcon}>
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -78,47 +102,57 @@ export default function AdminDashboard() {
         <div style={s.statsRow}>
           <div style={s.statBox}>
             <p style={s.statBoxLabel}>STUDENTS</p>
-            <p style={s.statBoxValue}>12,450</p>
-            <div style={s.statBar}><div style={{ ...s.statBarFill, width: '80%' }} /></div>
+            <p style={s.statBoxValue}>{loading ? '—' : studentCount.toLocaleString()}</p>
+            <div style={s.statBar}><div style={{ ...s.statBarFill, width: `${(studentCount / maxRoleCount) * 100}%` }} /></div>
           </div>
           <div style={s.statBox}>
             <p style={s.statBoxLabel}>FACULTY</p>
-            <p style={s.statBoxValue}>880</p>
-            <div style={s.statBar}><div style={{ ...s.statBarFill, width: '55%' }} /></div>
+            <p style={s.statBoxValue}>{loading ? '—' : facultyCount.toLocaleString()}</p>
+            <div style={s.statBar}><div style={{ ...s.statBarFill, width: `${(facultyCount / maxRoleCount) * 100}%` }} /></div>
           </div>
           <div style={s.statBox}>
-            <p style={s.statBoxLabel}>SYSTEM HEALTH</p>
-            <p style={s.statBoxValue}>98.4%</p>
-            <p style={s.stableTag}>STABLE</p>
+            <p style={s.statBoxLabel}>PENDING SUBJECTS</p>
+            <p style={s.statBoxValue}>{loading ? '—' : pendingSubjects.length.toLocaleString()}</p>
+            <p style={s.stableTag}>AWAITING REVIEW</p>
           </div>
         </div>
 
-        {/* Weekly Enrollment Trends */}
+        {dataError && <p role="alert" style={s.error}>{dataError}</p>}
+
+        {/* Account distribution */}
         <div style={s.card}>
-          <p style={s.cardTitle}>Weekly Enrollment Trends</p>
+          <p style={s.cardTitle}>Account distribution</p>
           <div style={s.chart}>
-            {enrollmentData.map((d, i) => {
-              const barH = Math.max(6, (d.value / maxVal) * 90);
-              const isHighlight = [1, 3, 5].includes(i);
+            {[
+              { label: 'Students', count: studentCount },
+              { label: 'Faculty', count: facultyCount },
+              { label: 'Admins', count: users.filter(user => user.role === 'Admin').length },
+            ].map((item, i) => {
+              const barH = Math.max(6, (item.count / maxRoleCount) * 74);
               return (
-                <div key={i} style={s.barCol}>
-                  <div style={{ ...s.bar, height: `${barH}px`, backgroundColor: isHighlight ? '#2563eb' : '#bfdbfe' }} />
-                  <span style={s.barDay}>{d.day}</span>
+                <div key={item.label} style={s.barCol}>
+                  <span style={s.barCount}>{loading ? '—' : item.count.toLocaleString()}</span>
+                  <div style={{ ...s.bar, height: `${barH}px`, backgroundColor: i === 0 ? '#2563eb' : '#bfdbfe' }} />
+                  <span style={s.barDay}>{item.label}</span>
                 </div>
               );
             })}
           </div>
         </div>
 
-        {/* Recent Activities */}
+        {/* Recent registrations */}
         <div style={s.card}>
-          <p style={s.cardTitle}>Recent Activities</p>
-          {activities.map((a, i) => (
+          <p style={s.cardTitle}>Recent registrations</p>
+          {loading && <p style={s.empty}>Loading accounts...</p>}
+          {!loading && recentUsers.length === 0 && <p style={s.empty}>No account records yet.</p>}
+          {recentUsers.map((user, i) => (
             <div key={i} style={{ ...s.activityRow, paddingTop: i === 0 ? 0 : '10px', borderTopWidth: i === 0 ? 0 : 1 }}>
               <div style={s.dot} />
               <div>
-                <p style={s.actTitle}>{a.title}</p>
-                <p style={s.actTime}>{a.time}</p>
+                <p style={s.actTitle}>{user.role} · {user.firstName} {user.lastName}</p>
+                <p style={s.actTime}>
+                  {user.createdAt ? new Date(user.createdAt).toLocaleString() : 'Registration date unavailable'}
+                </p>
               </div>
             </div>
           ))}
@@ -162,14 +196,17 @@ const s = {
   statBoxLabel: { fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '0.4px', margin: '0 0 2px' },
   statBoxValue: { fontSize: '18px', fontWeight: '700', color: '#0f1419', margin: '0 0 6px' },
   stableTag:    { fontSize: '9px', fontWeight: '700', color: '#16a34a', margin: '2px 0 0' },
+  error:        { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px', margin: '0 0 12px' },
+  empty:        { fontSize: '12px', color: '#6b7280', margin: '8px 0' },
   statBar:      { height: '4px', backgroundColor: '#e5e7eb', borderRadius: '2px' },
   statBarFill:  { height: '4px', backgroundColor: '#2563eb', borderRadius: '2px' },
   card:         { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   cardTitle:    { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 12px' },
   chart:        { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', height: '100px' },
-  barCol:       { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', flex: 1 },
+  barCol:       { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', flex: 1 },
   bar:          { width: '32px', borderRadius: '4px 4px 0 0' },
   barDay:       { fontSize: '11px', color: '#6b7280' },
+  barCount:     { fontSize: '10px', color: '#6b7280' },
   activityRow:  { display: 'flex', gap: '10px', alignItems: 'flex-start', borderTop: '1px solid #f3f4f6', paddingBottom: '6px' },
   dot:          { width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2563eb', marginTop: '4px', flexShrink: 0 },
   actTitle:     { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },

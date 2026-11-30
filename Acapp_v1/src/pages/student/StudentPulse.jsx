@@ -1,108 +1,163 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import BottomNav from '../../components/BottomNav';
+import { getStudentAnnouncements } from '../../services/announcementService';
+import { getStudentGrades } from '../../services/gradeService';
+import { getStudentMaterials } from '../../services/materialService';
+import { getStudentSubjects } from '../../services/subjectService';
+import { getStudentExams } from '../../services/examService';
+import { getStudentAssignments } from '../../services/assignmentService';
 
-const weekDays = [
-  { day: 'Mon', count: 1, hrs: '1h' },
-  { day: 'Tue', count: 1, hrs: '1h' },
-  { day: 'Wed', count: 0, hrs: '0h' },
-  { day: 'Thu', count: 4, hrs: '8h', highlight: true },
-  { day: 'Fri', count: 1, hrs: '1h' },
-  { day: 'Sat', count: 0, hrs: '0h' },
-  { day: 'Sun', count: 0, hrs: '0h' },
-];
-const maxCount = 4;
-
-const NEXT_DUE = [
-  { title: 'Architecture brief', class: 'CS304', due: 'Thu, Nov 12 · 12:00 PM', est: '2h est.' },
-  { title: 'Linked-list lab',    class: 'CS201', due: 'Thu, Nov 12 · 5:00 PM',  est: '3h est.' },
-  { title: 'Reflection',         class: 'GE101', due: 'Thu, Nov 12 · 8:00 PM',  est: '1h est.' },
-  { title: 'Design draft',       class: 'PC316', due: 'Thu, Nov 12 · 11:59 PM', est: '2h est.' },
-];
+function formatDate(value) {
+  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
 
 export default function StudentPulse() {
   const navigate = useNavigate();
-  const [displayName, setDisplayName] = useState(localStorage.getItem('name') || 'Student');
-  const [planAccepted, setPlanAccepted] = useState(false);
+  const [records, setRecords] = useState({
+    subjects: null,
+    grades: null,
+    announcements: null,
+    materials: null,
+    exams: null,
+    assignments: null,
+  });
+  const [errors, setErrors] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fn = localStorage.getItem('firstName') || '';
-    const ln = localStorage.getItem('lastName')  || '';
-    const full = (fn + ' ' + ln).trim();
-    if (full) setDisplayName(full);
+    let active = true;
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const results = await Promise.allSettled([
+          getStudentSubjects(),
+          getStudentGrades(),
+          getStudentAnnouncements(),
+          getStudentMaterials(),
+          getStudentExams(),
+          getStudentAssignments(),
+        ]);
+        if (!active) return;
+
+        const nextRecords = {};
+        const nextErrors = [];
+        [
+          ['subjects', 'Enrolled subjects'],
+          ['grades', 'Published grades'],
+          ['announcements', 'Announcements'],
+          ['materials', 'Learning materials'],
+          ['exams', 'Exam schedules'],
+          ['assignments', 'Assignments'],
+        ].forEach(([key, label], index) => {
+          if (results[index].status === 'fulfilled') nextRecords[key] = results[index].value;
+          else nextErrors.push(`${label} could not be loaded: ${results[index].reason?.message || String(results[index].reason)}`);
+        });
+        setRecords(current => ({ ...current, ...nextRecords }));
+        setErrors(nextErrors);
+      } finally {
+        if (active) setLoading(false);
+        refreshing = false;
+      }
+    };
+
+    refresh();
+    const intervalId = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
+
+  const upcomingExams = records.exams?.filter(exam => new Date(exam.startsAt) >= new Date()) || [];
+  const upcomingAssignments = records.assignments?.filter(assignment => new Date(assignment.dueAt) >= new Date()) || [];
+  const counts = [
+    { label: 'Enrolled subjects', value: records.subjects?.length },
+    { label: 'Published grades', value: records.grades?.length },
+    { label: 'Shared materials', value: records.materials?.length },
+    { label: 'Announcements', value: records.announcements?.length },
+    { label: 'Upcoming exams', value: records.exams === null ? undefined : upcomingExams.length },
+    { label: 'Upcoming deadlines', value: records.assignments === null ? undefined : upcomingAssignments.length },
+  ];
 
   return (
     <PhoneShell nav={<BottomNav />}>
       <div style={s.page}>
-        {/* Header */}
         <div style={s.topBar}>
-          <button style={s.backBtn} onClick={() => navigate(-1)}>
+          <button style={s.backBtn} onClick={() => navigate(-1)} aria-label="Go back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
-          <h1 style={s.title}>Workload Pulse</h1>
+          <h1 style={s.title}>Academic Pulse</h1>
         </div>
-        <p style={s.subtitle}>Student · {displayName} · BSIT 1A</p>
+        <p style={s.subtitle}>Live records for your enrolled subjects.</p>
 
-        {/* Week label */}
-        <div style={s.weekRow}>
-          <span style={s.weekLabel}>My week · Nov 9–15, 2026</span>
-          <button style={s.previewBtn}>Preview data</button>
-        </div>
-
-        {/* Bar chart */}
-        <div style={s.card}>
-          <p style={s.cardTitle}>Scheduled workload</p>
-          <p style={s.cardSub}>7 assessments · 11h estimated effort · not a risk score</p>
-          <div style={s.chart}>
-            {weekDays.map(d => {
-              const barH = d.count === 0 ? 4 : (d.count / maxCount) * 80;
-              return (
-                <div key={d.day} style={s.barCol}>
-                  {d.count > 0 && <span style={{ ...s.barLabel, color: d.highlight ? '#2563eb' : '#6b7280' }}>{d.count}</span>}
-                  <div style={{ ...s.bar, height: `${barH}px`, backgroundColor: d.highlight ? '#2563eb' : '#bfdbfe' }} />
-                  <span style={s.barDay}>{d.day}</span>
-                  <span style={s.barHrs}>{d.hrs}</span>
-                </div>
-              );
-            })}
-          </div>
-          <p style={s.chartNote}><span style={{ color: '#2563eb', fontWeight: '600' }}>Thursday: crowded · Friday: lighter</span></p>
-        </div>
-
-        {/* Next due */}
-        <div style={s.card}>
-          <p style={s.cardTitle}>Next due · Thursday, Nov 12</p>
-          <p style={s.cardSub}>Four deadlines across your enrolled courses.</p>
-          {NEXT_DUE.map((item, i) => (
-            <div key={i} style={{ ...s.dueRow, borderTopWidth: i === 0 ? 0 : 1 }}>
-              <div style={{ flex: 1 }}>
-                <p style={s.dueTitle}>{item.title}</p>
-                <p style={s.dueMeta}>{item.class} · {item.due}</p>
-              </div>
-              <span style={s.dueEst}>{item.est}</span>
+        {errors.map(error => <p key={error} role="alert" style={s.error}>{error}</p>)}
+        <div style={s.stats}>
+          {counts.map(item => (
+            <div key={item.label} style={s.statCard}>
+              <p style={s.statValue}>{item.value === undefined ? '—' : item.value}</p>
+              <p style={s.statLabel}>{item.label}</p>
             </div>
           ))}
         </div>
 
-        {/* Study plan */}
         <div style={s.card}>
-          <p style={s.cardTitle}>Suggested study plan · today</p>
-          <p style={s.cardSub}>8h in four blocks. Your due dates stay unchanged.</p>
-          <p style={s.planBlocks}>10–12 CS304 · 13–16 CS201 · 16–17 GE101 · 18–20 PC316</p>
-          {!planAccepted ? (
-            <div style={s.planBtns}>
-              <button style={s.acceptBtn} onClick={() => setPlanAccepted(true)}>Accept study plan</button>
-              <button style={s.adjustBtn}>Adjust</button>
-            </div>
-          ) : (
-            <div style={{ backgroundColor: '#f0fdf4', borderRadius: '10px', padding: '10px 14px', marginTop: '10px', textAlign: 'center' }}>
-              <p style={{ fontSize: '13px', fontWeight: '700', color: '#16a34a', margin: 0 }}>✓ Study plan accepted</p>
-            </div>
-          )}
+          <p style={s.cardTitle}>My enrolled subjects</p>
+          {loading && records.subjects === null && <p style={s.empty}>Loading subjects...</p>}
+          {!loading && records.subjects === null && <p style={s.empty}>Subject records are unavailable.</p>}
+          {records.subjects?.length === 0 && <p style={s.empty}>No approved subjects are currently assigned to your account.</p>}
+          {records.subjects?.map((subject, index) => (
+            <button
+              key={subject.id}
+              style={{ ...s.subjectRow, borderTopWidth: index === 0 ? 0 : 1 }}
+              onClick={() => navigate(`/student/class/${encodeURIComponent(subject.code)}`)}
+            >
+              <span style={s.subjectInfo}>
+                <span style={s.subjectTitle}>{subject.code} · {subject.name}</span>
+                <span style={s.subjectMeta}>{subject.section} · {subject.schedule} · {subject.room}</span>
+              </span>
+              <span style={s.open}>Open</span>
+            </button>
+          ))}
         </div>
 
+        <div style={s.card}>
+          <div style={s.recordHeading}>
+            <p style={s.cardTitle}>Upcoming exams & deadlines</p>
+            <button style={s.open} onClick={() => navigate('/student/exams', { state: { returnTo: '/student/pulse' } })}>Exams</button>
+          </div>
+          {records.exams === null || records.assignments === null ? (
+            <p style={s.empty}>{loading ? 'Loading exam schedules and assignments...' : 'Some assessment records are unavailable.'}</p>
+          ) : upcomingExams.length === 0 && upcomingAssignments.length === 0 ? (
+            <p style={s.empty}>No upcoming exams or deadlines for your enrolled subjects.</p>
+          ) : (
+            <>
+              {upcomingExams.slice(0, 3).map(exam => (
+                <button key={`exam-${exam.id}`} style={s.assessmentRow} onClick={() => navigate(`/student/exams/${exam.id}`, { state: { returnTo: '/student/pulse' } })}>
+                  <span style={s.assessmentInfo}>
+                    <span style={s.subjectTitle}>{exam.title} · {exam.subjectCode}</span>
+                    <span style={s.subjectMeta}>{formatDate(exam.startsAt)} · Room {exam.room}</span>
+                  </span>
+                  <span style={s.open}>Exam</span>
+                </button>
+              ))}
+              {upcomingAssignments.slice(0, 3).map(assignment => (
+                <button key={`assignment-${assignment.id}`} style={s.assessmentRow} onClick={() => navigate('/student/deadlines')}>
+                  <span style={s.assessmentInfo}>
+                    <span style={s.subjectTitle}>{assignment.title} · {assignment.subjectCode}</span>
+                    <span style={s.subjectMeta}>Due {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? 'Submitted' : 'Not submitted'}</span>
+                  </span>
+                  <span style={s.open}>Task</span>
+                </button>
+              ))}
+            </>
+          )}
+        </div>
         <div style={{ height: 16 }} />
       </div>
     </PhoneShell>
@@ -110,30 +165,25 @@ export default function StudentPulse() {
 }
 
 const s = {
-  page:       { backgroundColor: '#dff2f8', padding: '16px 16px 0', minHeight: '100%' },
-  topBar:     { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' },
-  backBtn:    { background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' },
-  title:      { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
-  subtitle:   { fontSize: '12px', color: '#6b7280', margin: '0 0 12px' },
-  weekRow:    { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' },
-  weekLabel:  { fontSize: '13px', fontWeight: '700', color: '#2563eb' },
-  previewBtn: { fontSize: '12px', color: '#6b7280', backgroundColor: '#f3f4f6', border: 'none', borderRadius: '8px', padding: '5px 10px', cursor: 'pointer' },
-  card:       { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  cardTitle:  { fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' },
-  cardSub:    { fontSize: '12px', color: '#6b7280', margin: '0 0 12px' },
-  chart:      { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', height: '100px', marginBottom: '8px' },
-  barCol:     { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', flex: 1 },
-  barLabel:   { fontSize: '12px', fontWeight: '700' },
-  bar:        { width: '24px', borderRadius: '4px 4px 0 0' },
-  barDay:     { fontSize: '11px', color: '#6b7280' },
-  barHrs:     { fontSize: '10px', color: '#9ca3af' },
-  chartNote:  { fontSize: '12px', color: '#6b7280', margin: 0 },
-  dueRow:     { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '1px solid #f3f4f6', paddingTop: '8px', paddingBottom: '4px', gap: '8px' },
-  dueTitle:   { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
-  dueMeta:    { fontSize: '11px', color: '#6b7280', margin: 0 },
-  dueEst:     { fontSize: '12px', fontWeight: '700', color: '#2563eb', flexShrink: 0 },
-  planBlocks: { fontSize: '13px', color: '#374151', margin: '0 0 12px', lineHeight: '1.5' },
-  planBtns:   { display: 'flex', gap: '10px', marginTop: '4px' },
-  acceptBtn:  { flex: 2, backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '50px', padding: '12px', fontSize: '14px', fontWeight: '700', cursor: 'pointer' },
-  adjustBtn:  { flex: 1, backgroundColor: '#fff', color: '#374151', border: '1.5px solid #e5e7eb', borderRadius: '50px', padding: '12px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
+  page: { backgroundColor: '#dff2f8', padding: '16px 16px 0', minHeight: '100%' },
+  topBar: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' },
+  backBtn: { background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' },
+  title: { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
+  subtitle: { fontSize: '12px', color: '#6b7280', margin: '0 0 12px' },
+  stats: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', marginBottom: '12px' },
+  statCard: { backgroundColor: '#fff', borderRadius: '12px', padding: '14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  statValue: { fontSize: '22px', fontWeight: '700', color: '#2563eb', margin: '0 0 4px' },
+  statLabel: { fontSize: '11px', color: '#6b7280', margin: 0 },
+  card: { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  cardTitle: { fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 6px' },
+  subjectRow: { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', borderTop: '1px solid #f3f4f6', padding: '10px 0', background: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: 'none', textAlign: 'left', cursor: 'pointer' },
+  subjectInfo: { display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 },
+  subjectTitle: { fontSize: '13px', fontWeight: '600', color: '#0f1419' },
+  subjectMeta: { fontSize: '11px', lineHeight: '1.4', color: '#6b7280' },
+  open: { flexShrink: 0, color: '#2563eb', fontSize: '12px', fontWeight: '700' },
+  empty: { fontSize: '13px', color: '#6b7280', textAlign: 'center', padding: '12px 0' },
+  error: { backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px', fontSize: '12px', lineHeight: '1.4', color: '#dc2626', overflowWrap: 'anywhere' },
+  recordHeading: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' },
+  assessmentRow: { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', borderTop: '1px solid #f3f4f6', padding: '10px 0', background: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: 'none', textAlign: 'left', cursor: 'pointer' },
+  assessmentInfo: { display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 },
 };

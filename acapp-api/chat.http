@@ -1,0 +1,72 @@
+@baseUrl = http://localhost:5286
+@token = replace-with-a-valid-jwt
+@conversationId = 1
+@contactUserId = 2
+@subjectId = 1
+@messageId = 1
+@attachmentId = 1
+
+### List accessible conversations with latest message and unread count
+GET {{baseUrl}}/api/chat/conversations
+Authorization: Bearer {{token}}
+
+### List contacts and approved subject groups
+GET {{baseUrl}}/api/chat/contacts
+Authorization: Bearer {{token}}
+
+### Get one currently accessible conversation
+GET {{baseUrl}}/api/chat/conversations/{{conversationId}}
+Authorization: Bearer {{token}}
+
+### Open or create an eligible direct chat (Admins may message any active account)
+POST {{baseUrl}}/api/chat/direct/{{contactUserId}}
+Authorization: Bearer {{token}}
+
+### Open or create the approved subject's unique class group (Student/Faculty only)
+POST {{baseUrl}}/api/chat/groups/{{subjectId}}
+Authorization: Bearer {{token}}
+
+### Fetch the latest messages (pagination uses beforeMessageId)
+GET {{baseUrl}}/api/chat/conversations/{{conversationId}}/messages?take=50
+Authorization: Bearer {{token}}
+
+### Send a text message (maximum 4,000 characters)
+POST {{baseUrl}}/api/chat/conversations/{{conversationId}}/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "text": "Hi, I have a question about this subject."
+}
+
+### Send an attachment and optional caption (multipart; max 10 MB)
+POST {{baseUrl}}/api/chat/conversations/{{conversationId}}/messages/attachments
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=chatBoundary
+
+--chatBoundary
+Content-Disposition: form-data; name="Text"
+
+Please see the attached notes.
+--chatBoundary
+Content-Disposition: form-data; name="File"; filename="notes.pdf"
+Content-Type: application/pdf
+
+< ./notes.pdf
+--chatBoundary--
+
+### Mark through a specific message (omit MessageId to mark all current messages read)
+PUT {{baseUrl}}/api/chat/conversations/{{conversationId}}/read
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "messageId": {{messageId}}
+}
+
+### Download an authorized attachment
+GET {{baseUrl}}/api/chat/conversations/{{conversationId}}/messages/{{messageId}}/attachments/{{attachmentId}}
+Authorization: Bearer {{token}}
+
+### SignalR hub (append access_token=<JWT> to the WebSocket URL)
+# ws://localhost:5286/hubs/chat?access_token={{token}}

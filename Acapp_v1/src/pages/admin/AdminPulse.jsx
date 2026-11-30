@@ -1,32 +1,58 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
-
-const weekData = [
-  { day: 'Mon', logins: 320, issues: 2 },
-  { day: 'Tue', logins: 480, issues: 1 },
-  { day: 'Wed', logins: 390, issues: 4 },
-  { day: 'Thu', logins: 520, issues: 1, highlight: true },
-  { day: 'Fri', logins: 410, issues: 0 },
-  { day: 'Sat', logins: 180, issues: 0 },
-  { day: 'Sun', logins: 90, issues: 0 },
-];
-const maxLogins = 520;
-
-const alerts = [
-  { type: 'warning', title: 'Failed Login Spike', desc: '14 failed attempts from 192.168.1.45 on Tuesday.', time: '2 days ago' },
-  { type: 'info', title: 'Backup Completed', desc: 'Scheduled database backup ran successfully.', time: 'Today, 4:12 AM' },
-  { type: 'ok', title: 'All Systems Stable', desc: 'No critical issues detected in the last 24 hours.', time: 'Today' },
-];
-
-const alertStyle = {
-  warning: { bg: '#fff7ed', border: '#f97316', dot: '#ea580c' },
-  info: { bg: '#eff6ff', border: '#3b82f6', dot: '#2563eb' },
-  ok: { bg: '#f0fdf4', border: '#22c55e', dot: '#16a34a' },
-};
+import { getAllUsers } from '../../services/authService';
+import { getPendingSubjects } from '../../services/subjectService';
 
 function AdminPulse() {
   const navigate = useNavigate();
+  const [users, setUsers] = useState([]);
+  const [pendingSubjects, setPendingSubjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    let refreshing = false;
+    const syncPulse = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const [accounts, proposals] = await Promise.all([getAllUsers(), getPendingSubjects()]);
+        if (active) {
+          setUsers(accounts);
+          setPendingSubjects(proposals);
+          setError('');
+        }
+      } catch (requestError) {
+        if (active) setError(requestError.message);
+      } finally {
+        if (active) setLoading(false);
+        refreshing = false;
+      }
+    };
+
+    syncPulse();
+    const intervalId = window.setInterval(syncPulse, 30000);
+    window.addEventListener('focus', syncPulse);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncPulse);
+    };
+  }, []);
+
+  const activeUsers = users.filter(user => user.isActive).length;
+  const inactiveUsers = users.length - activeUsers;
+  const roleCounts = ['Student', 'Faculty', 'Admin'].map(role => ({
+    role,
+    count: users.filter(user => user.role === role).length,
+  }));
+  const maxRoleCount = Math.max(...roleCounts.map(item => item.count), 1);
+  const recentUsers = [...users]
+    .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt))
+    .slice(0, 5);
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
@@ -45,54 +71,55 @@ function AdminPulse() {
         {/* Summary stats */}
         <div style={s.statsRow}>
           <div style={s.statBox}>
-            <p style={s.statLabel}>ACTIVE TODAY</p>
-            <p style={s.statValue}>1,284</p>
-            <p style={{ ...s.statSub, color: '#16a34a' }}>↑ 8% vs yesterday</p>
+            <p style={s.statLabel}>ACTIVE ACCOUNTS</p>
+            <p style={s.statValue}>{loading ? '—' : activeUsers.toLocaleString()}</p>
+            <p style={{ ...s.statSub, color: '#16a34a' }}>Current user records</p>
           </div>
           <div style={s.statBox}>
-            <p style={s.statLabel}>ISSUES</p>
-            <p style={{ ...s.statValue, color: '#ea580c' }}>8</p>
-            <p style={{ ...s.statSub, color: '#ea580c' }}>This week</p>
+            <p style={s.statLabel}>PENDING SUBJECTS</p>
+            <p style={{ ...s.statValue, color: '#ea580c' }}>{loading ? '—' : pendingSubjects.length.toLocaleString()}</p>
+            <p style={{ ...s.statSub, color: '#ea580c' }}>Awaiting review</p>
           </div>
           <div style={s.statBox}>
-            <p style={s.statLabel}>UPTIME</p>
-            <p style={{ ...s.statValue, color: '#16a34a' }}>99.9%</p>
-            <p style={{ ...s.statSub, color: '#16a34a' }}>STABLE</p>
+            <p style={s.statLabel}>INACTIVE</p>
+            <p style={{ ...s.statValue, color: '#6b7280' }}>{loading ? '—' : inactiveUsers.toLocaleString()}</p>
+            <p style={{ ...s.statSub, color: '#6b7280' }}>Disabled accounts</p>
           </div>
         </div>
+        {error && <p role="alert" style={s.error}>{error}</p>}
 
-        {/* Login activity chart */}
+        {/* Account distribution */}
         <div style={s.card}>
-          <p style={s.cardTitle}>Daily logins this week</p>
-          <p style={s.cardSub}>Nov 9–15, 2026</p>
+          <p style={s.cardTitle}>Account distribution</p>
+          <p style={s.cardSub}>Current account records by role</p>
           <div style={s.chart}>
-            {weekData.map((d, i) => {
-              const barH = Math.max(4, (d.logins / maxLogins) * 80);
+            {roleCounts.map((item, i) => {
+              const barH = Math.max(4, (item.count / maxRoleCount) * 80);
               return (
-                <div key={i} style={s.barCol}>
-                  <span style={{ ...s.barLabel, color: d.highlight ? '#2563eb' : '#9ca3af' }}>{d.logins}</span>
-                  <div style={{ ...s.bar, height: `${barH}px`, backgroundColor: d.highlight ? '#2563eb' : '#bfdbfe' }} />
-                  <span style={s.barDay}>{d.day}</span>
+                <div key={item.role} style={s.barCol}>
+                  <span style={{ ...s.barLabel, color: i === 0 ? '#2563eb' : '#9ca3af' }}>{loading ? '—' : item.count.toLocaleString()}</span>
+                  <div style={{ ...s.bar, height: `${barH}px`, backgroundColor: i === 0 ? '#2563eb' : '#bfdbfe' }} />
+                  <span style={s.barDay}>{item.role}</span>
                 </div>
               );
             })}
           </div>
-          <p style={s.chartNote}><span style={{ color: '#2563eb', fontWeight: '600' }}>Thursday had the highest activity.</span></p>
         </div>
 
-        {/* System alerts */}
+        {/* Recent registrations */}
         <div style={s.card}>
-          <p style={s.cardTitle}>System alerts</p>
-          <p style={s.cardSub}>Recent activity flags</p>
-          {alerts.map((a, i) => {
-            const style = alertStyle[a.type];
+          <p style={s.cardTitle}>Recent registrations</p>
+          <p style={s.cardSub}>Latest user accounts created</p>
+          {loading && <p style={s.empty}>Loading accounts...</p>}
+          {!loading && recentUsers.length === 0 && <p style={s.empty}>No account records yet.</p>}
+          {recentUsers.map((user, i) => {
             return (
-              <div key={i} style={{ ...s.alertRow, backgroundColor: style.bg, borderLeftColor: style.border, borderTopWidth: i === 0 ? 0 : 1 }}>
-                <div style={{ ...s.alertDot, backgroundColor: style.dot }} />
+              <div key={user.id} style={{ ...s.alertRow, backgroundColor: '#f9fafb', borderLeftColor: '#2563eb', borderTopWidth: i === 0 ? 0 : 1 }}>
+                <div style={{ ...s.alertDot, backgroundColor: '#2563eb' }} />
                 <div style={s.alertInfo}>
-                  <p style={s.alertTitle}>{a.title}</p>
-                  <p style={s.alertDesc}>{a.desc}</p>
-                  <p style={s.alertTime}>{a.time}</p>
+                  <p style={s.alertTitle}>{user.role} · {user.firstName} {user.lastName}</p>
+                  <p style={s.alertDesc}>{user.email}</p>
+                  <p style={s.alertTime}>{user.createdAt ? new Date(user.createdAt).toLocaleString() : 'Registration date unavailable'}</p>
                 </div>
               </div>
             );
@@ -131,6 +158,8 @@ const s = {
   statLabel: { fontSize: '9px', fontWeight: '700', color: '#6b7280', letterSpacing: '0.4px', margin: '0 0 4px' },
   statValue: { fontSize: '18px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' },
   statSub: { fontSize: '9px', fontWeight: '600', margin: 0 },
+  error: { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px' },
+  empty: { fontSize: '12px', color: '#6b7280', margin: '8px 0' },
   card: { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   cardTitle: { fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' },
   cardSub: { fontSize: '12px', color: '#6b7280', margin: '0 0 12px' },

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
+import { getMyProfile } from '../../services/authService';
 
 const weekDays = [
   { day: 'Mon', count: 1, hrs: '1h' },
@@ -25,19 +26,36 @@ export default function FacultyPulse() {
   const [selectedDate,  setSelectedDate]  = useState('fri');
   const [applied,       setApplied]       = useState(false);
   const [showPreview,   setShowPreview]   = useState(false);
+  const [profileError, setProfileError] = useState('');
 
   useEffect(() => {
-    const email = localStorage.getItem('email');
-    if (!email) return;
-    fetch(`http://localhost:5286/api/Auto/users/me?email=${encodeURIComponent(email)}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(user => {
-        if (user && (user.firstName || user.lastName)) {
-          const full = `${user.firstName} ${user.lastName}`.trim();
-          localStorage.setItem('name', full);
-          setDisplayName(full);
-        }
-      }).catch(() => {});
+    let active = true;
+    let refreshing = false;
+    const syncProfile = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const account = await getMyProfile();
+        if (!active) return;
+        const fullName = `${account.firstName} ${account.lastName}`.trim();
+        localStorage.setItem('name', fullName);
+        setDisplayName(fullName);
+        setProfileError('');
+      } catch (error) {
+        if (active) setProfileError(error.message);
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    syncProfile();
+    const intervalId = window.setInterval(syncProfile, 30000);
+    window.addEventListener('focus', syncProfile);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncProfile);
+    };
   }, []);
 
   return (
@@ -54,6 +72,7 @@ export default function FacultyPulse() {
           <h1 style={s.title}>Workload Pulse</h1>
         </div>
         <p style={s.subtitle}>Faculty · {displayName} · Assigned cohort</p>
+        {profileError && <p role="alert" style={s.error}>{profileError}</p>}
 
         {/* Week label */}
         <div style={s.weekRow}>
@@ -154,6 +173,7 @@ const s = {
   backBtn:          { background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' },
   title:            { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
   subtitle:         { fontSize: '12px', color: '#6b7280', margin: '0 0 12px' },
+  error:            { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px' },
   weekRow:          { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' },
   weekLabel:        { fontSize: '13px', fontWeight: '700', color: '#2563eb' },
   previewBtn:       { fontSize: '12px', color: '#6b7280', backgroundColor: '#f3f4f6', border: 'none', borderRadius: '8px', padding: '5px 10px', cursor: 'pointer' },

@@ -17,6 +17,9 @@ import StudentGrades from './pages/student/StudentGrades';
 import StudentSchedule from './pages/student/StudentSchedule';
 import StudentResources from './pages/student/StudentResources';
 import StudentOrgs from './pages/student/StudentOrgs';
+import StudentExamSchedule from './pages/student/StudentExamSchedule';
+import StudentExamDetails from './pages/student/StudentExamDetails';
+import StudentModuleDetails from './pages/student/StudentModuleDetails';
 
 // Faculty
 import FacultyDashboard from './pages/faculty/FacultyDashboard';
@@ -26,6 +29,8 @@ import FacultyAnnouncements from './pages/faculty/FacultyAnnouncements';
 import FacultyPulse from './pages/faculty/FacultyPulse';
 import FacultyProfile from './pages/faculty/FacultyProfile';
 import FacultyGrades from './pages/faculty/FacultyGrades';
+import FacultyMaterials from './pages/faculty/FacultyMaterials';
+import FacultyAssessments from './pages/faculty/FacultyAssessments';
 
 // Admin
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -38,9 +43,7 @@ import AdminRolesPermissions from './pages/admin/AdminRolesPermissions';
 import AdminSettings from './pages/admin/AdminSettings';
 import AdminDatabaseBackups from './pages/admin/AdminDatabaseBackups';
 import AdminLogsReports from './pages/admin/AdminLogsReports';
-import AdminCommunityReview from './pages/admin/AdminCommunityReview';
-import AdminCommunityAnnouncements from './pages/admin/AdminCommunityAnnouncements';
-import AdminCommunityEvents from './pages/admin/AdminCommunityEvents';
+import AdminSubjectApprovals from './pages/admin/AdminSubjectApprovals';
 
 function App() {
   return (
@@ -61,6 +64,9 @@ function App() {
       <Route path="/student/pulse" element={<StudentPulse />} />
       <Route path="/student/grades" element={<StudentGrades />} />
       <Route path="/student/schedule" element={<StudentSchedule />} />
+      <Route path="/student/exams" element={<StudentExamSchedule />} />
+      <Route path="/student/exams/:examId" element={<StudentExamDetails />} />
+      <Route path="/student/modules/process-analysis" element={<StudentModuleDetails />} />
       <Route path="/student/resources" element={<StudentResources />} />
       <Route path="/student/orgs" element={<StudentOrgs />} />
 
@@ -72,6 +78,8 @@ function App() {
       <Route path="/faculty/pulse" element={<FacultyPulse />} />
       <Route path="/faculty/profile" element={<FacultyProfile />} />
       <Route path="/faculty/grades" element={<FacultyGrades />} />
+      <Route path="/faculty/materials" element={<FacultyMaterials />} />
+      <Route path="/faculty/assessments" element={<FacultyAssessments />} />
 
       {/* ── Admin ── */}
       <Route path="/admin"               element={<AdminDashboard />} />
@@ -84,9 +92,7 @@ function App() {
       <Route path="/admin/settings"      element={<AdminSettings />} />
       <Route path="/admin/database"      element={<AdminDatabaseBackups />} />
       <Route path="/admin/logs"          element={<AdminLogsReports />} />
-      <Route path="/admin/review"        element={<AdminCommunityReview />} />
-      <Route path="/admin/announcements" element={<AdminCommunityAnnouncements />} />
-      <Route path="/admin/events"        element={<AdminCommunityEvents />} />
+      <Route path="/admin/subjects"      element={<AdminSubjectApprovals />} />
     </Routes>
   );
 }

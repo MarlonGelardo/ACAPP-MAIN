@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using dotnet8_acapp_api.DTOs.Incoming;
 using dotnet8_acapp_api.Services;
+using System.Security.Claims;
 
 namespace acapp_api.Controllers
 {
@@ -49,34 +51,109 @@ namespace acapp_api.Controllers
             }
         }
 
-        // GET /api/Auto/users — returns all users (admin only in production)
         [HttpGet("users")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetUsers()
+        {
+            var users = await _authService.GetAllUsersAsync();
+            return Ok(users.ToArray());
+        }
+
+        [HttpGet("users/me")]
+        [Authorize]
+        public async Task<IActionResult> GetMe([FromQuery] string email)
+        {
+            var authenticatedEmail = User.FindFirstValue(ClaimTypes.Email);
+            if (!string.Equals(email, authenticatedEmail, StringComparison.OrdinalIgnoreCase))
+                return Forbid();
+            if (!TryGetAuthenticatedUserId(out var userId))
+                return Unauthorized(new { message = "Your session is invalid. Please sign in again." });
+
+            var profile = await _authService.GetMyProfileAsync(userId);
+            return profile == null ? NotFound(new { message = "Account not found." }) : Ok(profile);
+        }
+
+        [HttpPost("users")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> CreateAdminUser([FromBody] AdminCreateUserRequest request)
         {
             try
             {
-                var users = await _authService.GetAllUsersAsync();
-                return Ok(users.ToArray());   // plain array, no OData envelope
+                var user = await _authService.CreateAdminUserAsync(request);
+                return Ok(user);
             }
-            catch (Exception ex)
+            catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
         }
 
-        // GET /api/Auto/users/me?email=... — fetch a single user's current role/subRole
-        [HttpGet("users/me")]
-        public async Task<IActionResult> GetMe([FromQuery] string email)
+        [HttpPut("users/{id:int}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateAdminUser(int id, [FromBody] AdminUpdateUserRequest request)
         {
+            if (!TryGetAuthenticatedUserId(out var adminUserId))
+                return Unauthorized(new { message = "Your session is invalid. Please sign in again." });
+
             try
             {
-                var users = await _authService.GetAllUsersAsync();
-                var user  = users.FirstOrDefault(u =>
-                    string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase));
-                if (user == null) return NotFound(new { message = "User not found." });
-                return Ok(user);
+                var user = await _authService.UpdateAdminUserAsync(id, request, adminUserId);
+                return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
             }
-            catch (Exception ex)
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+        [HttpDelete("users/{id:int}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteAdminUser(int id)
+        {
+            if (!TryGetAuthenticatedUserId(out var adminUserId))
+                return Unauthorized(new { message = "Your session is invalid. Please sign in again." });
+
+            try
+            {
+                var deleted = await _authService.DeleteUserPermanentlyAsync(id, adminUserId);
+                return deleted
+                    ? Ok(new { message = "User account permanently deleted." })
+                    : NotFound(new { message = "User not found." });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("profile")]
+        [Authorize]
+        public async Task<IActionResult> GetMyProfile()
+        {
+            if (!TryGetAuthenticatedUserId(out var userId))
+                return Unauthorized(new { message = "Your session is invalid. Please sign in again." });
+
+            var profile = await _authService.GetMyProfileAsync(userId);
+            return profile == null ? NotFound(new { message = "Account not found." }) : Ok(profile);
+        }
+
+        [HttpPut("profile")]
+        [Authorize]
+        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateMyProfileRequest request)
+        {
+            if (!TryGetAuthenticatedUserId(out var userId))
+                return Unauthorized(new { message = "Your session is invalid. Please sign in again." });
+
+            try
+            {
+                var profile = await _authService.UpdateMyProfileAsync(userId, request);
+                return profile == null ? NotFound(new { message = "Account not found." }) : Ok(profile);
+            }
+            catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
@@ -84,11 +161,15 @@ namespace acapp_api.Controllers
 
         // PUT /api/Auto/users/{id}/role — update a user's role and sub-role
         [HttpPut("users/{id}/role")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateRole(int id, [FromBody] UpdateRoleRequest request)
         {
+            if (!TryGetAuthenticatedUserId(out var adminUserId))
+                return Unauthorized(new { message = "Your session is invalid. Please sign in again." });
+
             try
             {
-                var user = await _authService.UpdateRoleAsync(id, request);
+                var user = await _authService.UpdateRoleAsync(id, request, adminUserId);
                 if (user == null)
                     return NotFound(new { message = "User not found." });
                 return Ok(new { message = $"Role updated to {request.Role}.", user });
@@ -97,10 +178,15 @@ namespace acapp_api.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return Conflict(new { message = ex.Message });
             }
+        }
+
+        private bool TryGetAuthenticatedUserId(out int userId)
+        {
+            return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
         }
     }
 }

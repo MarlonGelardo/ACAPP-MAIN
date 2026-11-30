@@ -1,142 +1,209 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
+import {
+  downloadAssignmentAttachment,
+  downloadMySubmission,
+  getStudentAssignments,
+  submitAssignment,
+} from '../../services/assignmentService';
 
-const UPCOMING = [
-  { id: 1, title: 'ERP Worksheet #2', class: 'PC316', due: 'Due Sep 15, 2026',
-    fullDue: 'Due September 15, 2026 · 11:59 PM',
-    instructions: 'Map the procurement process of a sample ERP system. Identify actors, inputs and outputs, then draw a level-0 data flow diagram.\nSubmit one PDF named Lastname_ERP2.pdf.',
-    file: 'ERP_Worksheet_2.pdf', fileSize: '320 KB',
-    submitted: true, submittedFile: 'DelosReyes_ERP2.pdf', submittedSize: '1.2 MB', submittedDate: 'Sep 14, 2026, 8:42 PM' },
-  { id: 2, title: 'Lab Report #3', class: 'CS201', due: 'Due Sep 18, 2026',
-    fullDue: 'Due September 18, 2026 · 5:00 PM',
-    instructions: 'Write a lab report on binary search tree implementation. Include source code and test results.',
-    file: 'LabReport3_Template.pdf', fileSize: '210 KB',
-    submitted: false },
-];
-const PAST = [
-  { id: 3, title: 'ERP Worksheet #1', class: 'PC316', due: 'Sep 5, 2026',
-    fullDue: 'Sep 5, 2026 · 11:59 PM',
-    instructions: 'Completed.',
-    file: null, submitted: true, submittedFile: 'DelosReyes_ERP1.pdf', submittedSize: '1.0 MB', submittedDate: 'Sep 4, 2026, 7:00 PM' },
-];
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ACCEPTED_FILES = '.pdf,.doc,.docx,.ppt,.pptx';
+
+function formatDate(value) {
+  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
 
 export default function Deadlines() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState('Upcoming');
-  const [selected, setSelected] = useState(null);
-  const [submitted, setSubmitted] = useState({});
+  const location = useLocation();
+  const subjectId = location.state?.subjectId;
+  const returnTo = location.state?.returnTo;
+  const [assignments, setAssignments] = useState([]);
+  const [files, setFiles] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
 
-  const list = tab === 'Upcoming' ? UPCOMING : PAST;
+  useEffect(() => {
+    let active = true;
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const records = await getStudentAssignments();
+        if (active) {
+          setAssignments(records);
+          setError('');
+        }
+      } catch (requestError) {
+        if (active) setError(requestError.message);
+      } finally {
+        if (active) setLoading(false);
+        refreshing = false;
+      }
+    };
 
-  if (selected) {
-    const isDone = selected.submitted || submitted[selected.id];
-    return (
-      <PhoneShell nav={<BottomNav />}>
-        <div style={s.page}>
-          <div style={s.header}>
-            <button style={s.back} onClick={() => setSelected(null)}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-            </button>
-            <h1 style={s.title}>Deadline details</h1>
-          </div>
-          <p style={s.sub}>Student · BSIT · Section 1A</p>
+    refresh();
+    const intervalId = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
 
-          <h2 style={s.deadlineTitle}>{selected.title}</h2>
-          <p style={s.dueDate}>{selected.fullDue}</p>
+  const visibleAssignments = useMemo(
+    () => assignments.filter(assignment => !subjectId || assignment.subjectId === subjectId),
+    [assignments, subjectId],
+  );
 
-          {/* Instructions */}
-          <div style={s.card}>
-            <p style={s.cardLabel}>Instructions</p>
-            <p style={s.instructions}>{selected.instructions}</p>
-          </div>
+  async function handleSubmit(event, assignment) {
+    event.preventDefault();
+    const file = files[assignment.id];
+    if (!file) {
+      setError('Choose a file before submitting.');
+      return;
+    }
 
-          {/* Attached file */}
-          {selected.file && (
-            <div style={s.fileCard}>
-              <div style={s.fileIcon}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              </div>
-              <div style={{ flex: 1 }}>
-                <p style={s.fileName}>{selected.file}</p>
-                <p style={s.fileMeta}>Instructions · PDF · {selected.fileSize}</p>
-              </div>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-            </div>
-          )}
+    setBusyId(assignment.id);
+    setError('');
+    setFeedback('');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const result = await submitAssignment(assignment.id, formData);
+      setAssignments(current => current.map(item => item.id === assignment.id ? {
+        ...item,
+        isSubmitted: true,
+        submissionFileName: result.fileName,
+        submissionUploadedAt: result.uploadedAt,
+        isLate: result.isLate,
+      } : item));
+      setFiles(current => {
+        const next = { ...current };
+        delete next[assignment.id];
+        return next;
+      });
+      setFeedback(`Your submission for "${assignment.title}" was uploaded.`);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
 
-          {/* Upload button */}
-          {!isDone && (
-            <button style={s.uploadBtn} onClick={() => setSubmitted(p => ({ ...p, [selected.id]: true }))}>
-              + Upload or replace attachment
-            </button>
-          )}
-          <p style={s.uploadNote}>PDF only · Max 10 MB</p>
-
-          {/* Submission status */}
-          {isDone && (
-            <div style={s.submittedCard}>
-              <p style={s.submittedTitle}>Submitted · <span style={{ color: '#ea580c' }}>Awaiting grading</span></p>
-              <p style={s.submittedMeta}>{selected.submittedFile || 'Submission.pdf'} · {selected.submittedSize || '1.2 MB'}</p>
-              <p style={s.submittedMeta}>{selected.submittedDate || 'Just now'} · Awaiting grading</p>
-            </div>
-          )}
-
-          {isDone && (
-            <button style={s.resubmitBtn} onClick={() => {}}>Resubmit updated file</button>
-          )}
-          {!isDone && submitted[selected.id] === undefined && (
-            <div style={s.submittedCard}>
-              <p style={{ fontSize: '13px', color: '#6b7280', margin: 0 }}>Not yet submitted.</p>
-            </div>
-          )}
-
-          <div style={{ height: 16 }} />
-        </div>
-      </PhoneShell>
-    );
+  async function handleDownload(action, assignment) {
+    setBusyId(assignment.id);
+    setError('');
+    try {
+      await action(assignment);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusyId(null);
+    }
   }
 
   return (
     <PhoneShell nav={<BottomNav />}>
       <div style={s.page}>
         <div style={s.header}>
-          <button style={s.back} onClick={() => navigate(-1)}>
+          <button style={s.back} onClick={() => navigate(returnTo || '/student')} aria-label="Go back">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
-          <h1 style={s.title}>Deadlines</h1>
+          <h1 style={s.title}>Assignments & Deadlines</h1>
         </div>
-        <p style={s.sub}>Student · BSIT · Section 1A</p>
+        <p style={s.subtitle}>{subjectId ? 'Assignments for this enrolled subject.' : 'Live assignments for your enrolled subjects.'}</p>
+        {error && <p role="alert" style={s.error}>{error}</p>}
+        {feedback && <p role="status" style={s.success}>{feedback}</p>}
 
-        <div style={s.tabs}>
-          {['Upcoming', 'Past'].map(t => (
-            <button key={t} style={{ ...s.tab, ...(tab === t ? s.tabActive : {}) }} onClick={() => setTab(t)}>{t}</button>
-          ))}
-        </div>
+        {loading ? (
+          <div style={s.emptyCard}><p style={s.emptyText}>Loading your assignments...</p></div>
+        ) : visibleAssignments.length === 0 ? (
+          <div style={s.emptyCard}>
+            <p style={s.emptyTitle}>No assignments yet</p>
+            <p style={s.emptyText}>Assignments published for your enrolled subjects will appear here.</p>
+            <button style={s.link} onClick={() => navigate('/student/classes')}>View my enrolled classes</button>
+          </div>
+        ) : (
+          <div style={s.list}>
+            {visibleAssignments.map(assignment => {
+              const isPastDue = new Date(assignment.dueAt) < new Date();
+              return (
+                <article key={assignment.id} style={s.card}>
+                  <div style={s.cardHeader}>
+                    <div style={s.subjectTag}>{assignment.subjectCode} · {assignment.section}</div>
+                    <span style={{ ...s.status, ...(assignment.isSubmitted ? s.submitted : isPastDue ? s.overdue : s.pending) }}>
+                      {assignment.isSubmitted ? (assignment.isLate ? 'Submitted late' : 'Submitted') : isPastDue ? 'Past due' : 'Not submitted'}
+                    </span>
+                  </div>
+                  <h2 style={s.cardTitle}>{assignment.title}</h2>
+                  <p style={s.meta}>Due {formatDate(assignment.dueAt)}</p>
+                  <p style={s.meta}>Instructor: {assignment.facultyName}</p>
+                  <p style={s.instructions}>{assignment.instructions}</p>
 
-        {list.map(item => (
-          <button key={item.id} style={s.item} onClick={() => setSelected(item)}>
-            <div style={s.itemIcon}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-              </svg>
-            </div>
-            <div style={s.itemBody}>
-              <p style={s.itemTitle}>{item.title}</p>
-              <p style={s.itemMeta}>{item.class} · {item.due}</p>
-            </div>
-            <div style={s.linkIcon}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
-                <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
-              </svg>
-            </div>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-        ))}
-        {list.length === 0 && <p style={s.empty}>No {tab.toLowerCase()} deadlines.</p>}
-        {list.length > 0 && <p style={s.hint}>Submit in this app</p>}
+                  {assignment.hasAttachment && (
+                    <button
+                      style={s.secondaryBtn}
+                      onClick={() => handleDownload(downloadAssignmentAttachment, assignment)}
+                      disabled={busyId === assignment.id}
+                    >
+                      Download {assignment.attachmentFileName}
+                    </button>
+                  )}
+
+                  {assignment.isSubmitted && (
+                    <div style={s.submission}>
+                      <p style={s.submissionInfo}>
+                        Submitted: {assignment.submissionFileName}
+                        {assignment.submissionUploadedAt ? ` · ${formatDate(assignment.submissionUploadedAt)}` : ''}
+                      </p>
+                      <button
+                        style={s.secondaryBtn}
+                        onClick={() => handleDownload(downloadMySubmission, assignment)}
+                        disabled={busyId === assignment.id}
+                      >
+                        Download my submission
+                      </button>
+                    </div>
+                  )}
+
+                  <form style={s.uploadForm} onSubmit={event => handleSubmit(event, assignment)}>
+                    <label style={s.fileLabel}>
+                      {assignment.isSubmitted ? 'Replace submission' : 'Upload your work'}
+                      <input
+                        style={s.fileInput}
+                        type="file"
+                        accept={ACCEPTED_FILES}
+                        onChange={event => {
+                          const file = event.target.files?.[0] || null;
+                          if (file && file.size > MAX_FILE_SIZE) {
+                            event.target.value = '';
+                            setFiles(current => ({ ...current, [assignment.id]: null }));
+                            setError('Files must be 10 MB or smaller.');
+                          } else {
+                            setError('');
+                            setFiles(current => ({ ...current, [assignment.id]: file }));
+                          }
+                        }}
+                      />
+                    </label>
+                    <p style={s.fileHint}>PDF, Word, or PowerPoint · Max 10 MB</p>
+                    <button style={s.primaryBtn} type="submit" disabled={busyId === assignment.id || !files[assignment.id]}>
+                      {busyId === assignment.id ? 'Uploading...' : assignment.isSubmitted ? 'Replace submission' : 'Submit assignment'}
+                    </button>
+                  </form>
+                </article>
+              );
+            })}
+          </div>
+        )}
         <div style={{ height: 16 }} />
       </div>
     </PhoneShell>
@@ -144,35 +211,34 @@ export default function Deadlines() {
 }
 
 const s = {
-  page:          { backgroundColor: '#dff2f8', padding: '20px 20px 0' },
-  header:        { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' },
-  back:          { background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' },
-  title:         { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
-  sub:           { fontSize: '13px', color: '#6b7280', marginBottom: '16px' },
-  tabs:          { display: 'flex', gap: '10px', marginBottom: '16px' },
-  tab:           { flex: 1, padding: '12px', borderRadius: '50px', border: '1.5px solid #d1d5db', fontSize: '14px', fontWeight: '600', color: '#374151', backgroundColor: '#fff', cursor: 'pointer', textAlign: 'center' },
-  tabActive:     { backgroundColor: '#1d4ed8', color: '#fff', borderColor: '#1d4ed8' },
-  item:          { width: '100%', backgroundColor: '#fff', borderRadius: '14px', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)', border: 'none', cursor: 'pointer', textAlign: 'left' },
-  itemIcon:      { width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  itemBody:      { flex: 1 },
-  itemTitle:     { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
-  itemMeta:      { fontSize: '12px', color: '#6b7280', margin: 0 },
-  linkIcon:      { width: '34px', height: '34px', borderRadius: '50%', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  hint:          { textAlign: 'center', fontSize: '12px', color: '#9ca3af', marginTop: '4px' },
-  empty:         { textAlign: 'center', fontSize: '13px', color: '#9ca3af', padding: '40px 0' },
-  deadlineTitle: { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: '0 0 6px' },
-  dueDate:       { fontSize: '13px', fontWeight: '700', color: '#ea580c', margin: '0 0 16px' },
-  card:          { backgroundColor: '#fff', borderRadius: '14px', padding: '14px 16px', marginBottom: '10px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  cardLabel:     { fontSize: '13px', fontWeight: '700', color: '#0f1419', margin: '0 0 8px' },
-  instructions:  { fontSize: '13px', color: '#374151', lineHeight: '1.6', margin: 0, whiteSpace: 'pre-line' },
-  fileCard:      { backgroundColor: '#fff', borderRadius: '14px', padding: '14px 16px', marginBottom: '10px', display: 'flex', gap: '12px', alignItems: 'center', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  fileIcon:      { width: '38px', height: '38px', borderRadius: '10px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  fileName:      { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
-  fileMeta:      { fontSize: '11px', color: '#9ca3af', margin: 0 },
-  uploadBtn:     { width: '100%', backgroundColor: '#fff', border: '1.5px solid #2563eb', borderRadius: '10px', padding: '13px', fontSize: '14px', fontWeight: '600', color: '#2563eb', cursor: 'pointer', marginBottom: '6px' },
-  uploadNote:    { textAlign: 'center', fontSize: '11px', color: '#9ca3af', marginBottom: '10px' },
-  submittedCard: { backgroundColor: '#f0fdf4', borderRadius: '12px', padding: '12px 14px', marginBottom: '10px' },
-  submittedTitle:{ fontSize: '13px', fontWeight: '700', color: '#16a34a', margin: '0 0 4px' },
-  submittedMeta: { fontSize: '11px', color: '#6b7280', margin: '0 0 2px' },
-  resubmitBtn:   { width: '100%', backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '50px', padding: '15px', fontSize: '15px', fontWeight: '700', cursor: 'pointer' },
+  page: { backgroundColor: '#dff2f8', padding: '20px 20px 0' },
+  header: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' },
+  back: { background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' },
+  title: { fontSize: '20px', fontWeight: '700', color: '#0f1419', margin: 0 },
+  subtitle: { fontSize: '13px', color: '#6b7280', margin: '0 0 16px' },
+  list: { display: 'flex', flexDirection: 'column', gap: '12px' },
+  card: { backgroundColor: '#fff', borderRadius: '14px', padding: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  cardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '10px' },
+  subjectTag: { fontSize: '11px', fontWeight: '700', color: '#2563eb' },
+  status: { borderRadius: '20px', padding: '5px 8px', fontSize: '10px', fontWeight: '700', flexShrink: 0 },
+  submitted: { backgroundColor: '#dcfce7', color: '#15803d' },
+  overdue: { backgroundColor: '#fee2e2', color: '#b91c1c' },
+  pending: { backgroundColor: '#ffedd5', color: '#c2410c' },
+  cardTitle: { fontSize: '16px', fontWeight: '700', color: '#0f1419', margin: '0 0 6px' },
+  meta: { fontSize: '12px', color: '#6b7280', margin: '0 0 3px' },
+  instructions: { fontSize: '13px', lineHeight: '1.5', color: '#374151', margin: '12px 0' , whiteSpace: 'pre-wrap' },
+  submission: { borderTop: '1px solid #e5e7eb', paddingTop: '10px', marginTop: '10px' },
+  submissionInfo: { fontSize: '11px', lineHeight: '1.5', color: '#15803d', margin: '0 0 8px', overflowWrap: 'anywhere' },
+  uploadForm: { borderTop: '1px solid #e5e7eb', paddingTop: '12px', marginTop: '12px' },
+  fileLabel: { display: 'block', fontSize: '12px', fontWeight: '700', color: '#374151' },
+  fileInput: { display: 'block', width: '100%', marginTop: '8px', fontSize: '12px' },
+  fileHint: { fontSize: '10px', color: '#6b7280', margin: '6px 0 10px' },
+  primaryBtn: { width: '100%', border: 'none', borderRadius: '9px', padding: '11px', backgroundColor: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: '700', cursor: 'pointer' },
+  secondaryBtn: { border: '1px solid #dbeafe', borderRadius: '8px', padding: '8px 10px', backgroundColor: '#eff6ff', color: '#2563eb', fontSize: '11px', fontWeight: '700', cursor: 'pointer', margin: '2px 6px 2px 0' },
+  emptyCard: { backgroundColor: '#fff', borderRadius: '14px', padding: '24px 16px', textAlign: 'center', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  emptyTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 6px' },
+  emptyText: { fontSize: '13px', lineHeight: '1.5', color: '#6b7280', margin: '0 0 12px' },
+  link: { border: 'none', background: 'none', color: '#2563eb', fontWeight: '700', padding: 0, cursor: 'pointer' },
+  error: { backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px', fontSize: '12px', lineHeight: '1.4', color: '#dc2626', overflowWrap: 'anywhere', margin: '0 0 12px' },
+  success: { backgroundColor: '#f0fdf4', borderRadius: '10px', padding: '10px 12px', fontSize: '12px', color: '#15803d', margin: '0 0 12px' },
 };

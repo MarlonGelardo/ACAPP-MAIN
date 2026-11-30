@@ -5,6 +5,11 @@ using acapp_api.Models;
 using Microsoft.AspNetCore.Identity;
 using acapp_api.Data;
 using dotnet8_acapp_api.Services;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using System.Globalization;
+using Microsoft.IdentityModel.Tokens;
 
 namespace acapp_api.Services;
 
@@ -12,11 +17,13 @@ public class AuthService : IAuthService
 {
     private readonly AppDbContext _DbContext;
     private readonly IPasswordHasher<User> _passwordHasher;
+    private readonly IConfiguration _configuration;
 
-    public AuthService(AppDbContext dbContext, IPasswordHasher<User> passwordHasher)
+    public AuthService(AppDbContext dbContext, IPasswordHasher<User> passwordHasher, IConfiguration configuration)
     {
         _DbContext = dbContext;
         _passwordHasher = passwordHasher;
+        _configuration = configuration;
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
@@ -25,7 +32,7 @@ public class AuthService : IAuthService
         var user = await _DbContext.Users.FirstOrDefaultAsync(
             u => u.Email == request.Identifier || u.Username == request.Identifier);
 
-        if (user == null)
+        if (user == null || !user.IsActive)
         {
             return new LoginResponse
             {
@@ -50,17 +57,39 @@ public class AuthService : IAuthService
             };
         }
 
+        var expiresAt = DateTime.UtcNow.AddHours(1);
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}".Trim()),
+            new Claim(ClaimTypes.Email, user.Email),
+            new Claim(ClaimTypes.Role, user.Role),
+        };
+        var credentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:SecretKey"]!)),
+            SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(
+            issuer: _configuration["Jwt:Issuer"],
+            audience: _configuration["Jwt:Audience"],
+            claims: claims,
+            expires: expiresAt,
+            signingCredentials: credentials);
+
         return new LoginResponse
         {
-            Token = "EXAMPLE_TOKEN",
+            Token = new JwtSecurityTokenHandler().WriteToken(token),
             Message = "Login successful",
-            Expiration = DateTime.UtcNow.AddHours(1),
+            Expiration = expiresAt,
             Role = user.Role
         };
     }
 
     public async Task<RegisterResponse> RegisterAsync(RegisterRequest request)
     {
+        var role = request.Role.Trim();
+        if (role != "Student" && role != "Faculty")
+            throw new ArgumentException("Only student and faculty registration is allowed.");
+
         var existingUser = await _DbContext.Users.FirstOrDefaultAsync(
             u => u.Email == request.Email || u.Username == request.Username);
 
@@ -71,11 +100,11 @@ public class AuthService : IAuthService
 
         var newUser = new User
         {
-            FirstName = request.FirstName,
-            LastName  = request.LastName,
+            FirstName = FormatPersonName(request.FirstName),
+            LastName  = FormatPersonName(request.LastName),
             Username  = request.Username,
             Email     = request.Email,
-            Role      = request.Role,
+            Role      = role,
         };
 
         newUser.PasswordHash = _passwordHasher.HashPassword(newUser, request.Password);
@@ -93,21 +122,157 @@ public class AuthService : IAuthService
     public async Task<List<UserDto>> GetAllUsersAsync()
     {
         return await _DbContext.Users
-            .Select(u => new UserDto
+            .Select(user => new UserDto
             {
-                Id        = u.Id,
-                FirstName = u.FirstName,
-                LastName  = u.LastName,
-                Username  = u.Username,
-                Email     = u.Email,
-                Role      = u.Role,
-                SubRole   = u.SubRole,
-                IsActive  = u.IsActive,
+                Id = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Username = user.Username,
+                Email = user.Email,
+                Role = user.Role,
+                SubRole = "none",
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt,
             })
             .ToListAsync();
     }
 
-    public async Task<UserDto?> UpdateRoleAsync(int userId, UpdateRoleRequest request)
+    public async Task<UserDto> CreateAdminUserAsync(AdminCreateUserRequest request)
+    {
+        var firstName = FormatPersonName(request.FirstName);
+        var lastName = FormatPersonName(request.LastName);
+        var username = request.Username.Trim();
+        var email = request.Email.Trim();
+        var role = request.Role.Trim();
+        ValidateUserFields(firstName, lastName, username, email, role);
+
+        if (await _DbContext.Users.AnyAsync(user =>
+                user.Username.ToLower() == username.ToLower() || user.Email.ToLower() == email.ToLower()))
+            throw new ArgumentException("That username or email is already in use.");
+
+        var user = new User
+        {
+            FirstName = firstName,
+            LastName = lastName,
+            Username = username,
+            Email = email,
+            Role = role,
+            SubRole = "none",
+            IsActive = true,
+        };
+        user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
+        _DbContext.Users.Add(user);
+        await _DbContext.SaveChangesAsync();
+        return ToUserDto(user);
+    }
+
+    public async Task<UserDto?> UpdateAdminUserAsync(int userId, AdminUpdateUserRequest request, int adminUserId)
+    {
+        var user = await _DbContext.Users.FindAsync(userId);
+        if (user == null) return null;
+
+        if (userId == adminUserId && !request.IsActive)
+            throw new InvalidOperationException("You cannot deactivate your own account.");
+        if (user.IsActive && !request.IsActive && user.Role == "Admin" && await IsLastActiveAdminAsync(userId))
+            throw new InvalidOperationException("The last active admin account cannot be deactivated.");
+
+        var firstName = FormatPersonName(request.FirstName);
+        var lastName = FormatPersonName(request.LastName);
+        var username = request.Username.Trim();
+        var email = request.Email.Trim();
+        ValidateUserFields(firstName, lastName, username, email, user.Role);
+
+        if (await _DbContext.Users.AnyAsync(account =>
+                account.Id != userId &&
+                (account.Username.ToLower() == username.ToLower() || account.Email.ToLower() == email.ToLower())))
+            throw new ArgumentException("That username or email is already in use.");
+
+        user.FirstName = firstName;
+        user.LastName = lastName;
+        user.Username = username;
+        user.Email = email;
+        user.IsActive = request.IsActive;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _DbContext.SaveChangesAsync();
+        return ToUserDto(user);
+    }
+
+    public async Task<bool> DeleteUserPermanentlyAsync(int userId, int adminUserId)
+    {
+        if (userId == adminUserId)
+            throw new InvalidOperationException("You cannot permanently delete your own account.");
+
+        var user = await _DbContext.Users.FindAsync(userId);
+        if (user == null) return false;
+        if (user.IsActive && user.Role == "Admin" && await IsLastActiveAdminAsync(userId))
+            throw new InvalidOperationException("The last active admin account cannot be deleted.");
+        if (await HasAccountReferencesAsync(userId))
+            throw new InvalidOperationException("This account is linked to academic or chat records. Deactivate it instead to preserve history.");
+
+        _DbContext.Users.Remove(user);
+        try
+        {
+            await _DbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            throw new InvalidOperationException(
+                "This account is linked to academic or chat records. Deactivate it instead to preserve history.",
+                ex);
+        }
+        return true;
+    }
+
+    public async Task<MyProfileDto?> GetMyProfileAsync(int userId)
+    {
+        return await _DbContext.Users
+            .Where(user => user.Id == userId && user.IsActive)
+            .Select(user => new MyProfileDto
+            {
+                Id = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Username = user.Username,
+                Email = user.Email,
+                Role = user.Role,
+            })
+            .SingleOrDefaultAsync();
+    }
+
+    public async Task<MyProfileDto?> UpdateMyProfileAsync(int userId, UpdateMyProfileRequest request)
+    {
+        var user = await _DbContext.Users.SingleOrDefaultAsync(account => account.Id == userId && account.IsActive);
+        if (user == null) return null;
+
+        var firstName = FormatPersonName(request.FirstName);
+        var lastName = FormatPersonName(request.LastName);
+        var email = request.Email.Trim();
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(email))
+            throw new ArgumentException("First name, last name, and email are required.");
+
+        var emailInUse = await _DbContext.Users.AnyAsync(account =>
+            account.Id != userId && account.Email.ToLower() == email.ToLower());
+        if (emailInUse)
+            throw new ArgumentException("That email address is already associated with another account.");
+
+        user.FirstName = firstName;
+        user.LastName = lastName;
+        user.Email = email;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _DbContext.SaveChangesAsync();
+
+        return new MyProfileDto
+        {
+            Id = user.Id,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Username = user.Username,
+            Email = user.Email,
+            Role = user.Role,
+        };
+    }
+
+    public async Task<UserDto?> UpdateRoleAsync(int userId, UpdateRoleRequest request, int adminUserId)
     {
         var validRoles = new[] { "Student", "Faculty", "Admin" };
         if (!validRoles.Contains(request.Role))
@@ -115,23 +280,61 @@ public class AuthService : IAuthService
 
         var user = await _DbContext.Users.FindAsync(userId);
         if (user == null) return null;
+        if (userId == adminUserId)
+            throw new InvalidOperationException("You cannot change your own account role.");
+        if (user.IsActive && user.Role == "Admin" && request.Role != "Admin" && await IsLastActiveAdminAsync(userId))
+            throw new InvalidOperationException("The last active admin account cannot be changed to another role.");
 
         user.Role    = request.Role;
-        user.SubRole = request.SubRole ?? "none";
+        user.SubRole = "none";
         user.UpdatedAt = DateTime.UtcNow;
 
         await _DbContext.SaveChangesAsync();
 
-        return new UserDto
-        {
-            Id        = user.Id,
-            FirstName = user.FirstName,
-            LastName  = user.LastName,
-            Username  = user.Username,
-            Email     = user.Email,
-            Role      = user.Role,
-            SubRole   = user.SubRole,
-            IsActive  = user.IsActive,
-        };
+        return ToUserDto(user);
     }
+
+    private async Task<bool> IsLastActiveAdminAsync(int userId) =>
+        !await _DbContext.Users.AnyAsync(user => user.Id != userId && user.Role == "Admin" && user.IsActive);
+
+    private async Task<bool> HasAccountReferencesAsync(int userId) =>
+        await _DbContext.Subjects.AnyAsync(subject => subject.FacultyId == userId || subject.ReviewedById == userId)
+        || await _DbContext.SubjectEnrollments.AnyAsync(enrollment => enrollment.StudentId == userId)
+        || await _DbContext.SubjectJoinRequests.AnyAsync(request =>
+            request.StudentId == userId || request.ReviewedByFacultyId == userId)
+        || await _DbContext.Announcements.AnyAsync(announcement => announcement.FacultyId == userId)
+        || await _DbContext.GradeRecords.AnyAsync(grade => grade.StudentId == userId)
+        || await _DbContext.LearningMaterials.AnyAsync(material => material.UploadedByFacultyId == userId)
+        || await _DbContext.ExamSchedules.AnyAsync(exam => exam.CreatedByFacultyId == userId)
+        || await _DbContext.CourseAssignments.AnyAsync(assignment => assignment.CreatedByFacultyId == userId)
+        || await _DbContext.CourseAssignmentSubmissions.AnyAsync(submission => submission.StudentId == userId)
+        || await _DbContext.ChatConversations.AnyAsync(conversation =>
+            conversation.DirectUser1Id == userId || conversation.DirectUser2Id == userId)
+        || await _DbContext.ChatConversationMembers.AnyAsync(member => member.UserId == userId)
+        || await _DbContext.ChatMessages.AnyAsync(message => message.SenderId == userId);
+
+    private static void ValidateUserFields(string firstName, string lastName, string username, string email, string role)
+    {
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) ||
+            string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(email))
+            throw new ArgumentException("First name, last name, username, and email are required.");
+        if (role != "Student" && role != "Faculty" && role != "Admin")
+            throw new ArgumentException($"Invalid role '{role}'.");
+    }
+
+    private static string FormatPersonName(string name) =>
+        CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.Trim().ToLowerInvariant());
+
+    private static UserDto ToUserDto(User user) => new()
+    {
+        Id = user.Id,
+        FirstName = user.FirstName,
+        LastName = user.LastName,
+        Username = user.Username,
+        Email = user.Email,
+        Role = user.Role,
+        SubRole = "none",
+        IsActive = user.IsActive,
+        CreatedAt = user.CreatedAt,
+    };
 }

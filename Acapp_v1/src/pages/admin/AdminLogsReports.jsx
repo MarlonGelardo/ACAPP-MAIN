@@ -1,29 +1,91 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import { getAllUsers } from '../../services/authService';
 
-const AUDIT = [
-  { system: 'System Database', action: 'AutoBackup success',                   time: '2 mins ago' },
-  { system: 'User Management',  action: "Password reset 'J. Smith'",            time: '1 hour ago' },
-  { system: 'Security Core',    action: 'Locked IP 192.168.1.100',              time: '4 hours ago' },
-  { system: 'Roles Core',       action: 'Updated Faculty access permissions',   time: '1 day ago' },
-];
-
-const DATA_MODULES = ['System Audit Trail', 'User Activity Log', 'Login History', 'Role Changes'];
-const TIME_FRAMES  = ['Last 7 Days', 'Last 30 Days', 'Last 90 Days', 'Custom Range'];
+const TIME_FRAMES = ['Last 7 Days', 'Last 30 Days', 'Last 90 Days', 'All Records'];
 
 function AdminLogsReports() {
   const navigate = useNavigate();
-  const [dataModule, setDataModule] = useState('System Audit Trail');
   const [timeFrame, setTimeFrame]   = useState('Last 7 Days');
   const [format, setFormat]         = useState('CSV');
   const [downloading, setDownloading] = useState(false);
   const [downloaded,  setDownloaded]  = useState(false);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    let refreshing = false;
+    const syncUsers = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const accounts = await getAllUsers();
+        if (active) {
+          setUsers(accounts);
+          setError('');
+        }
+      } catch (requestError) {
+        if (active) setError(requestError.message);
+      } finally {
+        if (active) setLoading(false);
+        refreshing = false;
+      }
+    };
+
+    syncUsers();
+    const intervalId = window.setInterval(syncUsers, 30000);
+    window.addEventListener('focus', syncUsers);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncUsers);
+    };
+  }, []);
+
+  const recentUsers = [...users]
+    .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt))
+    .slice(0, 5);
 
   function handleDownload() {
     setDownloading(true);
-    setTimeout(() => { setDownloading(false); setDownloaded(true); setTimeout(() => setDownloaded(false), 2500); }, 1200);
+    const cutoff = timeFrame === 'All Records'
+      ? null
+      : Date.now() - Number.parseInt(timeFrame, 10) * 24 * 60 * 60 * 1000;
+    const rows = users
+      .filter(user => !cutoff || new Date(user.createdAt).getTime() >= cutoff)
+      .map(user => ({
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        isActive: user.isActive,
+        createdAt: user.createdAt,
+      }));
+    const contents = format === 'JSON'
+      ? JSON.stringify(rows, null, 2)
+      : [
+          ['id', 'firstName', 'lastName', 'username', 'email', 'role', 'isActive', 'createdAt'],
+          ...rows.map(user => Object.values(user)),
+        ].map(row => row.map(value => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const mimeType = format === 'JSON' ? 'application/json' : 'text/csv';
+    const extension = format.toLowerCase();
+    const downloadUrl = URL.createObjectURL(new Blob([contents], { type: mimeType }));
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `user-directory-${new Date().toISOString().slice(0, 10)}.${extension}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    setDownloading(false);
+    setDownloaded(true);
+    window.setTimeout(() => setDownloaded(false), 2500);
   }
 
   return (
@@ -37,8 +99,8 @@ function AdminLogsReports() {
             </button>
             <div>
               <p style={s.appLabel}>ACADEMIC CENTRALIZED APP</p>
-              <h1 style={s.title}>Logs &amp; Reports</h1>
-              <p style={s.subtitle}>Live Stream Audits &amp; Custom Exports</p>
+              <h1 style={s.title}>User Reports</h1>
+              <p style={s.subtitle}>Live account directory &amp; exports</p>
             </div>
           </div>
           <div style={s.shieldIcon}>
@@ -46,28 +108,28 @@ function AdminLogsReports() {
           </div>
         </div>
 
-        {/* Audit Stream */}
+        {error && <p role="alert" style={s.error}>{error}</p>}
+
+        {/* Recent account registrations */}
         <div style={s.card}>
-          <p style={s.cardTitle}>Audit Stream</p>
-          {AUDIT.map((a, i) => (
+          <p style={s.cardTitle}>Recent account registrations</p>
+          {loading && <p style={s.empty}>Loading accounts...</p>}
+          {!loading && recentUsers.length === 0 && <p style={s.empty}>No account records yet.</p>}
+          {recentUsers.map((user, i) => (
             <div key={i} style={{ ...s.auditRow, borderTopWidth: i === 0 ? 0 : 1 }}>
               <div style={s.auditInfo}>
-                <p style={s.auditSystem}>{a.system}</p>
-                <p style={s.auditAction}>{a.action}</p>
+                <p style={s.auditSystem}>{user.role} · {user.firstName} {user.lastName}</p>
+                <p style={s.auditAction}>{user.email}</p>
               </div>
-              <span style={s.auditTime}>{a.time}</span>
+              <span style={s.auditTime}>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</span>
             </div>
           ))}
         </div>
 
         {/* Custom Report Exporter */}
         <div style={s.card}>
-          <p style={s.cardTitle}>Custom Report Exporter</p>
-
-          <p style={s.fieldLabel}>DATA MODULE</p>
-          <select style={s.select} value={dataModule} onChange={e => setDataModule(e.target.value)}>
-            {DATA_MODULES.map(m => <option key={m}>{m}</option>)}
-          </select>
+          <p style={s.cardTitle}>User directory export</p>
+          <p style={s.reportCount}>{loading ? 'Loading records...' : `${users.length.toLocaleString()} account records · timeframe applies to export`}</p>
 
           <p style={s.fieldLabel}>TIME FRAME</p>
           <select style={s.select} value={timeFrame} onChange={e => setTimeFrame(e.target.value)}>
@@ -76,13 +138,17 @@ function AdminLogsReports() {
 
           <p style={s.fieldLabel}>EXPORT FORMAT</p>
           <div style={s.formatRow}>
-            {['CSV', 'JSON', 'PDF'].map(f => (
+            {['CSV', 'JSON'].map(f => (
               <button key={f} style={{ ...s.formatBtn, ...(format === f ? s.formatActive : {}) }} onClick={() => setFormat(f)}>{f}</button>
             ))}
           </div>
 
-          <button style={{ ...s.downloadBtn, backgroundColor: downloaded ? '#16a34a' : '#2563eb' }} onClick={handleDownload} disabled={downloading}>
-            {downloading ? 'Preparing...' : downloaded ? '✓ Downloaded' : 'Download Report'}
+          <button
+            style={{ ...s.downloadBtn, backgroundColor: downloaded ? '#16a34a' : '#2563eb', opacity: loading || error || downloading ? 0.7 : 1 }}
+            onClick={handleDownload}
+            disabled={loading || Boolean(error) || downloading}
+          >
+            {downloading ? 'Preparing...' : downloaded ? '✓ Downloaded' : `Download ${format}`}
           </button>
         </div>
 
@@ -103,6 +169,9 @@ const s = {
   shieldIcon: { backgroundColor: '#eff6ff', borderRadius: '50%', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   card: { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   cardTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 12px' },
+  error: { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px' },
+  empty: { fontSize: '12px', color: '#6b7280', margin: '8px 0' },
+  reportCount: { fontSize: '12px', color: '#6b7280', margin: '-6px 0 12px' },
   auditRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingTop: '10px', paddingBottom: '10px', borderTop: '1px solid #f3f4f6', gap: '8px' },
   auditInfo: { flex: 1 },
   auditSystem: { fontSize: '13px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' },

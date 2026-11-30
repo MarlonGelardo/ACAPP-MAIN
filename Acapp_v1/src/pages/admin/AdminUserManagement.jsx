@@ -2,19 +2,16 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
-import { getAllUsers, updateUserRole } from '../../services/authService';
+import {
+  createAdminUser,
+  getAllUsers,
+  permanentlyDeleteUser,
+  updateAdminUser,
+  updateUserRole,
+} from '../../services/authService';
 
 const ROLES  = ['Student', 'Faculty', 'Admin'];
-const DEPTS  = ['Computer Science', 'Information Technology', 'Academic Administration', 'Department of Engineering'];
 const ROLE_LABELS = { Student: 'University Student', Faculty: 'Faculty Instructor', Admin: 'System Admin' };
-
-// Student sub-roles (leadership additions — base role stays Student)
-const STUDENT_SUBROLES = [
-  { key: 'none',      label: 'University Student (Standard)',    desc: 'No leadership role. Regular student access only.' },
-  { key: 'class',     label: 'Class President',                   desc: 'Manage class tasks, announcements, and rosters for their section.' },
-  { key: 'org',       label: 'Organization President',            desc: 'Manage org events, member applications, and org announcements.' },
-  { key: 'dual',      label: 'Class President + Org President',   desc: 'Dual leadership. Full class and org management access.' },
-];
 
 const ROLE_CAPABILITIES = {
   Faculty: [
@@ -41,6 +38,22 @@ function mkInitials(name) {
   return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 }
 
+function mapUser(user) {
+  const name = `${user.firstName} ${user.lastName}`.trim();
+  return {
+    dbId: user.id,
+    initials: mkInitials(name),
+    name,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    role: user.role,
+    id: user.username,
+    active: user.isActive,
+    createdAt: user.createdAt,
+  };
+}
+
 /* ── modal overlay — stays inside the phone shell ── */
 function Modal({ children, onClose }) {
   return (
@@ -64,7 +77,7 @@ const m = {
     backgroundColor: '#fff',
     borderRadius: '20px 20px 0 0',
     padding: '20px 20px 32px',
-    maxHeight: '82%',
+    maxHeight: '90%',
     overflowY: 'auto',
     boxSizing: 'border-box',
   },
@@ -79,112 +92,146 @@ export default function AdminUserManagement() {
   const [search,   setSearch]   = useState('');
   const [selected, setSelected] = useState(null);
 
-  /* which modal is open: null | 'add' | 'edit' | 'modify' | 'deactivate' | 'success' */
+  /* which modal is open: null | 'add' | 'edit' | 'modify' | 'deactivate' | 'delete' | 'success' */
   const [modal,  setModal]  = useState(null);
   const [successMsg, setSuccessMsg] = useState('');
+  const [userActionLoading, setUserActionLoading] = useState(false);
+  const [userActionError, setUserActionError] = useState('');
 
   /* ── Add User form state ── */
-  const [addForm, setAddForm] = useState({ fullName: '', email: '', dept: '', role: 'Faculty Instructor', password: '' });
+  const [addForm, setAddForm] = useState({
+    firstName: '',
+    lastName: '',
+    username: '',
+    email: '',
+    role: 'Faculty Instructor',
+    password: '',
+  });
 
   /* ── Edit User form state (pre-filled from selected) ── */
   const [editForm, setEditForm] = useState({});
 
   /* ── Modify Role state ── */
   const [newRole, setNewRole]           = useState('');
-  const [studentSubRole, setStudentSubRole] = useState('none');
   const [showRoleConfirm, setShowRoleConfirm] = useState(false);
   const [prevRole, setPrevRole]         = useState('');
   const [modifyLoading, setModifyLoading] = useState(false);
   const [modifyError,   setModifyError]   = useState('');
 
-  // Load users from API on mount
   useEffect(() => {
-    getAllUsers()
-      .then(data => {
-        const mapped = data.map(u => ({
-          dbId:     u.id,
-          initials: mkInitials(`${u.firstName} ${u.lastName}`),
-          name:     `${u.firstName} ${u.lastName}`,
-          email:    u.email,
-          role:     u.role,
-          subRole:  u.subRole || 'none',
-          id:       u.username,
-          dept:     'Academic',
-          active:   u.isActive,
-        }));
+    let active = true;
+    let refreshing = false;
+    const syncUsers = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const data = await getAllUsers();
+        if (!active) return;
+        const mapped = data.map(mapUser);
         setUsers(mapped);
-        if (mapped.length > 0) setSelected(mapped[0]);
-      })
-      .catch(err => setApiError(err.message))
-      .finally(() => setLoading(false));
+        setSelected(current => mapped.find(user => user.dbId === current?.dbId) || mapped[0] || null);
+        setApiError('');
+      } catch (error) {
+        if (active) setApiError(error.message);
+      } finally {
+        if (active) setLoading(false);
+        refreshing = false;
+      }
+    };
+
+    syncUsers();
+    const intervalId = window.setInterval(syncUsers, 30000);
+    window.addEventListener('focus', syncUsers);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncUsers);
+    };
   }, []);
 
   /* helpers */
   function openEdit(u) {
-    setEditForm({ name: u.name, email: u.email, id: u.id, role: u.role, dept: u.dept, status: u.active ? 'Active' : 'Inactive' });
+    setEditForm({
+      firstName: u.firstName,
+      lastName: u.lastName,
+      email: u.email,
+      id: u.id,
+      status: u.active ? 'Active' : 'Inactive',
+    });
+    setUserActionError('');
     setModal('edit');
   }
   function openModify(u) {
     setNewRole(u.role);
     setPrevRole(u.role);
-    setStudentSubRole(u.subRole || 'none');
     setShowRoleConfirm(false);
     setModal('modify');
   }
   function showSuccess(msg) {
     setSuccessMsg(msg);
+    setUserActionError('');
     setModal('success');
   }
 
-  /* ── Add User submit ── */
-  function handleAdd() {
-    if (!addForm.fullName.trim() || !addForm.email.trim()) return;
+  async function handleAdd() {
     const roleMapped = addForm.role === 'Faculty Instructor' ? 'Faculty' : addForm.role === 'System Admin' ? 'Admin' : 'Student';
-    const nu = {
-      initials: mkInitials(addForm.fullName),
-      name:     addForm.fullName,
-      email:    addForm.email,
-      role:     roleMapped,
-      id:       '2026-' + String(Math.floor(1000 + Math.random() * 9000)),
-      dept:     addForm.dept || 'General',
-      active:   true,
-    };
-    setUsers(prev => [...prev, nu]);
-    setSelected(nu);
-    setAddForm({ fullName: '', email: '', dept: '', role: 'Faculty Instructor', password: '' });
-    showSuccess(`${nu.name} has been registered successfully.`);
+    setUserActionLoading(true);
+    setUserActionError('');
+    try {
+      const created = await createAdminUser({
+        firstName: addForm.firstName.trim(),
+        lastName: addForm.lastName.trim(),
+        username: addForm.username.trim(),
+        email: addForm.email.trim(),
+        password: addForm.password,
+        role: roleMapped,
+      });
+      const newUser = mapUser(created);
+      setUsers(current => [...current, newUser]);
+      setSelected(newUser);
+      setAddForm({ firstName: '', lastName: '', username: '', email: '', role: 'Faculty Instructor', password: '' });
+      showSuccess(`${newUser.name} has been registered successfully.`);
+    } catch (error) {
+      setUserActionError(error.message);
+    } finally {
+      setUserActionLoading(false);
+    }
   }
 
-  /* ── Edit User submit ── */
-  function handleEditSave() {
-    setUsers(prev => prev.map(u =>
-      u.name === selected.name
-        ? { ...u, name: editForm.name, email: editForm.email, role: editForm.role, dept: editForm.dept, active: editForm.status === 'Active', initials: mkInitials(editForm.name) }
-        : u
-    ));
-    const updated = { ...selected, name: editForm.name, email: editForm.email, role: editForm.role, dept: editForm.dept, active: editForm.status === 'Active', initials: mkInitials(editForm.name) };
-    setSelected(updated);
-    showSuccess(`Changes for ${editForm.name} have been saved.`);
+  async function handleEditSave() {
+    setUserActionLoading(true);
+    setUserActionError('');
+    try {
+      const updated = mapUser(await updateAdminUser(selected.dbId, {
+        firstName: editForm.firstName.trim(),
+        lastName: editForm.lastName.trim(),
+        username: editForm.id.trim(),
+        email: editForm.email.trim(),
+        isActive: editForm.status === 'Active',
+      }));
+      setUsers(current => current.map(user => user.dbId === updated.dbId ? updated : user));
+      setSelected(updated);
+      showSuccess(`Changes for ${updated.name} have been saved.`);
+    } catch (error) {
+      setUserActionError(error.message);
+    } finally {
+      setUserActionLoading(false);
+    }
   }
 
   /* ── Modify Role submit ── */
   async function handleModify() {
-    const finalRole    = newRole;
-    const finalSubRole = newRole === 'Student' ? studentSubRole : 'none';
+    const finalRole = newRole;
     setModifyLoading(true);
     setModifyError('');
     try {
-      await updateUserRole(selected.dbId, finalRole, finalSubRole);
+      await updateUserRole(selected.dbId, finalRole);
       // Update local state to reflect DB change
       setUsers(prev => prev.map(u =>
-        u.dbId === selected.dbId ? { ...u, role: finalRole, subRole: finalSubRole } : u
+        u.dbId === selected.dbId ? { ...u, role: finalRole } : u
       ));
-      setSelected(prev => ({ ...prev, role: finalRole, subRole: finalSubRole }));
-      // Persist subRole to localStorage if it's the logged-in student
-      const myEmail = localStorage.getItem('email');
-      if (selected.email === myEmail && finalRole === 'Student') {
-        localStorage.setItem('subRole', finalSubRole);
-      }
+      setSelected(prev => ({ ...prev, role: finalRole }));
+      if (selected.email === localStorage.getItem('email')) localStorage.removeItem('subRole');
       setShowRoleConfirm(true);
     } catch (err) {
       setModifyError(err.message);
@@ -194,10 +241,40 @@ export default function AdminUserManagement() {
   }
 
   /* ── Deactivate submit ── */
-  function handleDeactivate() {
-    setUsers(prev => prev.map(u => u.name === selected.name ? { ...u, active: false } : u));
-    setSelected(prev => ({ ...prev, active: false }));
-    showSuccess(`${selected.name}'s account has been deactivated.`);
+  async function handleDeactivate() {
+    setUserActionLoading(true);
+    setUserActionError('');
+    try {
+      const updated = mapUser(await updateAdminUser(selected.dbId, {
+        firstName: selected.firstName,
+        lastName: selected.lastName,
+        username: selected.id,
+        email: selected.email,
+        isActive: false,
+      }));
+      setUsers(current => current.map(user => user.dbId === updated.dbId ? updated : user));
+      setSelected(updated);
+      showSuccess(`${selected.name}'s account has been deactivated.`);
+    } catch (error) {
+      setUserActionError(error.message);
+    } finally {
+      setUserActionLoading(false);
+    }
+  }
+
+  async function handlePermanentDelete() {
+    setUserActionLoading(true);
+    setUserActionError('');
+    try {
+      await permanentlyDeleteUser(selected.dbId);
+      setUsers(current => current.filter(user => user.dbId !== selected.dbId));
+      setSelected(current => current?.dbId === selected.dbId ? null : current);
+      showSuccess(`${selected.name}'s account was permanently deleted.`);
+    } catch (error) {
+      setUserActionError(error.message);
+    } finally {
+      setUserActionLoading(false);
+    }
   }
 
   const filtered = users.filter(u =>
@@ -232,7 +309,7 @@ export default function AdminUserManagement() {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input style={s.searchInput} placeholder="Search users..." value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <button style={s.addBtn} onClick={() => setModal('add')}>+ Add User</button>
+          <button style={s.addBtn} onClick={() => { setUserActionError(''); setModal('add'); }}>+ Add User</button>
         </div>
 
         {/* ── Directory ── */}
@@ -242,8 +319,8 @@ export default function AdminUserManagement() {
           {apiError !== '' && <p style={{ ...s.empty, color: '#dc2626' }}>{apiError}</p>}
           {!loading && filtered.map((u, i) => (
             <button
-              key={i}
-              style={{ ...s.userRow, backgroundColor: selected?.name === u.name ? '#eff6ff' : '#fff', borderTopWidth: i === 0 ? 0 : 1, opacity: u.active ? 1 : 0.5 }}
+              key={u.dbId}
+              style={{ ...s.userRow, backgroundColor: selected?.dbId === u.dbId ? '#eff6ff' : '#fff', borderTopWidth: i === 0 ? 0 : 1, opacity: u.active ? 1 : 0.5 }}
               onClick={() => setSelected(u)}
             >
               <div style={s.avatar}><span style={s.avatarText}>{u.initials}</span></div>
@@ -266,13 +343,11 @@ export default function AdminUserManagement() {
               <div style={s.avatarLg}><span style={s.avatarLgText}>{selected.initials}</span></div>
               <div>
                 <p style={s.selectedName}>{selected.name}</p>
-                <p style={s.selectedId}>{selected.role} ID: #{selected.id}</p>
+                <p style={s.selectedId}>Username: {selected.id}</p>
               </div>
             </div>
             <p style={s.detailLabel}>EMAIL ADDRESS</p>
             <p style={s.detailValue}>{selected.email}</p>
-            <p style={s.detailLabel}>DEPARTMENT</p>
-            <p style={s.detailValue}>{selected.dept}</p>
             <p style={s.detailLabel}>STATUS</p>
             <p style={{ ...s.detailValue, color: selected.active ? '#16a34a' : '#dc2626', fontWeight: '700' }}>{selected.active ? 'Active' : 'Inactive'}</p>
 
@@ -280,8 +355,23 @@ export default function AdminUserManagement() {
               <button style={s.editBtn}    onClick={() => openEdit(selected)}>Edit User</button>
               <button style={s.modifyBtn}  onClick={() => openModify(selected)}>Modify Role</button>
             </div>
-            {selected.active && (
-              <button style={s.deactivateBtn} onClick={() => setModal('deactivate')}>Deactivate Account</button>
+            {selected.email !== localStorage.getItem('email') && (
+              <>
+                {selected.active && (
+                  <button
+                    style={s.deactivateBtn}
+                    onClick={() => { setUserActionError(''); setModal('deactivate'); }}
+                  >
+                    Deactivate Account
+                  </button>
+                )}
+                <button
+                  style={s.deleteBtn}
+                  onClick={() => { setUserActionError(''); setModal('delete'); }}
+                >
+                  Delete Permanently
+                </button>
+              </>
             )}
           </div>
         )}
@@ -312,15 +402,16 @@ export default function AdminUserManagement() {
             <p style={sh.cardTitle}>New Account Details</p>
 
             {[
-              { label: 'FULL NAME',      key: 'fullName',  placeholder: 'e.g. Marcus Vance',           type: 'text' },
-              { label: 'EMAIL ADDRESS', key: 'email',     placeholder: 'e.g. m.vance@academic.edu',   type: 'email' },
-              { label: 'DEPARTMENT LINK', key: 'dept',    placeholder: 'e.g. Department of Engineering', type: 'text' },
+              { label: 'FIRST NAME', key: 'firstName', placeholder: 'e.g. Marcus', type: 'text' },
+              { label: 'LAST NAME', key: 'lastName', placeholder: 'e.g. Vance', type: 'text' },
+              { label: 'USERNAME', key: 'username', placeholder: 'e.g. marcus.vance', type: 'text' },
+              { label: 'EMAIL ADDRESS', key: 'email', placeholder: 'e.g. m.vance@academic.edu', type: 'email' },
             ].map(f => (
               <div key={f.key} style={sh.field}>
                 <p style={sh.fieldLabel}>{f.label}</p>
                 <input
                   type={f.type}
-                  style={sh.input}
+                  style={f.key === 'firstName' || f.key === 'lastName' ? { ...sh.input, textTransform: 'capitalize' } : sh.input}
                   placeholder={f.placeholder}
                   value={addForm[f.key]}
                   onChange={e => setAddForm(p => ({ ...p, [f.key]: e.target.value }))}
@@ -342,13 +433,13 @@ export default function AdminUserManagement() {
               <input type="password" style={sh.input} placeholder="••••••••••" value={addForm.password} onChange={e => setAddForm(p => ({ ...p, password: e.target.value }))} />
             </div>
 
-            <button style={sh.primaryBtn} onClick={handleAdd}>+ Register New Account</button>
+            {userActionError && <p role="alert" style={sh.error}>{userActionError}</p>}
+            <button style={{ ...sh.primaryBtn, opacity: userActionLoading ? 0.7 : 1 }} onClick={handleAdd} disabled={userActionLoading}>
+              {userActionLoading ? 'Registering...' : '+ Register New Account'}
+            </button>
           </div>
 
-          <div style={sh.policyCard}>
-            <p style={sh.policyTitle}>System Policy</p>
-            <p style={sh.policyText}>Newly registered users will receive a temporary secure access link valid for 24 hours. Profile parameters can be subsequently edited in the main directory stream.</p>
-          </div>
+          <p style={sh.policyText}>Accounts are saved to the system immediately. Set a temporary password and share it with the user securely.</p>
         </Modal>
       )}
 
@@ -369,29 +460,16 @@ export default function AdminUserManagement() {
 
           <div style={sh.card}>
             {[
-              { label: 'Full name',          key: 'name',  type: 'text',  placeholder: 'e.g. Marlon Gelardo'        },
-              { label: 'Institutional email', key: 'email', type: 'email', placeholder: 'e.g. marlon@academic.edu'   },
-              { label: 'Student ID',          key: 'id',    type: 'text',  placeholder: 'e.g. 2026-0892'            },
+              { label: 'First name', key: 'firstName', type: 'text', placeholder: 'e.g. Marlon' },
+              { label: 'Last name', key: 'lastName', type: 'text', placeholder: 'e.g. Gelardo' },
+              { label: 'Username', key: 'id', type: 'text', placeholder: 'e.g. marlon.gelardo' },
+              { label: 'Institutional email', key: 'email', type: 'email', placeholder: 'e.g. marlon@academic.edu' },
             ].map(f => (
               <div key={f.key} style={sh.field}>
                 <p style={sh.fieldLabelDark}>{f.label}</p>
-                <input type={f.type} style={sh.input} placeholder={f.placeholder} value={editForm[f.key] ?? ''} onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))} />
+                <input type={f.type} style={f.key === 'firstName' || f.key === 'lastName' ? { ...sh.input, textTransform: 'capitalize' } : sh.input} placeholder={f.placeholder} value={editForm[f.key] ?? ''} onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))} />
               </div>
             ))}
-
-            <div style={sh.field}>
-              <p style={sh.fieldLabelDark}>Role</p>
-              <select style={sh.select} value={editForm.role ?? 'Student'} onChange={e => setEditForm(p => ({ ...p, role: e.target.value }))}>
-                {ROLES.map(r => <option key={r}>{r}</option>)}
-              </select>
-            </div>
-
-            <div style={sh.field}>
-              <p style={sh.fieldLabelDark}>Department</p>
-              <select style={sh.select} value={editForm.dept ?? ''} onChange={e => setEditForm(p => ({ ...p, dept: e.target.value }))}>
-                {DEPTS.map(d => <option key={d}>{d}</option>)}
-              </select>
-            </div>
 
             <div style={sh.field}>
               <p style={sh.fieldLabelDark}>Account status</p>
@@ -401,15 +479,22 @@ export default function AdminUserManagement() {
               </select>
             </div>
 
+            {userActionError && <p role="alert" style={sh.error}>{userActionError}</p>}
             <div style={sh.twoBtn}>
-              <button style={sh.primaryBtn} onClick={handleEditSave}>Save user changes</button>
+              <button style={{ ...sh.primaryBtn, opacity: userActionLoading ? 0.7 : 1 }} onClick={handleEditSave} disabled={userActionLoading}>
+                {userActionLoading ? 'Saving...' : 'Save user changes'}
+              </button>
               <button style={sh.outlineBtn} onClick={() => setModal(null)}>Cancel</button>
             </div>
 
-            <button style={sh.deactivateLink} onClick={() => { setModal(null); setTimeout(() => setModal('deactivate'), 100); }}>
-              Deactivate this account ›
-            </button>
-            <p style={sh.deactivateHint}>Confirmation required before deactivation.</p>
+            {selected?.active && selected.email !== localStorage.getItem('email') && (
+              <>
+                <button style={sh.deactivateLink} onClick={() => { setUserActionError(''); setModal('deactivate'); }}>
+                  Deactivate this account ›
+                </button>
+                <p style={sh.deactivateHint}>Confirmation required before deactivation.</p>
+              </>
+            )}
           </div>
         </Modal>
       )}
@@ -454,45 +539,28 @@ export default function AdminUserManagement() {
 
                 <p style={sh.fieldLabel}>NEW ROLE</p>
                 <p style={{ fontSize: '13px', fontWeight: '700', color: '#0f1419', margin: '0 0 8px' }}>
-                  {newRole === 'Student'
-                    ? STUDENT_SUBROLES.find(r => r.key === studentSubRole)?.label || 'University Student'
-                    : ROLE_LABELS[newRole]}
+                  {ROLE_LABELS[newRole]}
                 </p>
 
-                {newRole !== 'Student' && (
-                  <>
-                    <p style={sh.fieldLabel}>{newRole === 'Faculty' ? 'TEACHING CAPABILITIES' : 'ADMIN CAPABILITIES'}</p>
-                    <p style={{ fontSize: '12px', color: '#374151', margin: 0 }}>
-                      {(ROLE_CAPABILITIES[newRole] || []).map(c => c.title).join(' · ')}
-                    </p>
-                  </>
-                )}
+                <p style={sh.fieldLabel}>
+                  {newRole === 'Faculty' ? 'TEACHING CAPABILITIES' : newRole === 'Admin' ? 'ADMIN CAPABILITIES' : 'STUDENT CAPABILITIES'}
+                </p>
+                <p style={{ fontSize: '12px', color: '#374151', margin: 0 }}>
+                  {(ROLE_CAPABILITIES[newRole] || []).map(c => c.title).join(' · ')}
+                </p>
               </div>
 
               {/* Capabilities detail */}
               <div style={sh.card}>
-                <p style={sh.cardTitle}>{newRole === 'Faculty' ? 'Teaching capabilities' : newRole === 'Admin' ? 'Admin capabilities' : 'Leadership access'}</p>
-                {newRole === 'Student'
-                  ? (() => {
-                      const sr = studentSubRole;
-                      const items = [];
-                      if (sr === 'class' || sr === 'dual') items.push({ title: 'Class management', desc: 'Manage class tasks, rosters, and announcements for Section 1A.' });
-                      if (sr === 'org'   || sr === 'dual') items.push({ title: 'Organization management', desc: 'Manage org events, member applications, and org announcements.' });
-                      if (sr === 'none') items.push({ title: 'Standard student access', desc: 'No leadership role applied. Regular academic access only.' });
-                      return items.map((item, i) => (
-                        <div key={i} style={{ ...sh.capRow, borderTopWidth: i === 0 ? 0 : 1 }}>
-                          <p style={sh.capTitle}>{item.title}</p>
-                          <p style={sh.capDesc}>{item.desc}</p>
-                        </div>
-                      ));
-                    })()
-                  : (ROLE_CAPABILITIES[newRole] || []).map((item, i) => (
-                      <div key={i} style={{ ...sh.capRow, borderTopWidth: i === 0 ? 0 : 1 }}>
-                        <p style={sh.capTitle}>{item.title}</p>
-                        <p style={sh.capDesc}>{item.desc(selected?.name)}</p>
-                      </div>
-                    ))
-                }
+                <p style={sh.cardTitle}>
+                  {newRole === 'Faculty' ? 'Teaching capabilities' : newRole === 'Admin' ? 'Admin capabilities' : 'Student capabilities'}
+                </p>
+                {(ROLE_CAPABILITIES[newRole] || []).map((item, i) => (
+                  <div key={i} style={{ ...sh.capRow, borderTopWidth: i === 0 ? 0 : 1 }}>
+                    <p style={sh.capTitle}>{item.title}</p>
+                    <p style={sh.capDesc}>{item.desc(selected?.name)}</p>
+                  </div>
+                ))}
               </div>
 
               <button style={sh.primaryBtn} onClick={() => { setModal(null); setShowRoleConfirm(false); }}>Done</button>
@@ -521,7 +589,7 @@ export default function AdminUserManagement() {
               <div style={sh.modifyAvatar}><span style={sh.modifyAvatarText}>{selected?.initials}</span></div>
               <div>
                 <p style={{ fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' }}>{selected?.name}</p>
-                <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 2px' }}>Student ID: #{selected?.id}</p>
+                <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 2px' }}>Username: {selected?.id}</p>
                 <p style={{ fontSize: '12px', color: '#6b7280', margin: 0 }}>Current role: {selected?.role}</p>
               </div>
             </div>
@@ -544,31 +612,6 @@ export default function AdminUserManagement() {
               })}
             </div>
 
-            {/* Student sub-role picker — only shown when Student is selected */}
-            {newRole === 'Student' && (
-              <div style={sh.card}>
-                <p style={{ fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 4px' }}>Student leadership role</p>
-                <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 14px' }}>Base role stays Student. Select any leadership addition.</p>
-                {STUDENT_SUBROLES.map(sr => {
-                  const isCurrent = sr.key === (selected?.subRole || 'none');
-                  const isChosen  = sr.key === studentSubRole;
-                  return (
-                    <button key={sr.key} style={{ ...sh.radioRow, alignItems: 'flex-start' }} onClick={() => setStudentSubRole(sr.key)}>
-                      <div style={{ ...sh.radioOuter, borderColor: isChosen ? '#2563eb' : '#d1d5db', marginTop: '2px' }}>
-                        {isChosen && <div style={sh.radioInner} />}
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <p style={{ fontSize: '13px', fontWeight: isChosen ? '700' : '500', color: '#0f1419', margin: '0 0 2px' }}>
-                          {sr.label}{isCurrent ? ' (Current)' : isChosen && !isCurrent ? ' (Pending)' : ''}
-                        </p>
-                        <p style={{ fontSize: '11px', color: '#6b7280', margin: 0 }}>{sr.desc}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
             <button style={{ ...sh.primaryBtn, marginTop: '4px', opacity: modifyLoading ? 0.7 : 1 }} onClick={handleModify} disabled={modifyLoading}>
               {modifyLoading ? 'Applying...' : 'Apply Role Modification'}
             </button>
@@ -582,13 +625,7 @@ export default function AdminUserManagement() {
                   ? `Applying this change grants ${selected?.name} access to teach assigned classes, manage class grades, and view schedules.`
                   : newRole === 'Admin'
                   ? `Applying this change grants ${selected?.name} full administrative access to system accounts, settings, and reports.`
-                  : studentSubRole === 'none'
-                  ? `${selected?.name} will have standard student access with no leadership role.`
-                  : studentSubRole === 'class'
-                  ? `${selected?.name} will gain Class President access for Section 1A management.`
-                  : studentSubRole === 'org'
-                  ? `${selected?.name} will gain Organization President access for org management.`
-                  : `${selected?.name} will hold dual leadership as Class President and Organization President.`
+                  : `${selected?.name} will have standard student academic access.`
                 }
               </p>
             </div>
@@ -606,10 +643,40 @@ export default function AdminUserManagement() {
             <p style={{ fontSize: '40px', margin: '0 0 12px' }}>⚠️</p>
             <h2 style={{ fontSize: '18px', fontWeight: '700', color: '#0f1419', margin: '0 0 8px' }}>Deactivate Account?</h2>
             <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 24px', lineHeight: '1.5' }}>
-              This will deactivate <strong>{selected?.name}</strong>'s account. They will lose access to the system immediately.
+              This prevents future sign-ins for <strong>{selected?.name}</strong> and preserves linked academic and chat records. Existing sessions remain active until their tokens expire.
             </p>
+            {userActionError && <p role="alert" style={sh.error}>{userActionError}</p>}
             <div style={sh.twoBtn}>
-              <button style={{ ...sh.primaryBtn, backgroundColor: '#dc2626' }} onClick={handleDeactivate}>Yes, Deactivate</button>
+              <button
+                style={{ ...sh.primaryBtn, backgroundColor: '#dc2626', opacity: userActionLoading ? 0.7 : 1 }}
+                onClick={handleDeactivate}
+                disabled={userActionLoading}
+              >
+                {userActionLoading ? 'Saving...' : 'Yes, Deactivate'}
+              </button>
+              <button style={sh.outlineBtn} onClick={() => setModal(null)}>Cancel</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {modal === 'delete' && (
+        <Modal onClose={() => setModal(null)}>
+          <div style={{ padding: '8px 0 0', textAlign: 'center' }}>
+            <p style={{ fontSize: '40px', margin: '0 0 12px' }}>⚠️</p>
+            <h2 style={{ fontSize: '18px', fontWeight: '700', color: '#0f1419', margin: '0 0 8px' }}>Permanently delete account?</h2>
+            <p style={{ fontSize: '13px', color: '#6b7280', margin: '0 0 16px', lineHeight: '1.5' }}>
+              This cannot be undone. Accounts linked to academic or chat history cannot be permanently deleted; deactivate those accounts instead.
+            </p>
+            {userActionError && <p role="alert" style={sh.error}>{userActionError}</p>}
+            <div style={sh.twoBtn}>
+              <button
+                style={{ ...sh.primaryBtn, backgroundColor: '#dc2626', opacity: userActionLoading ? 0.7 : 1 }}
+                onClick={handlePermanentDelete}
+                disabled={userActionLoading}
+              >
+                {userActionLoading ? 'Deleting...' : 'Delete permanently'}
+              </button>
               <button style={sh.outlineBtn} onClick={() => setModal(null)}>Cancel</button>
             </div>
           </div>
@@ -669,6 +736,7 @@ const s = {
   editBtn:    { flex: 1, backgroundColor: '#f3f4f6', color: '#0f1419', border: 'none', borderRadius: '10px', padding: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
   modifyBtn:  { flex: 1, backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '10px', padding: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
   deactivateBtn:{ width: '100%', backgroundColor: '#fef2f2', color: '#dc2626', border: 'none', borderRadius: '10px', padding: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
+  deleteBtn:  { width: '100%', backgroundColor: '#fff', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '10px', padding: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', marginTop: '8px' },
   empty:      { textAlign: 'center', fontSize: '13px', color: '#9ca3af', padding: '16px 0' },
 };
 
@@ -692,6 +760,7 @@ const sh = {
   outlineBtn:   { flex: 1, backgroundColor: '#fff', color: '#0f1419', border: '1.5px solid #e5e7eb', borderRadius: '50px', padding: '15px', fontSize: '15px', fontWeight: '700', cursor: 'pointer' },
   deactivateLink:{ background: 'none', border: 'none', fontSize: '13px', color: '#dc2626', fontWeight: '700', cursor: 'pointer', display: 'block', textAlign: 'center', width: '100%', marginTop: '4px' },
   deactivateHint:{ textAlign: 'center', fontSize: '11px', color: '#9ca3af', margin: '4px 0 0' },
+  error:        { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px', margin: '0 0 12px' },
   policyCard:   { backgroundColor: '#f9fafb', borderRadius: '14px', padding: '14px', marginBottom: '8px' },
   policyTitle:  { fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 6px' },
   policyText:   { fontSize: '12px', color: '#6b7280', margin: 0, lineHeight: '1.5' },

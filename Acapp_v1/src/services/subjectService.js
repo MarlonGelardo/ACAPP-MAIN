@@ -1,0 +1,60 @@
+const API_BASE_URL = 'http://localhost:5286/api/subjects';
+
+async function request(path, options = {}) {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
+    },
+  });
+  const text = await response.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { message: text };
+    }
+  }
+  if (!response.ok) throw new Error(data?.message || `Request failed (${response.status}).`);
+  return data;
+}
+
+export const getFacultySubjects = () => request('/faculty');
+export const getStudentSubjects = () => request('/student');
+export const getStudentJoinRequests = () => request('/student/join-requests');
+export const requestSubjectJoinByCode = (classCode) => request('/student/join-requests', {
+  method: 'POST',
+  body: JSON.stringify({ classCode }),
+});
+export const createSubject = (subject) => request('', {
+  method: 'POST',
+  body: JSON.stringify(subject),
+});
+export const getPendingSubjects = () => request('/pending');
+export const reviewSubject = (subjectId, status, reviewNote) => request(`/${subjectId}/review`, {
+  method: 'PUT',
+  body: JSON.stringify({ status, reviewNote }),
+});
+export const getSubjectStudents = (subjectId) => request(`/${subjectId}/students`);
+export const getSubjectJoinRequests = (subjectId) => request(`/${subjectId}/join-requests`);
+export const reviewSubjectJoinRequest = (subjectId, studentId, status) => request(
+  `/${subjectId}/join-requests/${studentId}`,
+  {
+    method: 'PUT',
+    body: JSON.stringify({ status }),
+  },
+);
+export const getAvailableStudents = (subjectId) => request(`/${subjectId}/available-students`);
+export const enrollStudent = (subjectId, studentId) => request(`/${subjectId}/students`, {
+  method: 'POST',
+  body: JSON.stringify({ studentId }),
+});
+export const removeStudent = (subjectId, studentId) => request(`/${subjectId}/students/${studentId}`, {
+  method: 'DELETE',
+});

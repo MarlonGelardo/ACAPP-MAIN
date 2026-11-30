@@ -1,0 +1,675 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import PhoneShell from './PhoneShell';
+import {
+  createChatHubConnection,
+  downloadChatAttachment,
+  getChatContacts,
+  getChatConversations,
+  getChatMessages,
+  markConversationRead,
+  openDirectConversation,
+  openGroupConversation,
+  sendChatAttachment,
+  sendChatMessage,
+} from '../services/chatService';
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ACCEPTED_FILES = '.png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
+const PAGE_SIZE = 50;
+
+function getTokenUserId() {
+  const token = localStorage.getItem('token');
+  if (!token) return null;
+  try {
+    const rawPayload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const encodedPayload = rawPayload.padEnd(Math.ceil(rawPayload.length / 4) * 4, '=');
+    const payload = JSON.parse(window.atob(encodedPayload));
+    const value = payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier']
+      || payload.nameid
+      || payload.sub;
+    return value !== undefined && value !== null && Number.isInteger(Number(value)) ? Number(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatTime(value) {
+  if (!value) return '';
+  return new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function formatMessageDate(value) {
+  const date = new Date(value);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function messagePreview(message, currentUserId) {
+  if (!message) return 'Start a conversation';
+  const prefix = message.senderId === currentUserId ? 'You: ' : '';
+  return `${prefix}${message.text || (message.attachments?.length ? 'Attachment' : '')}`;
+}
+
+export default function ChatInbox({ role, nav }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [view, setView] = useState('conversations');
+  const [filter, setFilter] = useState('All');
+  const [search, setSearch] = useState('');
+  const [conversations, setConversations] = useState([]);
+  const [contacts, setContacts] = useState([]);
+  const [groups, setGroups] = useState([]);
+  const [activeConversation, setActiveConversation] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const currentUserId = getTokenUserId();
+  const [loadingConversations, setLoadingConversations] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [messageText, setMessageText] = useState('');
+  const [attachment, setAttachment] = useState(null);
+  const [error, setError] = useState('');
+  const [connectionState, setConnectionState] = useState('Connecting');
+  const [hasOlderMessages, setHasOlderMessages] = useState(false);
+  const messageEndRef = useRef(null);
+  const attachmentInputRef = useRef(null);
+  const activeConversationRef = useRef(null);
+  const requestedConversationIdRef = useRef(Number(location.state?.conversationId) || null);
+  const lastMarkedMessageRef = useRef({});
+
+  useEffect(() => {
+    activeConversationRef.current = activeConversation;
+  }, [activeConversation]);
+
+  const refreshConversations = useCallback(async () => {
+    try {
+      const records = await getChatConversations();
+      setConversations(records);
+      setActiveConversation(current => current
+        ? records.find(conversation => conversation.id === current.id) || current
+        : null);
+      if (requestedConversationIdRef.current) {
+        const requestedConversation = records.find(conversation => conversation.id === requestedConversationIdRef.current);
+        requestedConversationIdRef.current = null;
+        if (requestedConversation) {
+          setActiveConversation(requestedConversation);
+          setView('thread');
+          setMessages([]);
+        }
+      }
+      setError('');
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoadingConversations(false);
+    }
+  }, []);
+
+  const refreshContacts = useCallback(async () => {
+    setLoadingContacts(true);
+    setError('');
+    try {
+      const result = await getChatContacts();
+      setContacts(result.contacts || []);
+      setGroups(result.groups || []);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoadingContacts(false);
+    }
+  }, []);
+
+  const loadMessages = useCallback(async (conversationId, beforeMessageId, append) => {
+    if (append) setLoadingOlder(true);
+    else setLoadingMessages(true);
+    try {
+      const records = await getChatMessages(conversationId, {
+        take: PAGE_SIZE,
+        beforeMessageId,
+      });
+      if (activeConversationRef.current?.id !== conversationId) return;
+
+      setMessages(current => {
+        if (!append) return records;
+        const knownIds = new Set(current.map(message => message.id));
+        return [...records.filter(message => !knownIds.has(message.id)), ...current];
+      });
+      if (append) {
+        setHasOlderMessages(records.length === PAGE_SIZE);
+      } else {
+        setHasOlderMessages(records.length === PAGE_SIZE);
+        const latestMessage = records[records.length - 1];
+        const lastMarked = lastMarkedMessageRef.current[conversationId] || 0;
+        if (latestMessage && latestMessage.id > lastMarked) {
+          await markConversationRead(conversationId, latestMessage.id);
+          lastMarkedMessageRef.current[conversationId] = latestMessage.id;
+          await refreshConversations();
+        }
+      }
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      if (append) setLoadingOlder(false);
+      else setLoadingMessages(false);
+    }
+  }, [refreshConversations]);
+
+  useEffect(() => {
+    const initialLoadId = window.setTimeout(refreshConversations, 0);
+    const intervalId = window.setInterval(refreshConversations, 30000);
+    window.addEventListener('focus', refreshConversations);
+    return () => {
+      window.clearTimeout(initialLoadId);
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshConversations);
+    };
+  }, [refreshConversations]);
+
+  useEffect(() => {
+    const conversationId = activeConversation?.id;
+    if (!conversationId || view !== 'thread') return undefined;
+    lastMarkedMessageRef.current[conversationId] = 0;
+    const initialLoadId = window.setTimeout(() => loadMessages(conversationId, undefined, false), 0);
+    const intervalId = window.setInterval(() => loadMessages(conversationId, undefined, false), 20000);
+    const onFocus = () => loadMessages(conversationId, undefined, false);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearTimeout(initialLoadId);
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [activeConversation?.id, loadMessages, view]);
+
+  useEffect(() => {
+    const connection = createChatHubConnection();
+    let active = true;
+    let retryTimer;
+
+    const onMessageCreated = message => {
+      refreshConversations();
+      if (activeConversationRef.current?.id !== message.conversationId) return;
+      setMessages(current => current.some(item => item.id === message.id)
+        ? current
+        : [...current, message].sort((a, b) => a.id - b.id));
+      if (message.senderId !== currentUserId) {
+        const lastMarked = lastMarkedMessageRef.current[message.conversationId] || 0;
+        if (message.id > lastMarked) {
+          markConversationRead(message.conversationId, message.id)
+            .then(() => {
+              lastMarkedMessageRef.current[message.conversationId] = message.id;
+              refreshConversations();
+            })
+            .catch(requestError => setError(requestError.message));
+        }
+      }
+    };
+    const refreshFromSignalR = () => refreshConversations();
+    const start = async () => {
+      try {
+        await connection.start();
+        if (active) {
+          setConnectionState('Live');
+          setError('');
+        }
+      } catch {
+        if (active) {
+          setConnectionState('Reconnecting');
+          retryTimer = window.setTimeout(start, 5000);
+        }
+      }
+    };
+
+    connection.on('message.created', onMessageCreated);
+    connection.on('conversation.created', refreshFromSignalR);
+    connection.on('conversation.read', refreshFromSignalR);
+    connection.onreconnecting(() => {
+      if (active) setConnectionState('Reconnecting');
+    });
+    connection.onreconnected(() => {
+      if (active) {
+        setConnectionState('Live');
+        refreshConversations();
+        const conversationId = activeConversationRef.current?.id;
+        if (conversationId) loadMessages(conversationId, undefined, false);
+      }
+    });
+    connection.onclose(() => {
+      if (active) setConnectionState('Offline');
+    });
+    start();
+
+    return () => {
+      active = false;
+      window.clearTimeout(retryTimer);
+      connection.off('message.created', onMessageCreated);
+      connection.off('conversation.created', refreshFromSignalR);
+      connection.off('conversation.read', refreshFromSignalR);
+      connection.stop();
+    };
+  }, [currentUserId, loadMessages, refreshConversations]);
+
+  useEffect(() => {
+    if (view === 'thread' && messages.length) {
+      messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [messages.length, view]);
+
+  const visibleConversations = useMemo(() => conversations.filter(conversation => {
+    const isGroup = conversation.type === 'Group';
+    const matchesTab = filter === 'All' || (filter === 'Direct' ? !isGroup : isGroup);
+    const searchable = `${conversation.title} ${messagePreview(conversation.lastMessage, currentUserId)}`.toLowerCase();
+    return matchesTab && searchable.includes(search.toLowerCase().trim());
+  }), [conversations, currentUserId, filter, search]);
+
+  const visibleContacts = useMemo(
+    () => contacts.filter(contact => `${contact.displayName} ${contact.role}`.toLowerCase().includes(search.toLowerCase().trim())),
+    [contacts, search],
+  );
+  const visibleGroups = useMemo(
+    () => groups.filter(group => `${group.subjectCode} ${group.subjectName} ${group.section}`.toLowerCase().includes(search.toLowerCase().trim())),
+    [groups, search],
+  );
+
+  async function openConversation(conversation) {
+    setActiveConversation(conversation);
+    setView('thread');
+    setMessages([]);
+    setMessageText('');
+    setAttachment(null);
+    setError('');
+    setConversations(current => [conversation, ...current.filter(item => item.id !== conversation.id)]);
+    await refreshConversations();
+  }
+
+  async function startDirectChat(contact) {
+    setError('');
+    try {
+      const conversation = await openDirectConversation(contact.id);
+      await openConversation(conversation);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  async function startGroupChat(group) {
+    setError('');
+    try {
+      const conversation = await openGroupConversation(group.subjectId);
+      await openConversation(conversation);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  async function handleSend(event) {
+    event.preventDefault();
+    const text = messageText.trim();
+    if ((!text && !attachment) || !activeConversation || sending) return;
+
+    setSending(true);
+    setError('');
+    try {
+      const sent = attachment
+        ? await sendChatAttachment(activeConversation.id, attachment, text)
+        : await sendChatMessage(activeConversation.id, text);
+      setMessages(current => current.some(message => message.id === sent.id)
+        ? current
+        : [...current, sent].sort((a, b) => a.id - b.id));
+      setMessageText('');
+      setAttachment(null);
+      if (attachmentInputRef.current) attachmentInputRef.current.value = '';
+      setConversations(current => [activeConversation, ...current.filter(item => item.id !== activeConversation.id)]);
+      await refreshConversations();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleDownload(file) {
+    setError('');
+    try {
+      await downloadChatAttachment(file);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  function goBack() {
+    if (view === 'thread') {
+      setView('conversations');
+      setActiveConversation(null);
+      setMessages([]);
+      setAttachment(null);
+      setMessageText('');
+    } else if (view === 'new') {
+      setView('conversations');
+      setSearch('');
+    } else {
+      navigate(role === 'Faculty' ? '/faculty' : role === 'Admin' ? '/admin' : '/student');
+    }
+  }
+
+  const activeId = activeConversation?.id;
+  const isThreadOpen = view === 'thread' && activeConversation;
+  const navContent = isThreadOpen ? (
+    <form style={s.composer} onSubmit={handleSend}>
+      <label style={s.attachButton} title="Attach a file">
+        <input
+          ref={attachmentInputRef}
+          type="file"
+          accept={ACCEPTED_FILES}
+          style={s.hiddenFileInput}
+          onChange={event => {
+            const file = event.target.files?.[0] || null;
+            if (file && file.size > MAX_FILE_SIZE) {
+              event.target.value = '';
+              setAttachment(null);
+              setError('Attachments must be 10 MB or smaller.');
+              return;
+            }
+            setError('');
+            setAttachment(file);
+          }}
+        />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+        </svg>
+      </label>
+      <div style={s.composerFields}>
+        {attachment && <span style={s.attachmentChip}>{attachment.name}</span>}
+        <textarea
+          style={s.messageInput}
+          placeholder="Message..."
+          value={messageText}
+          maxLength={4000}
+          rows={1}
+          onChange={event => setMessageText(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              handleSend(event);
+            }
+          }}
+        />
+      </div>
+      <button style={{ ...s.sendButton, opacity: messageText.trim() || attachment ? 1 : 0.55 }} type="submit" disabled={sending || (!messageText.trim() && !attachment)} aria-label="Send message">
+        {sending ? '…' : (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        )}
+      </button>
+    </form>
+  ) : nav;
+
+  return (
+    <PhoneShell nav={navContent}>
+      <div style={s.page}>
+        <div style={s.header}>
+          <button style={s.backButton} onClick={goBack} aria-label={view === 'thread' || view === 'new' ? 'Back to inbox' : 'Back to dashboard'}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+          </button>
+          <div style={s.headerTitleWrap}>
+            <h1 style={s.title}>{view === 'thread' ? activeConversation?.title : view === 'new' ? 'New chat' : 'Messages'}</h1>
+            {view === 'conversations' && (
+              <p style={s.subtitle}>
+                {role === 'Admin' ? 'Direct messages with active accounts' : 'Student and faculty conversations'}
+              </p>
+            )}
+            {view === 'thread' && <p style={s.subtitle}>{activeConversation?.type === 'Group' ? 'Class group' : activeConversation?.contact?.role || 'Direct chat'}</p>}
+          </div>
+          {view === 'conversations' && (
+            <span style={{ ...s.liveBadge, ...(connectionState === 'Live' ? s.live : {}) }}>
+              <span style={{ ...s.liveDot, ...(connectionState === 'Live' ? s.liveDotOn : {}) }} />
+              {connectionState}
+            </span>
+          )}
+          {view === 'conversations' && (
+            <button style={s.composeButton} onClick={() => { setView('new'); setSearch(''); refreshContacts(); }} aria-label="Start a new chat">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L8 18l-4 1 1-4Z"/></svg>
+            </button>
+          )}
+        </div>
+
+        {error && <p role="alert" style={s.error}>{error}</p>}
+
+        {view !== 'thread' && (
+          <>
+            <div style={s.searchBox}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input
+                style={s.searchInput}
+                placeholder={view === 'new'
+                  ? role === 'Admin' ? 'Find an account to message' : 'Find a student, faculty, or class'
+                  : 'Search messages'}
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+              />
+            </div>
+            {view === 'conversations' ? (
+              <>
+                <div style={s.tabs}>
+                  {(role === 'Admin' ? ['All', 'Direct'] : ['All', 'Direct', 'Groups']).map(value => (
+                    <button key={value} style={{ ...s.tab, ...(filter === value ? s.activeTab : {}) }} onClick={() => setFilter(value)}>{value}</button>
+                  ))}
+                </div>
+                {loadingConversations ? <p style={s.empty}>Loading conversations...</p> : visibleConversations.length ? (
+                  <div style={s.conversationList}>
+                    {visibleConversations.map(conversation => {
+                      const preview = messagePreview(conversation.lastMessage, currentUserId);
+                      return (
+                        <button key={conversation.id} style={s.conversationRow} onClick={() => openConversation(conversation)}>
+                          <div style={{ ...s.avatar, ...(conversation.type === 'Group' ? s.groupAvatar : {}) }}>
+                            {conversation.type === 'Group' ? (
+                              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                            ) : conversation.title.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                          </div>
+                          <span style={s.conversationContent}>
+                            <span style={s.conversationTop}>
+                              <span style={s.conversationTitle}>{conversation.title}</span>
+                              <span style={s.conversationTime}>{formatTime(conversation.lastMessage?.sentAt || conversation.updatedAt)}</span>
+                            </span>
+                            <span style={s.conversationBottom}>
+                              <span style={s.preview}>{preview || (conversation.lastMessage?.attachments?.length ? 'Attachment' : 'No messages yet')}</span>
+                              {conversation.unreadCount > 0 && <span style={s.unreadBadge}>{conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}</span>}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div style={s.emptyCard}>
+                    <p style={s.emptyTitle}>No conversations yet</p>
+                    <p style={s.emptyText}>
+                      {role === 'Admin'
+                        ? 'Start a direct chat with any active account. Class-group conversations are not available to admins.'
+                        : 'Start a direct chat with a student or faculty member connected through an approved class, or open a class group.'}
+                    </p>
+                    <button style={s.emptyAction} onClick={() => { setView('new'); setSearch(''); refreshContacts(); }}>Start a chat</button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div style={s.newChatList}>
+                {loadingContacts ? <p style={s.empty}>Loading eligible contacts...</p> : (
+                  <>
+                    <p style={s.listSectionTitle}>DIRECT MESSAGES</p>
+                    {visibleContacts.length ? visibleContacts.map(contact => (
+                      <button key={contact.id} style={s.contactRow} onClick={() => startDirectChat(contact)}>
+                        <div style={s.avatar}>{contact.displayName.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</div>
+                        <span style={s.conversationContent}>
+                          <span style={s.conversationTitle}>{contact.displayName}</span>
+                          <span style={s.conversationMeta}>{contact.role}</span>
+                        </span>
+                        <span style={s.startLink}>Message</span>
+                      </button>
+                    )) : <p style={s.emptySmall}>No eligible contacts match your search.</p>}
+
+                    {role !== 'Admin' && (
+                      <>
+                        <p style={s.listSectionTitle}>CLASS GROUPS</p>
+                        {visibleGroups.length ? visibleGroups.map(group => (
+                          <button key={group.subjectId} style={s.contactRow} onClick={() => startGroupChat(group)}>
+                            <div style={{ ...s.avatar, ...s.groupAvatar }}>
+                              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                            </div>
+                            <span style={s.conversationContent}>
+                              <span style={s.conversationTitle}>{group.subjectCode} · {group.section}</span>
+                              <span style={s.conversationMeta}>{group.subjectName}</span>
+                            </span>
+                            <span style={s.startLink}>{group.conversationId ? 'Open' : 'Join'}</span>
+                          </button>
+                        )) : <p style={s.emptySmall}>No approved class groups are available.</p>}
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </>
+        )}
+
+        {view === 'thread' && activeConversation && (
+          <>
+            <div style={s.threadNotice}>
+              <span style={s.threadType}>{activeConversation.type === 'Group' ? 'Class group · Approved enrollment' : 'Private direct chat'}</span>
+              <span style={s.threadLive}><span style={s.liveDotOn} /> {connectionState === 'Live' ? 'Live' : 'Messages sync when connected'}</span>
+            </div>
+            <div style={s.thread}>
+              {hasOlderMessages && (
+                <button style={s.loadOlder} disabled={loadingOlder} onClick={() => loadMessages(activeId, messages[0]?.id, true)}>
+                  {loadingOlder ? 'Loading earlier messages...' : 'Load earlier messages'}
+                </button>
+              )}
+              {loadingMessages && messages.length === 0 && <p style={s.empty}>Loading messages...</p>}
+              {!loadingMessages && messages.length === 0 && (
+                <div style={s.emptyThread}>
+                  <div style={s.emptyAvatar}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 01-12.13 7.68L3 21l1.82-5.46A8.5 8.5 0 1121 11.5z"/></svg>
+                  </div>
+                  <p style={s.emptyTitle}>Start the conversation</p>
+                  <p style={s.emptyText}>Messages are visible only to people eligible for this chat.</p>
+                </div>
+              )}
+              {messages.map((message, index) => {
+                const outgoing = message.senderId === currentUserId;
+                const previousMessage = messages[index - 1];
+                const showDate = !previousMessage
+                  || formatMessageDate(previousMessage.sentAt) !== formatMessageDate(message.sentAt);
+                return (
+                  <div key={message.id}>
+                    {showDate && <p style={s.dateDivider}>{formatMessageDate(message.sentAt)}</p>}
+                    <div style={{ ...s.messageRow, ...(outgoing ? s.outgoingRow : {}) }}>
+                      <div style={{ ...s.messageBubble, ...(outgoing ? s.outgoingBubble : {}) }}>
+                        {!outgoing && activeConversation.type === 'Group' && <p style={s.senderName}>{message.senderName}</p>}
+                        {message.text && <p style={{ ...s.messageBody, ...(outgoing ? s.outgoingText : {}) }}>{message.text}</p>}
+                        {message.attachments?.map(file => (
+                          <button key={file.id} style={{ ...s.fileButton, ...(outgoing ? s.outgoingFileButton : {}) }} onClick={() => handleDownload(file)}>
+                            <span style={s.fileIcon}>
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            </span>
+                            <span style={s.fileText}>
+                              <span style={s.fileName}>{file.fileName}</span>
+                              <span style={s.fileSize}>{Math.max(1, Math.round(file.fileSize / 1024))} KB · Download</span>
+                            </span>
+                          </button>
+                        ))}
+                        <p style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messageEndRef} />
+            </div>
+          </>
+        )}
+
+        {view === 'thread' && !activeConversation && (
+          <p style={s.empty}>This conversation is no longer available to your account.</p>
+        )}
+      </div>
+    </PhoneShell>
+  );
+}
+
+const s = {
+  page: { height: '100%', minHeight: 'calc(100vh - 146px)', backgroundColor: '#dff2f8', padding: '16px 16px 8px', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' },
+  header: { display: 'flex', alignItems: 'center', gap: '9px', marginBottom: '12px', flexShrink: 0 },
+  backButton: { width: '34px', height: '34px', border: 'none', borderRadius: '50%', background: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 },
+  headerTitleWrap: { minWidth: 0, flex: 1 },
+  title: { fontSize: '21px', lineHeight: '1.2', fontWeight: '700', color: '#0f1419', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  subtitle: { fontSize: '11px', color: '#6b7280', margin: '3px 0 0' },
+  composeButton: { width: '38px', height: '38px', border: 'none', borderRadius: '50%', backgroundColor: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 },
+  liveBadge: { display: 'flex', alignItems: 'center', gap: '5px', color: '#64748b', fontSize: '10px', whiteSpace: 'nowrap' },
+  live: { color: '#15803d' },
+  liveDot: { width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#94a3b8' },
+  liveDotOn: { display: 'inline-block', width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#22c55e' },
+  searchBox: { display: 'flex', alignItems: 'center', gap: '9px', borderRadius: '12px', padding: '10px 12px', backgroundColor: '#fff', marginBottom: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', flexShrink: 0 },
+  searchInput: { minWidth: 0, flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: '13px', color: '#1f2937' },
+  tabs: { display: 'flex', gap: '7px', marginBottom: '8px', flexShrink: 0 },
+  tab: { flex: 1, padding: '9px 8px', border: '1px solid #dbe3eb', borderRadius: '10px', backgroundColor: '#fff', color: '#475569', fontSize: '11px', fontWeight: '700', cursor: 'pointer' },
+  activeTab: { backgroundColor: '#2563eb', borderColor: '#2563eb', color: '#fff' },
+  conversationList: { overflowY: 'auto', backgroundColor: '#fff', borderRadius: '14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  conversationRow: { width: '100%', display: 'flex', alignItems: 'center', gap: '11px', padding: '12px', border: 'none', borderBottom: '1px solid #f1f5f9', backgroundColor: '#fff', textAlign: 'left', cursor: 'pointer' },
+  avatar: { width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', backgroundColor: '#dbeafe', color: '#1d4ed8', fontSize: '12px', fontWeight: '700', flexShrink: 0 },
+  groupAvatar: { backgroundColor: '#eff6ff' },
+  conversationContent: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' },
+  conversationTop: { display: 'flex', alignItems: 'center', gap: '7px' },
+  conversationTitle: { minWidth: 0, flex: 1, fontSize: '13px', fontWeight: '700', color: '#0f1419', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  conversationTime: { fontSize: '10px', color: '#94a3b8', flexShrink: 0 },
+  conversationBottom: { display: 'flex', alignItems: 'center', gap: '8px' },
+  preview: { minWidth: 0, flex: 1, fontSize: '11px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  unreadBadge: { minWidth: '18px', height: '18px', padding: '0 5px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', borderRadius: '20px', backgroundColor: '#2563eb', color: '#fff', fontSize: '10px', fontWeight: '700' },
+  newChatList: { overflowY: 'auto', backgroundColor: '#fff', borderRadius: '14px', padding: '2px 12px 12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  listSectionTitle: { fontSize: '10px', fontWeight: '700', color: '#94a3b8', letterSpacing: '0.6px', margin: '13px 0 4px' },
+  contactRow: { width: '100%', display: 'flex', alignItems: 'center', gap: '10px', border: 'none', borderBottom: '1px solid #f1f5f9', background: '#fff', padding: '10px 0', textAlign: 'left', cursor: 'pointer' },
+  conversationMeta: { fontSize: '11px', color: '#64748b', marginTop: '3px' },
+  startLink: { color: '#2563eb', fontSize: '11px', fontWeight: '700', flexShrink: 0 },
+  threadNotice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', backgroundColor: '#fff', borderRadius: '10px', padding: '9px 11px', marginBottom: '8px', flexShrink: 0 },
+  threadType: { fontSize: '10px', color: '#475569', fontWeight: '600' },
+  threadLive: { display: 'flex', alignItems: 'center', gap: '5px', fontSize: '10px', color: '#64748b', whiteSpace: 'nowrap' },
+  thread: { flex: 1, minHeight: '160px', maxHeight: 'calc(100vh - 250px)', overflowY: 'auto', padding: '8px 2px 12px', display: 'flex', flexDirection: 'column' },
+  loadOlder: { alignSelf: 'center', padding: '7px 12px', margin: '0 0 10px', border: 'none', borderRadius: '20px', backgroundColor: '#fff', color: '#2563eb', fontSize: '11px', fontWeight: '700', cursor: 'pointer' },
+  dateDivider: { alignSelf: 'center', margin: '8px 0 12px', padding: '4px 9px', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.72)', color: '#64748b', fontSize: '10px' },
+  messageRow: { display: 'flex', justifyContent: 'flex-start', marginBottom: '8px' },
+  outgoingRow: { justifyContent: 'flex-end' },
+  messageBubble: { maxWidth: '82%', minWidth: '64px', padding: '9px 11px 6px', borderRadius: '14px 14px 14px 4px', backgroundColor: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', overflowWrap: 'anywhere' },
+  outgoingBubble: { backgroundColor: '#2563eb', color: '#fff', borderRadius: '14px 14px 4px 14px' },
+  senderName: { fontSize: '10px', fontWeight: '700', color: '#2563eb', margin: '0 0 4px' },
+  messageBody: { fontSize: '13px', lineHeight: '1.45', color: '#0f1419', margin: 0, whiteSpace: 'pre-wrap' },
+  outgoingText: { color: '#fff' },
+  messageMeta: { fontSize: '9px', color: '#94a3b8', textAlign: 'right', margin: '5px 0 0' },
+  outgoingMeta: { color: '#dbeafe' },
+  fileButton: { width: '100%', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px', margin: '2px 0', border: '1px solid #e2e8f0', borderRadius: '9px', backgroundColor: '#f8fafc', color: '#2563eb', textAlign: 'left', cursor: 'pointer' },
+  outgoingFileButton: { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.35)', color: '#fff' },
+  fileIcon: { display: 'flex', flexShrink: 0 },
+  fileText: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' },
+  fileName: { fontSize: '10px', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  fileSize: { fontSize: '9px', opacity: 0.8 },
+  emptyThread: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', textAlign: 'center', padding: '30px 18px' },
+  emptyAvatar: { width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px' },
+  empty: { backgroundColor: '#fff', borderRadius: '14px', padding: '20px 14px', textAlign: 'center', fontSize: '12px', color: '#64748b' },
+  emptyCard: { backgroundColor: '#fff', borderRadius: '14px', padding: '24px 18px', textAlign: 'center', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  emptyTitle: { fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 5px' },
+  emptyText: { maxWidth: '280px', fontSize: '12px', lineHeight: '1.5', color: '#64748b', margin: '0 auto 12px' },
+  emptySmall: { fontSize: '11px', color: '#94a3b8', margin: '8px 0 12px' },
+  emptyAction: { padding: '9px 14px', border: 'none', borderRadius: '9px', backgroundColor: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: '700', cursor: 'pointer' },
+  composer: { width: '100%', display: 'flex', alignItems: 'flex-end', gap: '8px', padding: '9px 12px', backgroundColor: '#fff', boxSizing: 'border-box' },
+  attachButton: { width: '34px', height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', cursor: 'pointer', flexShrink: 0 },
+  hiddenFileInput: { display: 'none' },
+  composerFields: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', padding: '8px 10px', border: '1px solid #e2e8f0', borderRadius: '18px', backgroundColor: '#f8fafc' },
+  attachmentChip: { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '10px', color: '#2563eb' },
+  messageInput: { width: '100%', maxHeight: '92px', resize: 'none', outline: 'none', border: 'none', background: 'transparent', color: '#0f1419', fontFamily: 'inherit', fontSize: '13px', lineHeight: '1.4', boxSizing: 'border-box' },
+  sendButton: { width: '36px', height: '36px', border: 'none', borderRadius: '50%', backgroundColor: '#2563eb', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 },
+  error: { borderRadius: '10px', backgroundColor: '#fef2f2', padding: '9px 11px', margin: '0 0 10px', color: '#b91c1c', fontSize: '11px', lineHeight: '1.4', overflowWrap: 'anywhere', flexShrink: 0 },
+};

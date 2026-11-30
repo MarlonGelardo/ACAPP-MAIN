@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import { getAllUsers } from '../../services/authService';
 
 const capabilities = [
   { role: 'Admin',   desc: 'Admin: system accounts, approvals, and community membership review.' },
@@ -9,13 +11,46 @@ const capabilities = [
 ];
 
 const configs = [
-  { label: 'System Admin',       sub: 'Allocated: 4 users',      auth: 'Auth: High',   authColor: '#dc2626', authBg: '#fef2f2' },
-  { label: 'Faculty Instructor', sub: 'Allocated: 124 users',    auth: 'Auth: Medium', authColor: '#ea580c', authBg: '#fff7ed' },
-  { label: 'University Student', sub: 'Allocated: 12,450 users', auth: 'Auth: Low',    authColor: '#6b7280', authBg: '#f3f4f6' },
+  { role: 'Admin', label: 'System Admin', auth: 'Auth: High', authColor: '#dc2626', authBg: '#fef2f2' },
+  { role: 'Faculty', label: 'Faculty Instructor', auth: 'Auth: Medium', authColor: '#ea580c', authBg: '#fff7ed' },
+  { role: 'Student', label: 'University Student', auth: 'Auth: Low', authColor: '#6b7280', authBg: '#f3f4f6' },
 ];
 
 function AdminRolesPermissions() {
   const navigate = useNavigate();
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    let refreshing = false;
+    const syncUsers = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const accounts = await getAllUsers();
+        if (active) {
+          setUsers(accounts);
+          setError('');
+        }
+      } catch (requestError) {
+        if (active) setError(requestError.message);
+      } finally {
+        if (active) setLoading(false);
+        refreshing = false;
+      }
+    };
+
+    syncUsers();
+    const intervalId = window.setInterval(syncUsers, 30000);
+    window.addEventListener('focus', syncUsers);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncUsers);
+    };
+  }, []);
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
@@ -55,11 +90,14 @@ function AdminRolesPermissions() {
         {/* Active Configurations */}
         <div style={s.card}>
           <p style={s.cardTitle}>Active Configurations</p>
+          {error && <p role="alert" style={s.error}>{error}</p>}
           {configs.map((c, i) => (
             <div key={i} style={{ ...s.configRow, borderTopWidth: i === 0 ? 0 : 1 }}>
               <div style={s.configInfo}>
                 <p style={s.configLabel}>{c.label}</p>
-                <p style={s.configSub}>{c.sub}</p>
+                <p style={s.configSub}>
+                  {loading ? 'Loading account count...' : `Active accounts: ${users.filter(user => user.role === c.role && user.isActive).length.toLocaleString()}`}
+                </p>
               </div>
               <span style={{ ...s.authBadge, color: c.authColor, backgroundColor: c.authBg }}>{c.auth}</span>
             </div>
@@ -94,6 +132,7 @@ const s = {
   configLabel: { fontSize: '13px', fontWeight: '700', color: '#0f1419', margin: '0 0 2px' },
   configSub: { fontSize: '11px', color: '#9ca3af', margin: 0 },
   authBadge: { fontSize: '11px', fontWeight: '700', padding: '4px 10px', borderRadius: '20px', flexShrink: 0 },
+  error: { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px' },
   checkBtn: { width: '100%', backgroundColor: '#fff', border: '1.5px solid #e5e7eb', borderRadius: '10px', padding: '13px', fontSize: '14px', fontWeight: '700', color: '#0f1419', cursor: 'pointer', marginTop: '12px' },
 };
 
