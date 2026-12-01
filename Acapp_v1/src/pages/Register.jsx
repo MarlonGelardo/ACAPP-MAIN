@@ -4,6 +4,7 @@ import { requestRegistrationVerificationCode } from '../services/authService';
 import { clearRegistrationDraft, getRegistrationDraft, setRegistrationDraft } from '../utils/registrationDraft';
 import logo from '../assets/logo.png';
 import PhoneShell from '../components/PhoneShell';
+import PasswordInput from '../components/PasswordInput';
 
 const ROLES = ['Student', 'Faculty'];
 
@@ -203,7 +204,7 @@ export default function Register() {
             {/* Password */}
             <div style={st.field}>
               <label style={st.label}>Password</label>
-              <input type="password" name="password" value={form.password} onChange={handleChange}
+              <PasswordInput name="password" value={form.password} onChange={handleChange}
                 placeholder="Create a strong password"
                 style={{ ...st.input, borderColor: errors.password ? '#dc2626' : '#d1d5db' }} />
               {errors.password && <span style={st.fieldError}>{errors.password}</span>}
@@ -212,7 +213,7 @@ export default function Register() {
             {/* Confirm password */}
             <div style={st.field}>
               <label style={st.label}>Confirm password</label>
-              <input type="password" name="confirmPassword" value={form.confirmPassword} onChange={handleChange}
+              <PasswordInput name="confirmPassword" value={form.confirmPassword} onChange={handleChange}
                 placeholder="Re-enter your password"
                 style={{ ...st.input, borderColor: errors.confirmPassword ? '#dc2626' : '#d1d5db' }} />
               {errors.confirmPassword && <span style={st.fieldError}>{errors.confirmPassword}</span>}

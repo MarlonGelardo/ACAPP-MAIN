@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import PasswordInput from '../../components/PasswordInput';
 import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
@@ -287,9 +288,8 @@ export default function AdminProfile() {
             ].map((field, i) => (
               <div key={i} style={s.field}>
                 <p style={s.fieldLabel}>{field.label}</p>
-                <input
+                <PasswordInput
                   style={s.input}
-                  type="password"
                   placeholder="••••••••••••"
                   value={passwordFields[field.key]}
                   onChange={event => setPasswordFields(current => ({ ...current, [field.key]: event.target.value }))}

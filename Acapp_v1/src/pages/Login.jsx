@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { getMyProfile, loginUser } from '../services/authService';
 import logo from '../assets/logo.png';
 import PhoneShell from '../components/PhoneShell';
+import PasswordInput from '../components/PasswordInput';
 
 const ROLES = ['Student', 'Faculty', 'Admin'];
 
@@ -186,8 +187,7 @@ function Login() {
 
             <div style={st.field}>
               <label style={st.label}>Password</label>
-              <input
-                type="password"
+              <PasswordInput
                 name="password"
                 value={form.password}
                 onChange={handleChange}

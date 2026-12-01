@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
+import PasswordInput from '../../components/PasswordInput';
 import { useConfirm } from '../../components/useConfirm';
 import {
   createAdminUser,
@@ -538,7 +539,7 @@ export default function AdminUserManagement() {
 
             <div style={sh.field}>
               <p style={sh.fieldLabel}>TEMPORARY ACCESS PASSWORD</p>
-              <input type="password" style={sh.input} placeholder="••••••••••" value={addForm.password} onChange={e => setAddForm(p => ({ ...p, password: e.target.value }))} />
+              <PasswordInput style={sh.input} placeholder="••••••••••" value={addForm.password} onChange={e => setAddForm(p => ({ ...p, password: e.target.value }))} />
             </div>
 
             {userActionError && <p role="alert" style={sh.error}>{userActionError}</p>}
