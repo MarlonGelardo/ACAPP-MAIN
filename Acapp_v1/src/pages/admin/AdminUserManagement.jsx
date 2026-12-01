@@ -366,10 +366,10 @@ export default function AdminUserManagement() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="admin-page admin-user-management-page">
 
         {/* ── Header ── */}
-        <div style={s.topBar}>
+        <div style={s.topBar} className="admin-page-header">
           <div style={s.topLeft}>
             <button style={s.backBtn} onClick={() => navigate(-1)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
@@ -395,7 +395,7 @@ export default function AdminUserManagement() {
         </div>
 
         {/* ── Directory ── */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>User Directory</p>
           <div style={s.roleFilters} role="group" aria-label="Filter users by role">
             {ROLE_FILTERS.map(filter => {
@@ -439,7 +439,7 @@ export default function AdminUserManagement() {
 
         {/* ── Selected User Detail ── */}
         {selectedMatchesFilter && (
-          <div style={s.card}>
+          <div className="admin-page-card" style={s.card}>
             <p style={s.cardTitle}>Selected User</p>
             <div style={s.selectedRow}>
               <div style={s.avatarLg}><span style={s.avatarLgText}>{selected.initials}</span></div>

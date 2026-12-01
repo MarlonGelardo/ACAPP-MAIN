@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PhoneShell from './PhoneShell';
+import './ChatInbox.css';
 import {
   createChatHubConnection,
   downloadChatAttachment,
@@ -359,9 +360,9 @@ export default function ChatInbox({ role, nav }) {
 
   const activeId = activeConversation?.id;
   const isThreadOpen = view === 'thread' && activeConversation;
-  const navContent = isThreadOpen ? (
-    <form style={s.composer} onSubmit={handleSend}>
-      <label style={s.attachButton} title="Attach a file">
+  const composer = isThreadOpen ? (
+    <form className="chat-inbox-composer" style={s.composer} onSubmit={handleSend}>
+      <label className="chat-inbox-attach-button" style={s.attachButton} title="Attach a file">
         <input
           ref={attachmentInputRef}
           type="file"
@@ -383,9 +384,10 @@ export default function ChatInbox({ role, nav }) {
           <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
         </svg>
       </label>
-      <div style={s.composerFields}>
+      <div className="chat-inbox-composer-fields" style={s.composerFields}>
         {attachment && <span style={s.attachmentChip}>{attachment.name}</span>}
         <textarea
+          className="chat-inbox-message-input"
           style={s.messageInput}
           placeholder="Message..."
           value={messageText}
@@ -400,7 +402,7 @@ export default function ChatInbox({ role, nav }) {
           }}
         />
       </div>
-      <button style={{ ...s.sendButton, opacity: messageText.trim() || attachment ? 1 : 0.55 }} type="submit" disabled={sending || (!messageText.trim() && !attachment)} aria-label="Send message">
+      <button className="chat-inbox-send-button" style={{ ...s.sendButton, opacity: messageText.trim() || attachment ? 1 : 0.55 }} type="submit" disabled={sending || (!messageText.trim() && !attachment)} aria-label="Send message">
         {sending ? '…' : (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -408,26 +410,26 @@ export default function ChatInbox({ role, nav }) {
         )}
       </button>
     </form>
-  ) : nav;
+  ) : null;
 
   return (
-    <PhoneShell nav={navContent}>
-      <div style={s.page}>
-        <div style={s.header}>
+    <PhoneShell nav={nav}>
+      <div style={s.page} className={`chat-inbox-page is-${view}`}>
+        <div style={s.header} className="chat-inbox-header">
           <button style={s.backButton} onClick={goBack} aria-label={view === 'thread' || view === 'new' ? 'Back to inbox' : 'Back to dashboard'}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <div style={s.headerTitleWrap}>
-            <h1 style={s.title}>{view === 'thread' ? activeConversation?.title : view === 'new' ? 'New chat' : 'Messages'}</h1>
+            <h1 className="chat-inbox-mobile-title" style={s.title}>{view === 'thread' ? activeConversation?.title : view === 'new' ? 'New chat' : 'Messages'}</h1>
+            <h1 className="chat-inbox-desktop-title" style={s.title}>{view === 'new' ? 'New chat' : 'Messages'}</h1>
             {view === 'conversations' && (
-              <p style={s.subtitle}>
+              <p className="chat-inbox-subtitle" style={s.subtitle}>
                 {role === 'Admin' ? 'Direct messages with active accounts' : 'Student and faculty conversations'}
               </p>
             )}
-            {view === 'thread' && <p style={s.subtitle}>{activeConversation?.type === 'Group' ? 'Class group' : activeConversation?.contact?.role || 'Direct chat'}</p>}
           </div>
           {view === 'conversations' && (
-            <span style={{ ...s.liveBadge, ...(connectionState === 'Live' ? s.live : {}) }}>
+            <span className={`chat-inbox-live-badge${connectionState === 'Live' ? ' is-live' : ''}`} style={{ ...s.liveBadge, ...(connectionState === 'Live' ? s.live : {}) }}>
               <span style={{ ...s.liveDot, ...(connectionState === 'Live' ? s.liveDotOn : {}) }} />
               {connectionState}
             </span>
@@ -439,163 +441,214 @@ export default function ChatInbox({ role, nav }) {
           )}
         </div>
 
-        {error && <p role="alert" style={s.error}>{error}</p>}
+        {error && <p role="alert" className="chat-inbox-error" style={s.error}>{error}</p>}
 
-        {view !== 'thread' && (
-          <>
-            <div style={s.searchBox}>
+        {view !== 'new' && (
+          <div className={`chat-inbox-controls${view === 'thread' ? ' is-thread-open' : ''}`}>
+            <div style={s.searchBox} className="chat-inbox-search">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input
                 style={s.searchInput}
-                placeholder={view === 'new'
-                  ? role === 'Admin' ? 'Find an account to message' : 'Find a student, faculty, or class'
-                  : 'Search messages'}
+                placeholder="Search messages"
                 value={search}
                 onChange={event => setSearch(event.target.value)}
               />
             </div>
-            {view === 'conversations' ? (
-              <>
-                <div style={s.tabs}>
-                  {(role === 'Admin' ? ['All', 'Direct'] : ['All', 'Direct', 'Groups']).map(value => (
-                    <button key={value} style={{ ...s.tab, ...(filter === value ? s.activeTab : {}) }} onClick={() => setFilter(value)}>{value}</button>
-                  ))}
-                </div>
-                {loadingConversations ? <p style={s.empty}>Loading conversations...</p> : visibleConversations.length ? (
-                  <div style={s.conversationList}>
-                    {visibleConversations.map(conversation => {
-                      const preview = messagePreview(conversation.lastMessage, currentUserId);
-                      return (
-                        <button key={conversation.id} style={s.conversationRow} onClick={() => openConversation(conversation)}>
-                          <div style={{ ...s.avatar, ...(conversation.type === 'Group' ? s.groupAvatar : {}) }}>
-                            {conversation.type === 'Group' ? (
-                              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                            ) : conversation.title.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+            <div style={s.tabs} className="chat-inbox-tabs">
+              {(role === 'Admin' ? ['All', 'Direct'] : ['All', 'Direct', 'Groups']).map(value => (
+                <button
+                  key={value}
+                  className={`chat-inbox-tab${filter === value ? ' is-active' : ''}`}
+                  style={{ ...s.tab, ...(filter === value ? s.activeTab : {}) }}
+                  onClick={() => setFilter(value)}
+                  aria-pressed={filter === value}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {view === 'new' && (
+          <>
+            <div style={s.searchBox} className="chat-inbox-search">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input
+                style={s.searchInput}
+                placeholder={role === 'Admin' ? 'Find an account to message' : 'Find a student, faculty, or class'}
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+              />
+            </div>
+            <div style={s.newChatList} className="chat-inbox-new-chat-list">
+              {loadingContacts ? <p style={s.empty}>Loading eligible contacts...</p> : (
+                <>
+                  <p className="chat-inbox-list-section-title" style={s.listSectionTitle}>DIRECT MESSAGES</p>
+                  {visibleContacts.length ? visibleContacts.map(contact => (
+                    <button key={contact.id} className="chat-inbox-contact-row" style={s.contactRow} onClick={() => startDirectChat(contact)}>
+                      <div className="chat-inbox-avatar" style={s.avatar}>{contact.displayName.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</div>
+                      <span style={s.conversationContent}>
+                        <span style={s.conversationTitle}>{contact.displayName}</span>
+                        <span className="chat-inbox-contact-meta" style={s.conversationMeta}>{contact.role}</span>
+                      </span>
+                      <span className="chat-inbox-start-link" style={s.startLink}>Message</span>
+                    </button>
+                  )) : <p style={s.emptySmall}>No eligible contacts match your search.</p>}
+
+                  {role !== 'Admin' && (
+                    <>
+                      <p className="chat-inbox-list-section-title" style={s.listSectionTitle}>CLASS GROUPS</p>
+                      {visibleGroups.length ? visibleGroups.map(group => (
+                        <button key={group.subjectId} className="chat-inbox-contact-row" style={s.contactRow} onClick={() => startGroupChat(group)}>
+                          <div className="chat-inbox-avatar is-group" style={{ ...s.avatar, ...s.groupAvatar }}>
+                            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
                           </div>
                           <span style={s.conversationContent}>
-                            <span style={s.conversationTop}>
-                              <span style={s.conversationTitle}>{conversation.title}</span>
-                              <span style={s.conversationTime}>{formatTime(conversation.lastMessage?.sentAt || conversation.updatedAt)}</span>
-                            </span>
-                            <span style={s.conversationBottom}>
-                              <span style={s.preview}>{preview || (conversation.lastMessage?.attachments?.length ? 'Attachment' : 'No messages yet')}</span>
-                              {conversation.unreadCount > 0 && <span style={s.unreadBadge}>{conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}</span>}
-                            </span>
+                            <span style={s.conversationTitle}>{group.subjectCode} · {group.section}</span>
+                            <span className="chat-inbox-contact-meta" style={s.conversationMeta}>{group.subjectName}</span>
                           </span>
+                          <span className="chat-inbox-start-link" style={s.startLink}>{group.conversationId ? 'Open' : 'Join'}</span>
                         </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div style={s.emptyCard}>
-                    <p style={s.emptyTitle}>No conversations yet</p>
-                    <p style={s.emptyText}>
-                      {role === 'Admin'
-                        ? 'Start a direct chat with any active account. Class-group conversations are not available to admins.'
-                        : 'Start a direct chat with a student or faculty member connected through an approved class, or open a class group.'}
-                    </p>
-                    <button style={s.emptyAction} onClick={() => { setView('new'); setSearch(''); refreshContacts(); }}>Start a chat</button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div style={s.newChatList}>
-                {loadingContacts ? <p style={s.empty}>Loading eligible contacts...</p> : (
-                  <>
-                    <p style={s.listSectionTitle}>DIRECT MESSAGES</p>
-                    {visibleContacts.length ? visibleContacts.map(contact => (
-                      <button key={contact.id} style={s.contactRow} onClick={() => startDirectChat(contact)}>
-                        <div style={s.avatar}>{contact.displayName.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</div>
-                        <span style={s.conversationContent}>
-                          <span style={s.conversationTitle}>{contact.displayName}</span>
-                          <span style={s.conversationMeta}>{contact.role}</span>
-                        </span>
-                        <span style={s.startLink}>Message</span>
-                      </button>
-                    )) : <p style={s.emptySmall}>No eligible contacts match your search.</p>}
-
-                    {role !== 'Admin' && (
-                      <>
-                        <p style={s.listSectionTitle}>CLASS GROUPS</p>
-                        {visibleGroups.length ? visibleGroups.map(group => (
-                          <button key={group.subjectId} style={s.contactRow} onClick={() => startGroupChat(group)}>
-                            <div style={{ ...s.avatar, ...s.groupAvatar }}>
-                              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                            </div>
-                            <span style={s.conversationContent}>
-                              <span style={s.conversationTitle}>{group.subjectCode} · {group.section}</span>
-                              <span style={s.conversationMeta}>{group.subjectName}</span>
-                            </span>
-                            <span style={s.startLink}>{group.conversationId ? 'Open' : 'Join'}</span>
-                          </button>
-                        )) : <p style={s.emptySmall}>No approved class groups are available.</p>}
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
+                      )) : <p style={s.emptySmall}>No approved class groups are available.</p>}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </>
         )}
 
-        {view === 'thread' && activeConversation && (
-          <>
-            <div style={s.threadNotice}>
-              <span style={s.threadType}>{activeConversation.type === 'Group' ? 'Class group · Approved enrollment' : 'Private direct chat'}</span>
-              <span style={s.threadLive}><span style={s.liveDotOn} /> {connectionState === 'Live' ? 'Live' : 'Messages sync when connected'}</span>
-            </div>
-            <div style={s.thread}>
-              {hasOlderMessages && (
-                <button style={s.loadOlder} disabled={loadingOlder} onClick={() => loadMessages(activeId, messages[0]?.id, true)}>
-                  {loadingOlder ? 'Loading earlier messages...' : 'Load earlier messages'}
-                </button>
-              )}
-              {loadingMessages && messages.length === 0 && <p style={s.empty}>Loading messages...</p>}
-              {!loadingMessages && messages.length === 0 && (
-                <div style={s.emptyThread}>
-                  <div style={s.emptyAvatar}>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 01-12.13 7.68L3 21l1.82-5.46A8.5 8.5 0 1121 11.5z"/></svg>
-                  </div>
-                  <p style={s.emptyTitle}>Start the conversation</p>
-                  <p style={s.emptyText}>Messages are visible only to people eligible for this chat.</p>
+        {view !== 'new' && (
+          <div className={`chat-inbox-workspace${view === 'thread' ? ' is-thread-open' : ''}`}>
+            <section className="chat-inbox-people" aria-label="Conversations">
+              {loadingConversations ? <p style={s.empty}>Loading conversations...</p> : visibleConversations.length ? (
+                <div style={s.conversationList} className="chat-inbox-conversation-list">
+                  {visibleConversations.map(conversation => {
+                    const preview = messagePreview(conversation.lastMessage, currentUserId);
+                    const active = activeConversation?.id === conversation.id;
+                    return (
+                      <button
+                        key={conversation.id}
+                        className={`chat-inbox-conversation-row${active ? ' is-active' : ''}`}
+                        style={{ ...s.conversationRow, ...(active ? s.selectedConversationRow : {}) }}
+                        onClick={() => openConversation(conversation)}
+                        aria-current={active ? 'true' : undefined}
+                      >
+                        <div className={`chat-inbox-avatar${conversation.type === 'Group' ? ' is-group' : ''}`} style={{ ...s.avatar, ...(conversation.type === 'Group' ? s.groupAvatar : {}) }}>
+                          {conversation.type === 'Group' ? (
+                            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                          ) : conversation.title.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                        </div>
+                        <span style={s.conversationContent}>
+                          <span style={s.conversationTop}>
+                            <span className="chat-inbox-conversation-title" style={s.conversationTitle}>{conversation.title}</span>
+                            <span className="chat-inbox-conversation-time" style={s.conversationTime}>{formatTime(conversation.lastMessage?.sentAt || conversation.updatedAt)}</span>
+                          </span>
+                          <span style={s.conversationBottom}>
+                            <span className="chat-inbox-conversation-preview" style={s.preview}>{preview || (conversation.lastMessage?.attachments?.length ? 'Attachment' : 'No messages yet')}</span>
+                            {conversation.unreadCount > 0 && <span className="chat-inbox-unread" style={s.unreadBadge}>{conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}</span>}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="chat-inbox-empty-card" style={s.emptyCard}>
+                  <p style={s.emptyTitle}>No conversations yet</p>
+                  <p style={s.emptyText}>
+                    {role === 'Admin'
+                      ? 'Start a direct chat with any active account. Class-group conversations are not available to admins.'
+                      : 'Start a direct chat with a student or faculty member connected through an approved class, or open a class group.'}
+                  </p>
+                  <button style={s.emptyAction} onClick={() => { setView('new'); setSearch(''); refreshContacts(); }}>Start a chat</button>
                 </div>
               )}
-              {messages.map((message, index) => {
-                const outgoing = message.senderId === currentUserId;
-                const previousMessage = messages[index - 1];
-                const showDate = !previousMessage
-                  || formatMessageDate(previousMessage.sentAt) !== formatMessageDate(message.sentAt);
-                return (
-                  <div key={message.id}>
-                    {showDate && <p style={s.dateDivider}>{formatMessageDate(message.sentAt)}</p>}
-                    <div style={{ ...s.messageRow, ...(outgoing ? s.outgoingRow : {}) }}>
-                      <div style={{ ...s.messageBubble, ...(outgoing ? s.outgoingBubble : {}) }}>
-                        {!outgoing && activeConversation.type === 'Group' && <p style={s.senderName}>{message.senderName}</p>}
-                        {message.text && <p style={{ ...s.messageBody, ...(outgoing ? s.outgoingText : {}) }}>{message.text}</p>}
-                        {message.attachments?.map(file => (
-                          <button key={file.id} style={{ ...s.fileButton, ...(outgoing ? s.outgoingFileButton : {}) }} onClick={() => handleDownload(file)}>
-                            <span style={s.fileIcon}>
-                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                            </span>
-                            <span style={s.fileText}>
-                              <span style={s.fileName}>{file.fileName}</span>
-                              <span style={s.fileSize}>{Math.max(1, Math.round(file.fileSize / 1024))} KB · Download</span>
-                            </span>
-                          </button>
-                        ))}
-                        <p style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
+            </section>
+
+            <section className="chat-inbox-thread-pane" aria-label="Conversation">
+              {isThreadOpen ? (
+                <>
+                  <div className="chat-inbox-thread-heading">
+                    <div className="chat-inbox-thread-identity">
+                      <div className={`chat-inbox-avatar chat-inbox-thread-avatar${activeConversation.type === 'Group' ? ' is-group' : ''}`}>
+                        {activeConversation.type === 'Group' ? (
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                        ) : activeConversation.title.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                      </div>
+                      <div className="chat-inbox-thread-copy">
+                        <h2>{activeConversation.title}</h2>
+                        <p>{activeConversation.type === 'Group' ? 'Class group' : activeConversation.contact?.role || 'Direct chat'}</p>
                       </div>
                     </div>
                   </div>
-                );
-              })}
-              <div ref={messageEndRef} />
-            </div>
-          </>
-        )}
-
-        {view === 'thread' && !activeConversation && (
-          <p style={s.empty}>This conversation is no longer available to your account.</p>
+                  <div className="chat-inbox-thread-notice" style={s.threadNotice}>
+                    <span style={s.threadType}>{activeConversation.type === 'Group' ? 'Class group · Approved enrollment' : 'Private direct chat'}</span>
+                    <span style={s.threadLive}><span style={s.liveDotOn} /> {connectionState === 'Live' ? 'Live' : 'Messages sync when connected'}</span>
+                  </div>
+                  <div style={s.thread} className="chat-inbox-thread">
+                    {hasOlderMessages && (
+                      <button style={s.loadOlder} disabled={loadingOlder} onClick={() => loadMessages(activeId, messages[0]?.id, true)}>
+                        {loadingOlder ? 'Loading earlier messages...' : 'Load earlier messages'}
+                      </button>
+                    )}
+                    {loadingMessages && messages.length === 0 && <p style={s.empty}>Loading messages...</p>}
+                    {!loadingMessages && messages.length === 0 && (
+                      <div className="chat-inbox-empty-thread" style={s.emptyThread}>
+                        <div style={s.emptyAvatar}>
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 01-12.13 7.68L3 21l1.82-5.46A8.5 8.5 0 1121 11.5z"/></svg>
+                        </div>
+                        <p style={s.emptyTitle}>Start the conversation</p>
+                        <p style={s.emptyText}>Messages are visible only to people eligible for this chat.</p>
+                      </div>
+                    )}
+                    {messages.map((message, index) => {
+                      const outgoing = message.senderId === currentUserId;
+                      const previousMessage = messages[index - 1];
+                      const showDate = !previousMessage
+                        || formatMessageDate(previousMessage.sentAt) !== formatMessageDate(message.sentAt);
+                      return (
+                        <div key={message.id}>
+                          {showDate && <p className="chat-inbox-date-divider" style={s.dateDivider}>{formatMessageDate(message.sentAt)}</p>}
+                          <div style={{ ...s.messageRow, ...(outgoing ? s.outgoingRow : {}) }}>
+                            <div className={`chat-inbox-message-bubble${outgoing ? ' is-outgoing' : ''}`} style={{ ...s.messageBubble, ...(outgoing ? s.outgoingBubble : {}) }}>
+                              {!outgoing && activeConversation.type === 'Group' && <p style={s.senderName}>{message.senderName}</p>}
+                              {message.text && <p className="chat-inbox-message-body" style={{ ...s.messageBody, ...(outgoing ? s.outgoingText : {}) }}>{message.text}</p>}
+                              {message.attachments?.map(file => (
+                                <button key={file.id} style={{ ...s.fileButton, ...(outgoing ? s.outgoingFileButton : {}) }} onClick={() => handleDownload(file)}>
+                                  <span style={s.fileIcon}>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                  </span>
+                                  <span style={s.fileText}>
+                                    <span style={s.fileName}>{file.fileName}</span>
+                                    <span style={s.fileSize}>{Math.max(1, Math.round(file.fileSize / 1024))} KB · Download</span>
+                                  </span>
+                                </button>
+                              ))}
+                              <p className="chat-inbox-message-meta" style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div ref={messageEndRef} />
+                  </div>
+                  {composer}
+                </>
+              ) : view === 'thread' ? (
+                <p style={s.empty}>This conversation is no longer available to your account.</p>
+              ) : (
+                <div className="chat-inbox-thread-empty">
+                  <div style={s.emptyAvatar} aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 01-12.13 7.68L3 21l1.82-5.46A8.5 8.5 0 1121 11.5z"/></svg>
+                  </div>
+                  <h2>Choose a conversation</h2>
+                  <p>Select someone from your messages to see the conversation here.</p>
+                </div>
+              )}
+            </section>
+          </div>
         )}
       </div>
     </PhoneShell>
@@ -621,6 +674,7 @@ const s = {
   activeTab: { backgroundColor: '#2563eb', borderColor: '#2563eb', color: '#fff' },
   conversationList: { overflowY: 'auto', backgroundColor: '#fff', borderRadius: '14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   conversationRow: { width: '100%', display: 'flex', alignItems: 'center', gap: '11px', padding: '12px', border: 'none', borderBottom: '1px solid #f1f5f9', backgroundColor: '#fff', textAlign: 'left', cursor: 'pointer' },
+  selectedConversationRow: { backgroundColor: '#eff6ff' },
   avatar: { width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', backgroundColor: '#dbeafe', color: '#1d4ed8', fontSize: '12px', fontWeight: '700', flexShrink: 0 },
   groupAvatar: { backgroundColor: '#eff6ff' },
   conversationContent: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' },
@@ -638,7 +692,7 @@ const s = {
   threadNotice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', backgroundColor: '#fff', borderRadius: '10px', padding: '9px 11px', marginBottom: '8px', flexShrink: 0 },
   threadType: { fontSize: '10px', color: '#475569', fontWeight: '600' },
   threadLive: { display: 'flex', alignItems: 'center', gap: '5px', fontSize: '10px', color: '#64748b', whiteSpace: 'nowrap' },
-  thread: { flex: 1, minHeight: '160px', maxHeight: 'calc(100vh - 250px)', overflowY: 'auto', padding: '8px 2px 12px', display: 'flex', flexDirection: 'column' },
+  thread: { flex: 1, minHeight: '0', maxHeight: 'none', overflowY: 'auto', padding: '8px 2px 12px', display: 'flex', flexDirection: 'column' },
   loadOlder: { alignSelf: 'center', padding: '7px 12px', margin: '0 0 10px', border: 'none', borderRadius: '20px', backgroundColor: '#fff', color: '#2563eb', fontSize: '11px', fontWeight: '700', cursor: 'pointer' },
   dateDivider: { alignSelf: 'center', margin: '8px 0 12px', padding: '4px 9px', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.72)', color: '#64748b', fontSize: '10px' },
   messageRow: { display: 'flex', justifyContent: 'flex-start', marginBottom: '8px' },

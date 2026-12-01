@@ -39,12 +39,12 @@ function AdminDatabaseBackups() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="admin-page admin-database-page">
         {cmdToast !== '' && (
           <div style={s.toast}><p style={s.toastText}>{cmdToast}</p></div>
         )}
         {/* Header */}
-        <div style={s.topBar}>
+        <div style={s.topBar} className="admin-page-header">
           <div style={s.topLeft}>
             <button style={s.backBtn} onClick={() => navigate(-1)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
@@ -61,7 +61,7 @@ function AdminDatabaseBackups() {
         </div>
 
         {/* Quick Commands */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Quick Commands</p>
           <div style={s.cmdGrid}>
             {[
@@ -78,7 +78,7 @@ function AdminDatabaseBackups() {
         </div>
 
         {/* Stored Backups */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Stored Database Images</p>
           {BACKUPS.map((b, i) => (
             <div key={i} style={{ ...s.backupRow, borderTopWidth: i === 0 ? 0 : 1 }}>
@@ -97,7 +97,7 @@ function AdminDatabaseBackups() {
         </div>
 
         {/* Disaster Recovery Note */}
-        <div style={s.warningCard}>
+        <div className="admin-page-warning" style={s.warningCard}>
           <div style={s.warnRow}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>

@@ -7,17 +7,21 @@ import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
 import { clearSessionPreservingNotifications } from '../../utils/session';
+import '../ProfilePage.css';
 
 export default function FacultyProfile() {
   const navigate = useNavigate();
   const confirm = useConfirm();
 
-  const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || '');
-  const [lastName,  setLastName]  = useState(localStorage.getItem('lastName')  || '');
-  const [email,     setEmail]     = useState(localStorage.getItem('email')     || '');
-  const [username,  setUsername]  = useState(localStorage.getItem('username')  || '');
-  const [phoneNumber, setPhoneNumber] = useState(localStorage.getItem('phoneNumber') || '');
+  const [firstName, setFirstName] = useState('');
+  const [lastName,  setLastName]  = useState('');
+  const [email,     setEmail]     = useState('');
+  const [username,  setUsername]  = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [accountId, setAccountId] = useState('');
   const [role, setRole] = useState('Faculty');
+  const [profileLoading, setProfileLoading] = useState(true);
+  const initials = [firstName, lastName].map(name => name.trim().charAt(0)).join('').toUpperCase() || 'F';
 
   const [view, setView] = useState('profile'); // 'profile' | 'edit' | 'notifications' | 'password'
   const [toast, setToast] = useState('');
@@ -49,6 +53,7 @@ export default function FacultyProfile() {
         setEmail(account.email);
         setUsername(account.username);
         setPhoneNumber(account.phoneNumber || '');
+        setAccountId(String(account.id));
         setRole(account.role || 'Faculty');
         localStorage.setItem('firstName', account.firstName);
         localStorage.setItem('lastName', account.lastName);
@@ -62,6 +67,7 @@ export default function FacultyProfile() {
         if (active) setProfileError(error.message);
       } finally {
         refreshing = false;
+        if (active) setProfileLoading(false);
       }
     };
 
@@ -78,7 +84,7 @@ export default function FacultyProfile() {
   function showToast(msg) { setToast(msg); setTimeout(() => setToast(''), 2500); }
 
   function openEditProfile() {
-    editBaseline.current = { firstName, lastName, email, phoneNumber };
+    editBaseline.current = { firstName, lastName, username, email, phoneNumber };
     setProfileError('');
     setView('edit');
   }
@@ -88,12 +94,14 @@ export default function FacultyProfile() {
     const isDirty = !baseline
       || firstName !== baseline.firstName
       || lastName !== baseline.lastName
+      || username !== baseline.username
       || email !== baseline.email
       || phoneNumber !== baseline.phoneNumber;
     if (!await confirmDiscardChanges(isDirty, confirm)) return;
     if (baseline) {
       setFirstName(baseline.firstName);
       setLastName(baseline.lastName);
+      setUsername(baseline.username);
       setEmail(baseline.email);
       setPhoneNumber(baseline.phoneNumber);
     }
@@ -101,8 +109,8 @@ export default function FacultyProfile() {
   }
 
   async function saveProfile() {
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      setProfileError('First name, last name, and email are required.');
+    if (!firstName.trim() || !lastName.trim() || !username.trim() || !email.trim()) {
+      setProfileError('First name, last name, username, and email are required.');
       return;
     }
 
@@ -119,6 +127,7 @@ export default function FacultyProfile() {
       const account = await updateMyProfile({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        username: username.trim(),
         email: email.trim(),
         phoneNumber: phoneNumber.trim(),
       });
@@ -127,6 +136,7 @@ export default function FacultyProfile() {
       setEmail(account.email);
       setUsername(account.username);
       setPhoneNumber(account.phoneNumber || '');
+      setAccountId(String(account.id));
       setRole(account.role || 'Faculty');
       localStorage.setItem('firstName', account.firstName);
       localStorage.setItem('lastName', account.lastName);
@@ -207,6 +217,7 @@ export default function FacultyProfile() {
             {[
               { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Gabriel', isName: true },
               { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Santos', isName: true },
+              { label: 'Username', val: username, set: setUsername, placeholder: 'e.g. gabriel.santos' },
               { label: 'Email',      val: email,     set: setEmail,     placeholder: 'e.g. gabriel@academic.edu', type: 'email' },
               { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, placeholder: 'e.g. +63 917 000 0000', type: 'tel' },
             ].map((f, i) => (
@@ -293,69 +304,71 @@ export default function FacultyProfile() {
   /* ── Main profile view ── */
   return (
     <PhoneShell nav={<FacultyBottomNav />}>
-      <div style={{ ...s.page, position: 'relative' }}>
+      <div className="profile-page faculty-profile-page" style={{ position: 'relative' }}>
         {toast !== '' && <div style={s.toast}><p style={s.toastText}>{toast}</p></div>}
 
-        <div style={s.topBar}>
+        <div className="profile-topbar" style={s.topBar}>
           <button style={s.backBtn} onClick={() => navigate(-1)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <h1 style={s.title}>My profile</h1>
         </div>
 
-        {/* Avatar card */}
-        <div style={s.avatarCard}>
-          <div style={s.avatar}>
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
-            </svg>
+        <div className="profile-hero">
+          <div className="profile-avatar">
+            <span>{initials}</span>
           </div>
-          <p style={s.name}>{firstName} {lastName}</p>
-          <p style={s.role}>{role}</p>
+          <div className="profile-hero-copy">
+            <p className="profile-hero-kicker">FACULTY WORKSPACE</p>
+            <h2 className="profile-name">{`${firstName} ${lastName}`.trim() || (profileLoading ? 'Loading profile…' : 'Faculty member')}</h2>
+            <p className="profile-email">{profileLoading ? 'Fetching account details…' : email || 'Email not available'}</p>
+          </div>
+          <span className="profile-role-chip">{role}</span>
         </div>
         {profileError && <p role="alert" style={s.error}>{profileError}</p>}
 
-        {/* Faculty details */}
-        <div style={s.section}>
-          <p style={s.sectionTitle}>Faculty details</p>
-          <div style={s.card}>
-            {[
-              { label: 'First name:',      value: firstName || '—' },
-              { label: 'Last name:',       value: lastName || '—' },
-              { label: 'Username:',        value: username || '—' },
-              { label: 'Contact number:',  value: phoneNumber || '—' },
-              { label: 'Email:',           value: email || '—' },
-              { label: 'Account role:',    value: role },
-            ].map((row, i) => (
-              <div key={i} style={{ ...s.row, borderTopWidth: i === 0 ? 0 : 1 }}>
-                <span style={s.rowLabel}>{row.label}</span>
-                <span style={s.rowValue}>{row.value}</span>
-              </div>
-            ))}
+        <div className="profile-content-grid">
+          <div className="profile-section" style={s.section}>
+            <p className="profile-section-title" style={s.sectionTitle}>Faculty details</p>
+            <div className="profile-card" style={s.card}>
+              {[
+                { label: 'Account ID:',      value: profileLoading ? 'Loading…' : accountId || '—' },
+                { label: 'First name:',      value: profileLoading ? 'Loading…' : firstName || '—' },
+                { label: 'Last name:',       value: profileLoading ? 'Loading…' : lastName || '—' },
+                { label: 'Username:',        value: profileLoading ? 'Loading…' : username || '—' },
+                { label: 'Contact number:',  value: profileLoading ? 'Loading…' : phoneNumber || '—' },
+                { label: 'Email:',           value: profileLoading ? 'Loading…' : email || '—' },
+                { label: 'Account role:',    value: role },
+              ].map((row, i) => (
+                <div className="profile-detail-row" key={i} style={{ ...s.row, borderTopWidth: i === 0 ? 0 : 1 }}>
+                  <span className="profile-detail-label" style={s.rowLabel}>{row.label}</span>
+                  <span className="profile-detail-value" style={s.rowValue}>{row.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="profile-section" style={s.section}>
+            <p className="profile-section-title" style={s.sectionTitle}>Account settings</p>
+            <div className="profile-card" style={s.card}>
+              {[
+                { label: 'Notification Settings', action: openNotifications,
+                  icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg> },
+                { label: 'Change Password', action: openPasswordForm,
+                  icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> },
+              ].map((item, i) => (
+                <button className="profile-setting-row" key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1, width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }} onClick={item.action}>
+                  {item.icon}
+                  <span style={s.settingLabel}>{item.label}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Account Settings */}
-        <div style={s.section}>
-          <p style={s.sectionTitle}>Account Settings</p>
-          <div style={s.card}>
-            {[
-              { label: 'Notification Settings', action: openNotifications,
-                icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg> },
-              { label: 'Change Password', action: openPasswordForm,
-                icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> },
-            ].map((item, i) => (
-              <button key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1, width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }} onClick={item.action}>
-                {item.icon}
-                <span style={s.settingLabel}>{item.label}</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <button style={s.editBtn} onClick={openEditProfile}>Edit profile</button>
-        <button style={s.logoutBtn} onClick={handleLogout}>Log out</button>
+        <button className="profile-edit-button" style={s.editBtn} onClick={openEditProfile}>Edit profile</button>
+        <button className="profile-page-logout" style={s.logoutBtn} onClick={handleLogout}>Log out</button>
         <div style={{ height: 16 }} />
       </div>
     </PhoneShell>

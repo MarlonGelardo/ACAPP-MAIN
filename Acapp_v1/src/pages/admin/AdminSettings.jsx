@@ -100,9 +100,9 @@ function AdminSettings() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="admin-page admin-settings-page">
         {/* Header */}
-        <div style={s.topBar}>
+        <div style={s.topBar} className="admin-page-header">
           <div style={s.topLeft}>
             <button style={s.backBtn} onClick={handleBack}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
@@ -119,7 +119,7 @@ function AdminSettings() {
         </div>
 
         {/* General Settings */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>General Settings</p>
           {[
             { label: 'INSTITUTION NAME', val: institution, set: setInstitution, placeholder: 'e.g. State Academic University' },
@@ -137,7 +137,7 @@ function AdminSettings() {
         </div>
 
         {/* Security Configuration */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Security Configuration</p>
 
           {[
@@ -163,7 +163,7 @@ function AdminSettings() {
           </select>
         </div>
 
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Email Verification Sender</p>
           <p style={s.gmailStatus}>
             {gmailStatusLoading

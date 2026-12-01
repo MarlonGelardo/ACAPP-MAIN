@@ -15,9 +15,9 @@ function AdminTools() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="admin-page admin-tools-page">
         {/* Header */}
-        <div style={s.topBar}>
+        <div style={s.topBar} className="admin-page-header">
           <button style={s.backBtn} onClick={() => navigate(-1)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
@@ -26,7 +26,7 @@ function AdminTools() {
         <p style={s.subtitle}>Admin · System and community administration</p>
 
         {/* Tool list */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           {TOOLS.map((t, i) => (
             <button key={i} style={{ ...s.toolRow, borderTopWidth: i === 0 ? 0 : 1 }} onClick={() => navigate(t.route)}>
               <div style={s.toolInfo}>

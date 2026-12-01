@@ -82,16 +82,16 @@ export default function AdminDashboard() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="admin-page admin-dashboard-page">
 
         {/* Header */}
-        <div style={s.topBar}>
+        <div style={s.topBar} className="admin-dashboard-hero">
           <div>
-            <p style={s.appName}>ACADEMIC CENTRALIZED APP</p>
-            <h1 style={s.title}>Admin Overview</h1>
-            <p style={s.subtitle}>System Status &amp; Quick Insights{displayName ? ` · ${displayName}` : ''}</p>
+            <p className="admin-dashboard-eyebrow" style={s.appName}>ADMINISTRATOR WORKSPACE</p>
+            <h1 className="admin-dashboard-title" style={s.title}>Admin Overview</h1>
+            <p className="admin-dashboard-subtitle" style={s.subtitle}>System status and quick insights{displayName ? ` · ${displayName}` : ''}</p>
           </div>
-          <div style={s.shieldIcon}>
+          <div className="admin-dashboard-hero-mark" style={s.shieldIcon}>
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
@@ -99,18 +99,18 @@ export default function AdminDashboard() {
         </div>
 
         {/* Stats row */}
-        <div style={s.statsRow}>
-          <div style={s.statBox}>
+        <div style={s.statsRow} className="admin-dashboard-stats">
+          <div className="admin-dashboard-stat-card is-students" style={s.statBox}>
             <p style={s.statBoxLabel}>STUDENTS</p>
             <p style={s.statBoxValue}>{loading ? '—' : studentCount.toLocaleString()}</p>
             <div style={s.statBar}><div style={{ ...s.statBarFill, width: `${(studentCount / maxRoleCount) * 100}%` }} /></div>
           </div>
-          <div style={s.statBox}>
+          <div className="admin-dashboard-stat-card is-faculty" style={s.statBox}>
             <p style={s.statBoxLabel}>FACULTY</p>
             <p style={s.statBoxValue}>{loading ? '—' : facultyCount.toLocaleString()}</p>
             <div style={s.statBar}><div style={{ ...s.statBarFill, width: `${(facultyCount / maxRoleCount) * 100}%` }} /></div>
           </div>
-          <div style={s.statBox}>
+          <div className="admin-dashboard-stat-card is-pending" style={s.statBox}>
             <p style={s.statBoxLabel}>PENDING SUBJECTS</p>
             <p style={s.statBoxValue}>{loading ? '—' : pendingSubjects.length.toLocaleString()}</p>
             <p style={s.stableTag}>AWAITING REVIEW</p>
@@ -120,7 +120,7 @@ export default function AdminDashboard() {
         {dataError && <p role="alert" style={s.error}>{dataError}</p>}
 
         {/* Account distribution */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Account distribution</p>
           <div style={s.chart}>
             {[
@@ -141,7 +141,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Recent registrations */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Recent registrations</p>
           {loading && <p style={s.empty}>Loading accounts...</p>}
           {!loading && recentUsers.length === 0 && <p style={s.empty}>No account records yet.</p>}
@@ -159,7 +159,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* System Quick Actions */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>System Quick Actions</p>
           <div style={s.actionGrid}>
             {quickActions.map((a, i) => (
@@ -169,7 +169,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Administrative Services */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Administrative Services</p>
           <div style={s.actionGrid}>
             {adminServices.map((a, i) => (

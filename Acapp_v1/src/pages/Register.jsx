@@ -5,7 +5,7 @@ import { clearRegistrationDraft, getRegistrationDraft, setRegistrationDraft } fr
 import logo from '../assets/logo.png';
 import PhoneShell from '../components/PhoneShell';
 import PasswordInput from '../components/PasswordInput';
-import AuthShowcase from '../components/AuthShowcase';
+import AuthWelcome from '../components/AuthWelcome';
 
 const ROLES = ['Student', 'Faculty'];
 
@@ -106,10 +106,9 @@ export default function Register() {
   return (
     <PhoneShell>
       <div className="auth-page auth-page-register">
-        <AuthShowcase mode="register" />
-        <div className="auth-card" style={st.container}>
+        <div className="auth-frame auth-frame-register">
+          <div className="auth-card" style={st.container}>
 
-          {/* Header */}
           <div style={st.header}>
             <img src={logo} alt="ACAPP Logo" style={st.logo} />
             <div>
@@ -155,19 +154,20 @@ export default function Register() {
           </div>
 
           <h1 style={st.pageTitle}>{role} sign up</h1>
+          <p className="auth-form-subtitle">Create your account to keep your academic world connected.</p>
 
           <form onSubmit={handleSubmit} style={st.form}>
 
             {/* First + Last name */}
-            <div style={st.row}>
-              <div style={st.halfField}>
+            <div className="auth-register-row" style={st.row}>
+              <div className="auth-register-field" style={st.halfField}>
                 <label style={st.label}>First name</label>
                 <input type="text" name="firstName" value={form.firstName} onChange={handleChange}
                   placeholder="e.g. Juan"
                   style={{ ...st.input, textTransform: 'capitalize', borderColor: errors.firstName ? '#dc2626' : '#d1d5db' }} />
                 {errors.firstName && <span style={st.fieldError}>{errors.firstName}</span>}
               </div>
-              <div style={st.halfField}>
+              <div className="auth-register-field" style={st.halfField}>
                 <label style={st.label}>Last name</label>
                 <input type="text" name="lastName" value={form.lastName} onChange={handleChange}
                   placeholder="e.g. Dela Cruz"
@@ -231,7 +231,7 @@ export default function Register() {
 
             {apiError && <p style={st.apiError}>{apiError}</p>}
 
-            <button type="submit" className="auth-submit-button" style={st.button} disabled={loading}>
+            <button type="submit" style={st.button} disabled={loading}>
               {loading
                 ? (codeSent ? 'Opening verification...' : 'Sending code...')
                 : (codeSent ? 'Continue to verification' : 'Send verification code')}
@@ -243,6 +243,8 @@ export default function Register() {
             <Link to="/login" style={st.loginLink} onClick={clearRegistrationDraft}>Log in</Link>
           </p>
 
+          </div>
+          <AuthWelcome mode="register" />
         </div>
       </div>
     </PhoneShell>
@@ -251,34 +253,35 @@ export default function Register() {
 
 /* ── Styles ── */
 const st = {
-  container:        { width: '100%', padding: '32px', boxSizing: 'border-box' },
-  header:           { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' },
-  logo:             { width: '52px', height: '52px', borderRadius: '50%' },
-  appTitle:         { fontSize: '14px', fontWeight: '800', color: '#1e40af', lineHeight: '1.3', letterSpacing: '0.5px' },
+  /* form page */
+  container:        { width: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' },
+  header:           { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' },
+  logo:             { width: '46px', height: '46px', borderRadius: '50%' },
+  appTitle:         { fontSize: '13px', fontWeight: '800', color: '#1e40af', lineHeight: '1.3', letterSpacing: '0.7px' },
 
   /* role dropdown */
-  roleWrap:         { marginBottom: '16px' },
-  roleLabel:        { fontSize: '13px', fontWeight: '700', color: '#0f1419', display: 'block', marginBottom: '7px' },
+  roleWrap:         { marginBottom: '12px' },
+  roleLabel:        { fontSize: '12px', fontWeight: '700', color: '#0f1419', display: 'block', marginBottom: '5px' },
   dropWrap:         { position: 'relative' },
-  dropBtn:          { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', fontSize: '14px', fontWeight: '600', color: '#0f1419', backgroundColor: '#fff', border: '1.5px solid #d1d5db', borderRadius: '10px', cursor: 'pointer', boxSizing: 'border-box' },
-  dropSelected:     { fontSize: '14px', fontWeight: '600', color: '#0f1419' },
+  dropBtn:          { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', fontSize: '13px', fontWeight: '600', color: '#0f1419', backgroundColor: '#fff', border: '1.5px solid #d1d5db', borderRadius: '8px', cursor: 'pointer', boxSizing: 'border-box' },
+  dropSelected:     { fontSize: '13px', fontWeight: '600', color: '#0f1419' },
   dropMenu:         { position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, backgroundColor: '#fff', border: '1.5px solid #e5e7eb', borderRadius: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)', zIndex: 20, overflow: 'hidden' },
-  dropItem:         { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', background: 'none', border: 'none', borderTop: '1px solid #f3f4f6', fontSize: '14px', fontWeight: '500', color: '#374151', cursor: 'pointer', textAlign: 'left' },
+  dropItem:         { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'none', border: 'none', borderTop: '1px solid #f3f4f6', fontSize: '13px', fontWeight: '500', color: '#374151', cursor: 'pointer', textAlign: 'left' },
   dropItemActive:   { color: '#2563eb', fontWeight: '700', backgroundColor: '#eff6ff' },
 
-  pageTitle:        { fontSize: '26px', fontWeight: '700', color: '#0f1419', marginBottom: '20px' },
-  form:             { display: 'flex', flexDirection: 'column', gap: '14px' },
-  row:              { display: 'flex', gap: '12px' },
-  halfField:        { flex: 1, display: 'flex', flexDirection: 'column' },
+  pageTitle:        { fontSize: '26px', fontWeight: '750', color: '#11243b', marginBottom: '3px', letterSpacing: '-0.035em' },
+  form:             { display: 'flex', flexDirection: 'column', gap: '10px' },
+  row:              { display: 'flex', gap: '10px' },
+  halfField:        { display: 'flex', flexDirection: 'column' },
   field:            { display: 'flex', flexDirection: 'column' },
-  label:            { fontSize: '13px', fontWeight: '700', color: '#0f1419', marginBottom: '6px' },
-  input:            { padding: '13px 14px', fontSize: '14px', border: '1.5px solid #d1d5db', borderRadius: '10px', outline: 'none', backgroundColor: '#fff', color: '#0f1419', boxSizing: 'border-box', width: '100%' },
+  label:            { fontSize: '12px', fontWeight: '700', color: '#0f1419', marginBottom: '4px' },
+  input:            { padding: '10px 12px', fontSize: '13px', border: '1.5px solid #d1d5db', borderRadius: '8px', outline: 'none', backgroundColor: '#fff', color: '#0f1419', boxSizing: 'border-box', width: '100%' },
   fieldError:       { fontSize: '11px', color: '#dc2626', marginTop: '4px' },
-  requirementsBox:  { backgroundColor: '#eff6ff', borderRadius: '10px', padding: '12px 14px', marginTop: '2px' },
-  requirementsTitle:{ fontSize: '13px', fontWeight: '700', color: '#1d4ed8', marginBottom: '6px' },
-  requirementItem:  { fontSize: '12px', color: '#374151', lineHeight: '1.8' },
+  requirementsBox:  { backgroundColor: '#eff6ff', borderRadius: '8px', padding: '9px 12px', marginTop: '2px' },
+  requirementsTitle:{ fontSize: '12px', fontWeight: '700', color: '#1d4ed8', marginBottom: '4px' },
+  requirementItem:  { fontSize: '11px', color: '#374151', lineHeight: '1.65' },
   apiError:         { fontSize: '13px', color: '#dc2626', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '10px 14px' },
-  button:           { padding: '16px', backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '50px', fontSize: '16px', fontWeight: '700', cursor: 'pointer', marginTop: '8px' },
-  loginText:        { textAlign: 'center', fontSize: '13px', color: '#6b7280', marginTop: '20px' },
+  button:           { padding: '12px', background: 'linear-gradient(105deg, #1d4ed8, #2878d0)', color: '#fff', border: 'none', borderRadius: '9px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', marginTop: '4px', boxShadow: '0 8px 18px rgba(37, 99, 235, 0.22)' },
+  loginText:        { textAlign: 'center', fontSize: '12px', color: '#6b7280', marginTop: '16px' },
   loginLink:        { color: '#1d4ed8', fontWeight: '600', textDecoration: 'none' },
 };

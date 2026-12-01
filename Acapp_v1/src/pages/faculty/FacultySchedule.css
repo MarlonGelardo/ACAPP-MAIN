@@ -1,0 +1,358 @@
+.faculty-schedule-page {
+  min-height: 100%;
+  padding: 24px clamp(16px, 3vw, 36px) 32px;
+  background:
+    radial-gradient(circle at 92% 3%, rgba(196, 220, 255, 0.6), transparent 25rem),
+    #f4f8fd;
+  color: #14243a;
+}
+
+.faculty-schedule-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+  padding: clamp(22px, 4vw, 34px);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 24px;
+  background: linear-gradient(118deg, #163d68 0%, #2563a6 57%, #438bd0 100%);
+  box-shadow: 0 16px 36px rgba(30, 78, 127, 0.19);
+  color: #fff;
+}
+
+.faculty-schedule-heading h1 {
+  margin: 0;
+  font-size: clamp(25px, 4vw, 34px);
+  letter-spacing: -0.035em;
+}
+
+.faculty-schedule-heading > p:last-child {
+  margin: 8px 0 0;
+  color: #d7e9fc;
+  font-size: 13px;
+}
+
+.faculty-schedule-eyebrow {
+  margin: 0 0 7px;
+  color: #a9d2ff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.faculty-schedule-summary {
+  display: flex;
+  min-width: 150px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.faculty-schedule-summary strong {
+  font-size: 25px;
+  line-height: 1;
+}
+
+.faculty-schedule-summary span {
+  color: #d7e9fc;
+  font-size: 10px;
+}
+
+.faculty-schedule-error,
+.faculty-schedule-message {
+  padding: 20px;
+  border: 1px solid #dce8f4;
+  border-radius: 18px;
+  background: #fff;
+  color: #63748a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.faculty-schedule-error {
+  border-color: #fecaca;
+  background: #fff7f7;
+  color: #b91c1c;
+  overflow-wrap: anywhere;
+}
+
+.faculty-schedule-message h2,
+.faculty-schedule-message p {
+  margin: 0;
+}
+
+.faculty-schedule-message p {
+  margin-top: 6px;
+}
+
+.faculty-schedule-message button {
+  margin-top: 14px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563a6;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.faculty-schedule-day-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.faculty-schedule-day {
+  display: flex;
+  min-height: 62px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid #dbe6f2;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #566a82;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.faculty-schedule-day:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(30, 78, 127, 0.1);
+}
+
+.faculty-schedule-day small {
+  color: #2563a6;
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.faculty-schedule-day.is-selected {
+  border-color: #2563a6;
+  background: linear-gradient(145deg, #1d568d, #347fc2);
+  box-shadow: 0 7px 17px rgba(37, 99, 166, 0.24);
+  color: #fff;
+}
+
+.faculty-schedule-day.is-selected small {
+  color: #d4eaff;
+}
+
+.faculty-schedule-day-section {
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #e0e9f3;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 10px 24px rgba(37, 61, 90, 0.05);
+}
+
+.faculty-schedule-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.faculty-schedule-day-heading .faculty-schedule-eyebrow {
+  color: #71859d;
+}
+
+.faculty-schedule-day-heading h2 {
+  margin: 0;
+  color: #172a42;
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+
+.faculty-schedule-day-count {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: #edf5fd;
+  color: #2563a6;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.faculty-schedule-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+.faculty-schedule-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e2eaf4;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 15px rgba(34, 64, 99, 0.055);
+  animation: faculty-schedule-arrive 380ms both;
+}
+
+.faculty-schedule-card.is-violet .faculty-schedule-card-accent {
+  background: linear-gradient(180deg, #9c79e8, #7050c8);
+}
+
+.faculty-schedule-card-accent {
+  width: 5px;
+  flex: 0 0 5px;
+  background: linear-gradient(180deg, #56a4e7, #2563a6);
+}
+
+.faculty-schedule-card-content {
+  min-width: 0;
+  padding: 16px 18px;
+}
+
+.faculty-schedule-course-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.faculty-schedule-course-code {
+  color: #2563a6;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.035em;
+}
+
+.faculty-schedule-section {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #f0f4f9;
+  color: #66788c;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.faculty-schedule-card h3 {
+  margin: 8px 0 5px;
+  color: #1b2b40;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.faculty-schedule-time {
+  margin: 0;
+  color: #2563a6;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.faculty-schedule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  color: #738399;
+  font-size: 10px;
+}
+
+.faculty-schedule-empty {
+  display: grid;
+  justify-items: center;
+  padding: 30px 16px;
+  border: 1px dashed #d7e3ef;
+  border-radius: 16px;
+  background: #f9fbfe;
+  text-align: center;
+}
+
+.faculty-schedule-empty-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  background: #edf5fd;
+  color: #4787c1;
+  font-size: 19px;
+}
+
+.faculty-schedule-empty h3 {
+  margin: 10px 0 3px;
+  color: #283b53;
+  font-size: 13px;
+}
+
+.faculty-schedule-empty p {
+  margin: 0;
+  color: #7a8a9e;
+  font-size: 11px;
+}
+
+@keyframes faculty-schedule-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .faculty-schedule-page {
+    padding: 16px 14px 24px;
+  }
+
+  .faculty-schedule-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+    margin-bottom: 16px;
+    padding: 21px;
+    border-radius: 20px;
+  }
+
+  .faculty-schedule-summary {
+    min-width: 0;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    padding: 9px 12px;
+  }
+
+  .faculty-schedule-summary strong {
+    font-size: 20px;
+  }
+
+  .faculty-schedule-day-picker {
+    gap: 5px;
+  }
+
+  .faculty-schedule-day {
+    min-height: 55px;
+    border-radius: 12px;
+    font-size: 11px;
+  }
+
+  .faculty-schedule-day-section {
+    padding: 15px;
+    border-radius: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faculty-schedule-day,
+  .faculty-schedule-card {
+    animation: none;
+    transition: none;
+  }
+}

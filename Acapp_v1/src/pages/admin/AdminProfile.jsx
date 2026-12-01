@@ -7,17 +7,19 @@ import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
 import { clearSessionPreservingNotifications } from '../../utils/session';
+import '../ProfilePage.css';
 
 export default function AdminProfile() {
   const navigate = useNavigate();
   const confirm = useConfirm();
-  const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || 'System');
-  const [lastName,  setLastName]  = useState(localStorage.getItem('lastName')  || 'Admin');
-  const [email,     setEmail]     = useState(localStorage.getItem('email')     || 'admin@academic.edu');
+  const [firstName, setFirstName] = useState('');
+  const [lastName,  setLastName]  = useState('');
+  const [email,     setEmail]     = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [username, setUsername] = useState(localStorage.getItem('username') || '');
   const [accountId, setAccountId] = useState('');
   const [role, setRole] = useState('Admin');
+  const initials = [firstName, lastName].map(name => name.trim().charAt(0)).join('').toUpperCase() || 'A';
 
   // 'profile' | 'edit' | 'notifications' | 'password'
   const [view, setView] = useState('profile');
@@ -88,7 +90,7 @@ export default function AdminProfile() {
   }
 
   function openEditProfile() {
-    editBaseline.current = { firstName, lastName, email, phoneNumber };
+    editBaseline.current = { firstName, lastName, username, email, phoneNumber };
     setProfileError('');
     setView('edit');
   }
@@ -98,12 +100,14 @@ export default function AdminProfile() {
     const isDirty = !baseline
       || firstName !== baseline.firstName
       || lastName !== baseline.lastName
+      || username !== baseline.username
       || email !== baseline.email
       || phoneNumber !== baseline.phoneNumber;
     if (!await confirmDiscardChanges(isDirty, confirm)) return;
     if (baseline) {
       setFirstName(baseline.firstName);
       setLastName(baseline.lastName);
+      setUsername(baseline.username);
       setEmail(baseline.email);
       setPhoneNumber(baseline.phoneNumber);
     }
@@ -159,8 +163,8 @@ export default function AdminProfile() {
   }
 
   async function handleSaveEdit() {
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      setProfileError('First name, last name, and email are required.');
+    if (!firstName.trim() || !lastName.trim() || !username.trim() || !email.trim()) {
+      setProfileError('First name, last name, username, and email are required.');
       return;
     }
 
@@ -177,6 +181,7 @@ export default function AdminProfile() {
       const account = await updateMyProfile({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        username: username.trim(),
         email: email.trim(),
         phoneNumber: phoneNumber.trim(),
       });
@@ -207,17 +212,18 @@ export default function AdminProfile() {
   if (view === 'edit') {
     return (
       <PhoneShell nav={<AdminBottomNav />}>
-        <div style={s.page}>
-          <div style={s.topBar}>
+        <div style={s.page} className="admin-page admin-profile-form-page">
+          <div style={s.topBar} className="admin-page-header">
             <button style={s.backBtn} onClick={cancelEditProfile}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <h1 style={s.title}>Edit profile</h1>
           </div>
-          <div style={s.card}>
+          <div className="admin-page-card" style={s.card}>
             {[
               { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Robert', isName: true },
               { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Jose', isName: true },
+              { label: 'Username', val: username, set: setUsername, placeholder: 'e.g. admin.jose' },
               { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, placeholder: 'e.g. +63 917 000 0000', type: 'tel' },
               { label: 'Email',      val: email,     set: setEmail,     type: 'email', placeholder: 'e.g. admin@academic.edu' },
             ].map((f, i) => (
@@ -242,14 +248,14 @@ export default function AdminProfile() {
   if (view === 'notifications') {
     return (
       <PhoneShell nav={<AdminBottomNav />}>
-        <div style={s.page}>
-          <div style={s.topBar}>
+        <div style={s.page} className="admin-page admin-profile-form-page">
+          <div style={s.topBar} className="admin-page-header">
             <button style={s.backBtn} onClick={closeNotifications}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <h1 style={s.title}>Notification Preferences</h1>
           </div>
-          <div style={s.card}>
+          <div className="admin-page-card" style={s.card}>
             {Object.entries(notifPrefs).map(([label, on], i) => (
               <div key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1 }}>
                 <span style={s.settingLabel}>{label}</span>
@@ -273,14 +279,14 @@ export default function AdminProfile() {
   if (view === 'password') {
     return (
       <PhoneShell nav={<AdminBottomNav />}>
-        <div style={s.page}>
-          <div style={s.topBar}>
+        <div style={s.page} className="admin-page admin-profile-form-page">
+          <div style={s.topBar} className="admin-page-header">
             <button style={s.backBtn} onClick={closePasswordForm}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
             <h1 style={s.title}>Change Password</h1>
           </div>
-          <div style={s.card}>
+          <div className="admin-page-card" style={s.card}>
             {[
               { label: 'Current password', key: 'current' },
               { label: 'New password', key: 'next' },
@@ -314,62 +320,66 @@ export default function AdminProfile() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={{ ...s.page, position: 'relative' }}>
+      <div className="profile-page admin-profile-page" style={{ position: 'relative' }}>
         {toast !== '' && <div style={s.toast}><p style={s.toastText}>{toast}</p></div>}
 
-        <div style={s.topBar}>
+        <div className="profile-topbar" style={s.topBar}>
           <button style={s.backBtn} onClick={() => navigate(-1)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <h1 style={s.title}>My profile</h1>
         </div>
 
-        <div style={s.avatarCard}>
-          <div style={s.avatar}>
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
-            </svg>
+        <div className="profile-hero">
+          <div className="profile-avatar">
+            <span>{initials}</span>
           </div>
-          <p style={s.name}>{firstName} {lastName}</p>
-          <p style={s.role}>Administrator</p>
+          <div className="profile-hero-copy">
+            <p className="profile-hero-kicker">ADMIN WORKSPACE</p>
+            <h2 className="profile-name">{`${firstName} ${lastName}`.trim() || (profileLoading ? 'Loading profile…' : 'Administrator')}</h2>
+            <p className="profile-email">{profileLoading ? 'Fetching account details…' : email || 'Email not available'}</p>
+          </div>
+          <span className="profile-role-chip">Administrator</span>
         </div>
 
-        <div style={s.section}>
-          <p style={s.sectionTitle}>Admin details</p>
-          <div style={s.card}>
-            {[
-              { label: 'Account ID',  value: profileLoading ? 'Loading...' : accountId || '—' },
-              { label: 'First name',  value: firstName || '—' },
-              { label: 'Last name',   value: lastName || '—' },
-              { label: 'Username',    value: username || '—' },
-              { label: 'Contact number', value: phoneNumber || '—' },
-              { label: 'Email',       value: email },
-              { label: 'Role',        value: role },
-            ].map((row, i) => (
-              <div key={i} style={{ ...s.row, borderTopWidth: i === 0 ? 0 : 1 }}>
-                <span style={s.rowLabel}>{row.label}</span>
-                <span style={s.rowValue}>{row.value}</span>
-              </div>
-            ))}
+        <div className="profile-content-grid">
+          <div className="profile-section" style={s.section}>
+            <p className="profile-section-title" style={s.sectionTitle}>Admin details</p>
+            <div className="profile-card" style={s.card}>
+              {[
+                { label: 'Account ID',  value: profileLoading ? 'Loading...' : accountId || '—' },
+                { label: 'First name',  value: profileLoading ? 'Loading…' : firstName || '—' },
+                { label: 'Last name',   value: profileLoading ? 'Loading…' : lastName || '—' },
+                { label: 'Username',    value: profileLoading ? 'Loading…' : username || '—' },
+                { label: 'Contact number', value: profileLoading ? 'Loading…' : phoneNumber || '—' },
+                { label: 'Email',       value: profileLoading ? 'Loading…' : email || '—' },
+                { label: 'Role',        value: role },
+              ].map((row, i) => (
+                <div className="profile-detail-row" key={i} style={{ ...s.row, borderTopWidth: i === 0 ? 0 : 1 }}>
+                  <span className="profile-detail-label" style={s.rowLabel}>{row.label}</span>
+                  <span className="profile-detail-value" style={s.rowValue}>{row.value}</span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <div style={s.section}>
-          <p style={s.sectionTitle}>Account Settings</p>
-          <div style={s.card}>
-            {SETTINGS.map((item, i) => (
-              <button key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1, width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }} onClick={item.action}>
-                {item.icon}
-                <span style={s.settingLabel}>{item.label}</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-            ))}
+          <div className="profile-section" style={s.section}>
+            <p className="profile-section-title" style={s.sectionTitle}>Account settings</p>
+            <div className="profile-card" style={s.card}>
+              {SETTINGS.map((item, i) => (
+                <button className="profile-setting-row" key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1, width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }} onClick={item.action}>
+                  {item.icon}
+                  <span style={s.settingLabel}>{item.label}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
         {profileError && <p role="alert" style={s.error}>{profileError}</p>}
-        <button style={s.editBtn} onClick={openEditProfile}>Edit profile</button>
-        <button style={s.logoutBtn} onClick={handleLogout}>Log out</button>
+        <button className="profile-edit-button" style={s.editBtn} onClick={openEditProfile}>Edit profile</button>
+        <button className="profile-page-logout" style={s.logoutBtn} onClick={handleLogout}>Log out</button>
         <div style={{ height: 16 }} />
       </div>
     </PhoneShell>

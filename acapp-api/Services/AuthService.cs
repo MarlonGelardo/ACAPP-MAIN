@@ -271,14 +271,28 @@ public class AuthService : IAuthService
 
         var firstName = FormatPersonName(request.FirstName);
         var lastName = FormatPersonName(request.LastName);
+        var username = request.Username?.Trim();
         var email = request.Email.Trim();
-        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(email))
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) ||
+            string.IsNullOrWhiteSpace(email))
             throw new ArgumentException("First name, last name, and email are required.");
+        if (request.Username is not null && string.IsNullOrWhiteSpace(username))
+            throw new ArgumentException("Username is required.");
 
         var emailInUse = await _DbContext.Users.AnyAsync(account =>
             account.Id != userId && account.Email.ToLower() == email.ToLower());
         if (emailInUse)
             throw new ArgumentException("That email address is already associated with another account.");
+
+        if (username is not null)
+        {
+            var usernameInUse = await _DbContext.Users.AnyAsync(account =>
+                account.Id != userId && account.Username.ToLower() == username.ToLower());
+            if (usernameInUse)
+                throw new ArgumentException("That username is already associated with another account.");
+
+            user.Username = username;
+        }
 
         user.FirstName = firstName;
         user.LastName = lastName;

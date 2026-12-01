@@ -302,8 +302,8 @@ export default function FacultyDashboard() {
                 <span className="faculty-dashboard-section-count">{visibleSubjects.length}</span>
               )}
             </div>
-            <button className="faculty-dashboard-view-all" onClick={() => navigate('/faculty/classes')}>
-              View classes <span aria-hidden="true">→</span>
+            <button className="faculty-dashboard-view-all" onClick={() => navigate('/faculty/schedule')}>
+              Full schedule <span aria-hidden="true">→</span>
             </button>
           </div>
           {loading && subjects === null ? (

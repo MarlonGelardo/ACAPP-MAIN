@@ -25,6 +25,7 @@ import StudentModuleDetails from './pages/student/StudentModuleDetails';
 // Faculty
 import FacultyDashboard from './pages/faculty/FacultyDashboard';
 import FacultyClasses from './pages/faculty/FacultyClasses';
+import FacultySchedule from './pages/faculty/FacultySchedule';
 import FacultyInbox from './pages/faculty/FacultyInbox';
 import FacultyAnnouncements from './pages/faculty/FacultyAnnouncements';
 import FacultyPulse from './pages/faculty/FacultyPulse';
@@ -75,6 +76,7 @@ function App() {
       {/* ── Faculty ── */}
       <Route path="/faculty" element={<FacultyDashboard />} />
       <Route path="/faculty/classes" element={<FacultyClasses />} />
+      <Route path="/faculty/schedule" element={<FacultySchedule />} />
       <Route path="/faculty/inbox" element={<FacultyInbox />} />
       <Route path="/faculty/announcements" element={<FacultyAnnouncements />} />
       <Route path="/faculty/pulse" element={<FacultyPulse />} />

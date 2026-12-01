@@ -135,7 +135,7 @@ export const getMyProfile = async () => {
   return data;
 };
 
-export const updateMyProfile = async ({ firstName, lastName, email, phoneNumber }) => {
+export const updateMyProfile = async ({ firstName, lastName, username, email, phoneNumber }) => {
   const token = localStorage.getItem('token');
   if (!token) throw new Error('Your session is missing. Please sign in again.');
   const response = await fetch(`${API_BASE_URL}/profile`, {
@@ -144,7 +144,7 @@ export const updateMyProfile = async ({ firstName, lastName, email, phoneNumber 
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ firstName, lastName, email, phoneNumber }),
+    body: JSON.stringify({ firstName, lastName, username, email, phoneNumber }),
   });
   const data = await parseResponse(response);
   if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to update your account profile.'));

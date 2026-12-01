@@ -56,9 +56,9 @@ function AdminPulse() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="admin-page admin-pulse-page">
         {/* Header */}
-        <div style={s.topBar}>
+        <div style={s.topBar} className="admin-page-header">
           <button style={s.backBtn} onClick={() => navigate(-1)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M19 12H5M12 5l-7 7 7 7"/>
@@ -69,18 +69,18 @@ function AdminPulse() {
         <p style={s.subtitle}>Admin · System activity overview</p>
 
         {/* Summary stats */}
-        <div style={s.statsRow}>
-          <div style={s.statBox}>
+        <div style={s.statsRow} className="admin-pulse-stats">
+          <div className="admin-dashboard-stat-card" style={s.statBox}>
             <p style={s.statLabel}>ACTIVE ACCOUNTS</p>
             <p style={s.statValue}>{loading ? '—' : activeUsers.toLocaleString()}</p>
             <p style={{ ...s.statSub, color: '#16a34a' }}>Current user records</p>
           </div>
-          <div style={s.statBox}>
+          <div className="admin-dashboard-stat-card" style={s.statBox}>
             <p style={s.statLabel}>PENDING SUBJECTS</p>
             <p style={{ ...s.statValue, color: '#ea580c' }}>{loading ? '—' : pendingSubjects.length.toLocaleString()}</p>
             <p style={{ ...s.statSub, color: '#ea580c' }}>Awaiting review</p>
           </div>
-          <div style={s.statBox}>
+          <div className="admin-dashboard-stat-card" style={s.statBox}>
             <p style={s.statLabel}>INACTIVE</p>
             <p style={{ ...s.statValue, color: '#6b7280' }}>{loading ? '—' : inactiveUsers.toLocaleString()}</p>
             <p style={{ ...s.statSub, color: '#6b7280' }}>Disabled accounts</p>
@@ -89,7 +89,7 @@ function AdminPulse() {
         {error && <p role="alert" style={s.error}>{error}</p>}
 
         {/* Account distribution */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Account distribution</p>
           <p style={s.cardSub}>Current account records by role</p>
           <div style={s.chart}>
@@ -107,7 +107,7 @@ function AdminPulse() {
         </div>
 
         {/* Recent registrations */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Recent registrations</p>
           <p style={s.cardSub}>Latest user accounts created</p>
           {loading && <p style={s.empty}>Loading accounts...</p>}
@@ -127,7 +127,7 @@ function AdminPulse() {
         </div>
 
         {/* Quick actions */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Quick actions</p>
           <div style={s.actionGrid}>
             {[

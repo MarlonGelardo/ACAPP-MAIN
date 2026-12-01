@@ -18,6 +18,7 @@ export default function Profile() {
   const [email, setEmail] = useState(localStorage.getItem('email') || '—');
   const [phoneNumber, setPhoneNumber] = useState(localStorage.getItem('phoneNumber') || '');
   const [userId, setUserId] = useState(localStorage.getItem('username') || '');
+  const [accountId, setAccountId] = useState('');
   const [role, setRole] = useState('Student');
 
   const [view, setView] = useState('profile');
@@ -55,6 +56,7 @@ export default function Profile() {
         setEmail(account.email || '');
         setPhoneNumber(account.phoneNumber || '');
         setUserId(account.username || '');
+        setAccountId(String(account.id));
         setRole(account.role || 'Student');
         setProfileError('');
         localStorage.setItem('firstName', accountFirstName);
@@ -91,6 +93,7 @@ export default function Profile() {
     editBaseline.current = {
       firstName,
       lastName,
+      userId,
       email,
       phoneNumber,
     };
@@ -105,12 +108,14 @@ export default function Profile() {
     const isDirty = !baseline
       || firstName !== baseline.firstName
       || lastName !== baseline.lastName
+      || userId !== baseline.userId
       || currentEmail !== baselineEmail
       || phoneNumber !== baseline.phoneNumber;
     if (!await confirmDiscardChanges(isDirty, confirm)) return;
     if (baseline) {
       setFirstName(baseline.firstName);
       setLastName(baseline.lastName);
+      setUserId(baseline.userId);
       setEmail(baseline.email);
       setPhoneNumber(baseline.phoneNumber);
     }
@@ -166,8 +171,8 @@ export default function Profile() {
   }
 
   async function handleSaveEdit() {
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      setProfileError('First name, last name, and email are required.');
+    if (!firstName.trim() || !lastName.trim() || !userId.trim() || !email.trim()) {
+      setProfileError('First name, last name, username, and email are required.');
       return;
     }
 
@@ -184,6 +189,7 @@ export default function Profile() {
       const account = await updateMyProfile({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        username: userId.trim(),
         email: email.trim(),
         phoneNumber: phoneNumber.trim(),
       });
@@ -192,6 +198,7 @@ export default function Profile() {
       setEmail(account.email);
       setPhoneNumber(account.phoneNumber || '');
       setUserId(account.username);
+      setAccountId(String(account.id));
       setRole(account.role);
       localStorage.setItem('firstName', account.firstName);
       localStorage.setItem('lastName', account.lastName);
@@ -210,6 +217,7 @@ export default function Profile() {
   }
 
   const details = [
+    { label: 'Account ID:', value: profileLoading ? 'Loading…' : accountId || '—' },
     { label: 'First name:', value: firstName || '—' },
     { label: 'Last name:', value: lastName || '—' },
     { label: 'Username:', value: userId || '—' },
@@ -233,6 +241,7 @@ export default function Profile() {
             {[
               { label: 'First name', val: firstName, set: setFirstName, type: 'text', placeholder: 'e.g. Juan', isName: true },
               { label: 'Last name', val: lastName, set: setLastName, type: 'text', placeholder: 'e.g. Dela Cruz', isName: true },
+              { label: 'Username', val: userId, set: setUserId, type: 'text', placeholder: 'e.g. juan.delacruz' },
               { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, type: 'tel', placeholder: 'e.g. +63 917 000 0000' },
               { label: 'Email', val: email === '—' ? '' : email, set: setEmail, type: 'email', placeholder: 'e.g. juan@academic.edu' },
             ].map((f, i) => (

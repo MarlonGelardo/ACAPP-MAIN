@@ -90,9 +90,9 @@ function AdminLogsReports() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="admin-page admin-logs-page">
         {/* Header */}
-        <div style={s.topBar}>
+        <div style={s.topBar} className="admin-page-header">
           <div style={s.topLeft}>
             <button style={s.backBtn} onClick={() => navigate(-1)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
@@ -111,7 +111,7 @@ function AdminLogsReports() {
         {error && <p role="alert" style={s.error}>{error}</p>}
 
         {/* Recent account registrations */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Recent account registrations</p>
           {loading && <p style={s.empty}>Loading accounts...</p>}
           {!loading && recentUsers.length === 0 && <p style={s.empty}>No account records yet.</p>}
@@ -127,7 +127,7 @@ function AdminLogsReports() {
         </div>
 
         {/* Custom Report Exporter */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>User directory export</p>
           <p style={s.reportCount}>{loading ? 'Loading records...' : `${users.length.toLocaleString()} account records · timeframe applies to export`}</p>
 

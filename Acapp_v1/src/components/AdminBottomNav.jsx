@@ -1,5 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import logo from '../assets/logo.png';
+import SidebarLogout from './SidebarLogout';
+import '../pages/admin/AdminPages.css';
 
 const NAV_ITEMS = [
   {
@@ -80,6 +82,7 @@ function AdminBottomNav() {
           </button>
         );
       })}
+      <SidebarLogout />
       <div className="role-navigation-footer">
         <span className="role-navigation-footer-mark" aria-hidden="true">✦</span>
         <span>

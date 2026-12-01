@@ -54,9 +54,9 @@ function AdminRolesPermissions() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="admin-page admin-roles-page">
         {/* Header */}
-        <div style={s.topBar}>
+        <div style={s.topBar} className="admin-page-header">
           <div style={s.topLeft}>
             <button style={s.backBtn} onClick={() => navigate(-1)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
@@ -73,7 +73,7 @@ function AdminRolesPermissions() {
         </div>
 
         {/* Fixed Role Access Model */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Fixed Role Access Model</p>
           <p style={s.sectionLabel}>THREE-ROLE ACCESS MODEL</p>
           <div style={s.infoBox}>
@@ -88,7 +88,7 @@ function AdminRolesPermissions() {
         </div>
 
         {/* Active Configurations */}
-        <div style={s.card}>
+        <div className="admin-page-card" style={s.card}>
           <p style={s.cardTitle}>Active Configurations</p>
           {error && <p role="alert" style={s.error}>{error}</p>}
           {configs.map((c, i) => (

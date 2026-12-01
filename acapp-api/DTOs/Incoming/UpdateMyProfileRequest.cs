@@ -12,6 +12,9 @@ public class UpdateMyProfileRequest
     [StringLength(100)]
     public string LastName { get; set; } = string.Empty;
 
+    [StringLength(50)]
+    public string? Username { get; set; }
+
     [Required]
     [EmailAddress]
     [StringLength(256)]

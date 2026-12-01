@@ -71,8 +71,8 @@ export default function AdminSubjectApprovals() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div style={s.page}>
-        <div style={s.header}>
+      <div style={s.page} className="admin-page admin-subjects-page">
+        <div style={s.header} className="admin-page-header">
           <button style={s.back} onClick={() => navigate('/admin')} aria-label="Back to admin dashboard">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
@@ -90,7 +90,7 @@ export default function AdminSubjectApprovals() {
         ) : (
           <div style={s.list}>
             {subjects.map(subject => (
-              <article key={subject.id} style={s.card}>
+              <article key={subject.id} className="admin-page-card" style={s.card}>
                 <p style={s.code}>{subject.code} · {subject.section}</p>
                 <h2 style={s.subjectName}>{subject.name}</h2>
                 <p style={s.meta}>Faculty · {subject.facultyName} ({subject.facultyEmail})</p>

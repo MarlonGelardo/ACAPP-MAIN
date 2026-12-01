@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import logo from '../assets/logo.png';
+import SidebarLogout from './SidebarLogout';
 
 const NAV_ITEMS = [
   {
@@ -20,6 +21,17 @@ const NAV_ITEMS = [
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
         stroke={active ? '#2563eb' : '#9ca3af'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      </svg>
+    ),
+  },
+  {
+    label: 'Schedule',
+    path: '/faculty/schedule',
+    icon: (active) => (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+        stroke={active ? '#2563eb' : '#9ca3af'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
       </svg>
     ),
   },
@@ -80,6 +92,7 @@ function FacultyBottomNav() {
           </button>
         );
       })}
+      <SidebarLogout />
       <div className="role-navigation-footer">
         <span className="role-navigation-footer-mark" aria-hidden="true">✦</span>
         <span>
