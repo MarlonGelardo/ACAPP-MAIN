@@ -396,7 +396,7 @@ function Welcome() {
 
             <button
               className="welcome__btn welcome__btn--secondary"
-              onClick={() => navigate('/signup')}
+              onClick={() => navigate('/register')}
             >
               Create Account
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
