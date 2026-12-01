@@ -2,118 +2,272 @@ import { useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.png';
 
 const css = `
-.acapp-welcome {
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap');
+
+* { box-sizing: border-box; }
+
+.welcome {
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 32px 24px;
-  box-sizing: border-box;
-  color: #ffffff;
-  font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background:
-    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,.85), transparent),
-    radial-gradient(1px 1px at 28% 72%, rgba(255,255,255,.6), transparent),
-    radial-gradient(2px 2px at 44% 30%, rgba(125,211,252,.9), transparent),
-    radial-gradient(1px 1px at 63% 12%, rgba(255,255,255,.7), transparent),
-    radial-gradient(1.5px 1.5px at 78% 58%, rgba(255,255,255,.7), transparent),
-    radial-gradient(2px 2px at 90% 24%, rgba(125,211,252,.8), transparent),
-    radial-gradient(1px 1px at 86% 86%, rgba(255,255,255,.6), transparent),
-    radial-gradient(1px 1px at 8% 90%, rgba(255,255,255,.6), transparent),
-    radial-gradient(ellipse at 50% 0%, #03284d 0%, #01152c 55%, #011026 100%);
+  justify-content: center; 
+  padding: 40px 6%;
+  overflow: hidden;
+  font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #0B1430; 
 }
-.acapp-welcome__inner {
+
+/* ============ BACKGROUND ============ */
+.welcome__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  filter: blur(2.5px);
+  transform: scale(1.02);
+}
+
+.welcome__bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255, 246, 232, 0.4), transparent 70%),
+    linear-gradient(180deg, #0B1430 0%, #1F3570 40%, #3E64B0 75%, #7FA6E0 100%);
+}
+
+/* ============ MOVING LIGHT BEAMS ============ */
+.welcome__beams {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.6; 
+}
+.welcome__beam {
+  position: absolute;
+  top: -20%;
+  height: 140%;
+  width: 300px; 
+  background: linear-gradient(180deg, rgba(255, 246, 232, 0.15), rgba(255, 246, 232, 0) 80%);
+  transform: skewX(-15deg);
+  animation: sweep 18s ease-in-out infinite alternate;
+}
+.welcome__beam--a { left: 5%;  animation-delay: 0s; }
+.welcome__beam--b { left: 40%; animation-delay: 4s; opacity: 0.7; width: 400px; }
+.welcome__beam--c { left: 75%; animation-delay: 8s; opacity: 0.5; }
+
+@keyframes sweep {
+  0% { transform: skewX(-15deg) translateX(-10vw); }
+  100% { transform: skewX(-15deg) translateX(20vw); }
+}
+
+/* ============ CAMPUS SKYLINE ============ */
+.welcome__skyline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 380px;
+  z-index: 0;
+}
+.welcome__skyline svg {
   width: 100%;
-  max-width: 400px;
+  height: 100%;
+  display: block;
+}
+
+/* ============ CONTENT CONTAINER ============ */
+.welcome__inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 850px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  animation: welcome-fade-up 0.8s ease-out both;
 }
-.acapp-welcome__logo-wrap {
-  width: 148px;
-  height: 148px;
+
+@keyframes welcome-fade-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============ LOGO ============ */
+.welcome__logo-wrap {
+  width: 140px;
+  height: 140px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle, rgba(255,255,255,.96) 0%, rgba(224,242,254,.92) 100%);
-  box-shadow: 0 0 0 10px rgba(39,118,208,.18), 0 0 60px rgba(39,118,208,.5);
-  margin-bottom: 36px;
+  background: radial-gradient(circle, #FFF6E8 0%, #C9DDF5 100%);
+  box-shadow:
+    0 0 0 8px rgba(31, 53, 112, 0.4),
+    0 0 60px rgba(201, 221, 245, 0.6),
+    0 0 120px rgba(62, 100, 176, 0.4);
+  margin-bottom: 24px;
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
 }
-.acapp-welcome__logo { width: 92px; height: 92px; object-fit: contain; }
-.acapp-welcome__title {
-  margin: 0 0 12px;
-  font-size: clamp(30px, 6vw, 40px);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+.welcome__logo-wrap:hover {
+  transform: scale(1.05);
+  box-shadow:
+    0 0 0 10px rgba(31, 53, 112, 0.5),
+    0 0 80px rgba(255, 246, 232, 0.7),
+    0 0 150px rgba(127, 166, 224, 0.5);
 }
-.acapp-welcome__subtitle {
-  margin: 0 0 20px;
-  max-width: 32ch;
-  font-size: 16px;
-  line-height: 1.6;
-  color: #cfe3f7;
-}
-.acapp-welcome__roles {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin: 0 0 40px;
-  padding: 0;
-  list-style: none;
-}
-.acapp-welcome__roles li {
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #bae6fd;
-  background: #0d325e;
-  border: 1px solid #123b67;
-}
-.acapp-welcome__actions {
-  width: 100%;
+.welcome__logo { width: 100px; height: 100px; object-fit: contain; }
+
+/* ============ TEXT BLOCK ============ */
+.welcome__text-content {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-.acapp-welcome__btn {
+  align-items: center;
   width: 100%;
-  padding: 16px;
-  border-radius: 14px;
+}
+
+/* Display Font: Bebas Neue */
+.welcome__heading {
+  margin: 0 0 8px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(60px, 8vw, 90px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: #FFF6E8; 
+  text-shadow: 0 4px 32px rgba(11, 20, 48, 0.9);
+}
+
+/* Display Font: Bebas Neue */
+.welcome__tagline {
+  margin: 0 0 28px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(24px, 3.5vw, 32px);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: #C9DDF5; 
+  text-shadow: 0 2px 20px rgba(11, 20, 48, 0.8);
+}
+
+/* Text Font: Montserrat - NO BOX/PADDING */
+.welcome__description {
+  margin: 0 0 40px;
+  max-width: 650px;
+  font-family: 'Montserrat', sans-serif; 
+  font-size: clamp(16px, 1.8vw, 18px);
+  font-weight: 500;
+  line-height: 1.7;
+  color: #E2EAF8; 
+  text-shadow: 0 2px 16px rgba(11, 20, 48, 0.9);
+}
+
+/* ============ ACTIONS ============ */
+.welcome__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.welcome__btn {
+  padding: 18px 40px;
+  border-radius: 8px;
   font-size: 16px;
   font-weight: 700;
-  font-family: inherit;
+  font-family: 'Montserrat', sans-serif;
   cursor: pointer;
-  transition: transform .15s ease, background-color .15s ease, box-shadow .15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
-.acapp-welcome__btn:active { transform: scale(.98); }
-.acapp-welcome__btn:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
-.acapp-welcome__btn--primary {
-  color: #fff;
-  border: none;
-  background: linear-gradient(90deg, #1e50d8 0%, #2776d0 100%);
-  box-shadow: 0 8px 24px rgba(30,80,216,.4);
+.welcome__btn:active { transform: scale(0.98); }
+.welcome__btn:focus-visible {
+  outline: 3px solid #FFF6E8;
+  outline-offset: 4px;
 }
-.acapp-welcome__btn--primary:hover { background: linear-gradient(90deg, #1a47c2 0%, #2268b8 100%); }
-.acapp-welcome__btn--secondary {
-  color: #fff;
-  background: #0d325e;
-  border: 1.5px solid #2776d0;
+.welcome__btn svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.25s ease;
 }
-.acapp-welcome__btn--secondary:hover { background: #123b67; }
+.welcome__btn:hover svg { transform: translateX(4px); }
 
-/* One entrance moment: the logo glow breathes once on load */
-@keyframes acapp-glow {
-  from { box-shadow: 0 0 0 0 rgba(125,211,252,0), 0 0 0 rgba(56,189,248,0); }
+.welcome__btn--primary {
+  position: relative;
+  overflow: hidden;
+  color: #0B1430; 
+  border: none;
+  background: #7FA6E0; 
+  box-shadow: 0 8px 24px rgba(11, 20, 48, 0.5); 
 }
-.acapp-welcome__logo-wrap { animation: acapp-glow 1.2s ease-out; }
+.welcome__btn--primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.6s ease;
+}
+.welcome__btn--primary:hover::before { left: 130%; }
+.welcome__btn--primary:hover {
+  background: #C9DDF5; 
+  box-shadow: 0 12px 32px rgba(127, 166, 224, 0.6);
+  transform: translateY(-3px);
+}
+
+.welcome__btn--secondary {
+  color: #FFF6E8;
+  background: #1F3570; 
+  border: 2px solid #3E64B0;
+  box-shadow: 0 8px 24px rgba(11, 20, 48, 0.4);
+}
+.welcome__btn--secondary:hover {
+  background: #3E64B0;
+  border-color: #7FA6E0;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(62, 100, 176, 0.6);
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 768px) {
+  .welcome {
+    padding: 40px 24px;
+    justify-content: flex-start;
+    padding-top: 60px;
+  }
+  .welcome__logo-wrap {
+    width: 110px;
+    height: 110px;
+    margin-bottom: 20px;
+  }
+  .welcome__logo { width: 76px; height: 76px; }
+  .welcome__actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .welcome__btn {
+    width: 100%;
+  }
+  .welcome__skyline { height: 220px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .acapp-welcome__logo-wrap { animation: none; }
-  .acapp-welcome__btn { transition: none; }
+  .welcome__beam, .welcome__inner,
+  .welcome__logo-wrap, .welcome__btn, .welcome__btn::before {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 `;
 
@@ -121,38 +275,136 @@ function Welcome() {
   const navigate = useNavigate();
 
   return (
-    <main className="acapp-welcome">
+    <main className="welcome">
       <style>{css}</style>
 
-      <div className="acapp-welcome__inner">
-        <div className="acapp-welcome__logo-wrap">
-          <img src={logo} alt="ACAPP logo" className="acapp-welcome__logo" />
+      <div className="welcome__bg" aria-hidden="true">
+        <div className="welcome__beams">
+          <span className="welcome__beam welcome__beam--a" />
+          <span className="welcome__beam welcome__beam--b" />
+          <span className="welcome__beam welcome__beam--c" />
         </div>
 
-        <h1 className="acapp-welcome__title">Welcome to ACAPP</h1>
-        <p className="acapp-welcome__subtitle">
-          Everything you need for your academic journey, all in one place.
-        </p>
+        <div className="welcome__skyline">
+          <svg viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bldg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#1F3570" />
+                <stop offset="100%" stopColor="#0B1430" />
+              </linearGradient>
+              <linearGradient id="bldgLight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3E64B0" />
+                <stop offset="100%" stopColor="#0B1430" />
+              </linearGradient>
+            </defs>
 
-        <ul className="acapp-welcome__roles" aria-label="Available for">
-          <li>Students</li>
-          <li>Faculty</li>
-          <li>Admins</li>
-        </ul>
+            <rect x="0" y="290" width="1440" height="30" fill="#0B1430" />
+            <g fill="url(#bldgLight)">
+              <rect x="60" y="190" width="360" height="100" />
+              <rect x="60" y="178" width="360" height="12" />
+            </g>
+            <g fill="#FFF6E8" opacity="0.8">
+              <rect x="80"  y="200" width="16" height="14" /><rect x="120" y="200" width="16" height="14" />
+              <rect x="160" y="200" width="16" height="14" /><rect x="200" y="200" width="16" height="14" />
+              <rect x="240" y="200" width="16" height="14" /><rect x="280" y="200" width="16" height="14" />
+              <rect x="320" y="200" width="16" height="14" /><rect x="360" y="200" width="16" height="14" />
+              <rect x="80"  y="240" width="16" height="14" /><rect x="120" y="240" width="16" height="14" />
+              <rect x="160" y="240" width="16" height="14" /><rect x="200" y="240" width="16" height="14" />
+              <rect x="240" y="240" width="16" height="14" /><rect x="280" y="240" width="16" height="14" />
+              <rect x="320" y="240" width="16" height="14" /><rect x="360" y="240" width="16" height="14" />
+            </g>
+            <g fill="url(#bldgLight)">
+              <rect x="1020" y="190" width="360" height="100" />
+              <rect x="1020" y="178" width="360" height="12" />
+            </g>
+            <g fill="#FFF6E8" opacity="0.8">
+              <rect x="1040" y="200" width="16" height="14" /><rect x="1080" y="200" width="16" height="14" />
+              <rect x="1120" y="200" width="16" height="14" /><rect x="1160" y="200" width="16" height="14" />
+              <rect x="1200" y="200" width="16" height="14" /><rect x="1240" y="200" width="16" height="14" />
+              <rect x="1280" y="200" width="16" height="14" /><rect x="1320" y="200" width="16" height="14" />
+              <rect x="1040" y="240" width="16" height="14" /><rect x="1080" y="240" width="16" height="14" />
+              <rect x="1120" y="240" width="16" height="14" /><rect x="1160" y="240" width="16" height="14" />
+              <rect x="1200" y="240" width="16" height="14" /><rect x="1240" y="240" width="16" height="14" />
+              <rect x="1280" y="240" width="16" height="14" /><rect x="1320" y="240" width="16" height="14" />
+            </g>
+            <g fill="url(#bldg)">
+              <rect x="520" y="150" width="400" height="140" />
+              <rect x="640" y="120" width="160" height="170" />
+              <polygon points="620,120 720,70 820,120" />
+              <rect x="700" y="20" width="40" height="55" />
+              <polygon points="690,20 720,0 750,20" />
+            </g>
+            <circle cx="720" cy="42" r="12" fill="#FFF6E8" opacity="0.95" />
+            <circle cx="720" cy="42" r="12" fill="none" stroke="#3E64B0" strokeWidth="2" />
+            <line x1="720" y1="42" x2="720" y2="34" stroke="#0B1430" strokeWidth="2" strokeLinecap="round" />
+            <line x1="720" y1="42" x2="727" y2="46" stroke="#0B1430" strokeWidth="2" strokeLinecap="round" />
+            <g fill="#0B1430">
+              <rect x="650" y="150" width="10" height="140" />
+              <rect x="672" y="150" width="10" height="140" />
+              <rect x="758" y="150" width="10" height="140" />
+              <rect x="780" y="150" width="10" height="140" />
+            </g>
+            <rect x="700" y="200" width="40" height="90" fill="#FFF6E8" opacity="0.7" />
+            <rect x="700" y="200" width="40" height="90" fill="none" stroke="#C9DDF5" strokeWidth="1.5" opacity="0.8" />
+            <g fill="#FFF6E8" opacity="0.8">
+              <rect x="550" y="180" width="22" height="26" /><rect x="590" y="180" width="22" height="26" />
+              <rect x="828" y="180" width="22" height="26" /><rect x="868" y="180" width="22" height="26" />
+              <rect x="550" y="230" width="22" height="26" /><rect x="590" y="230" width="22" height="26" />
+              <rect x="828" y="230" width="22" height="26" /><rect x="868" y="230" width="22" height="26" />
+            </g>
+            <rect x="470" y="120" width="4" height="170" fill="#0B1430" />
+            <path d="M474,124 L516,136 L474,148 Z" fill="#C9DDF5" opacity="0.9" />
+            <g fill="#1F3570">
+              <circle cx="430" cy="278" r="22" /><rect x="427" y="278" width="6" height="20" />
+              <circle cx="1000" cy="278" r="22" /><rect x="997" y="278" width="6" height="20" />
+              <circle cx="120" cy="282" r="16" /><rect x="118" y="282" width="4" height="16" />
+              <circle cx="1330" cy="282" r="16" /><rect x="1328" y="282" width="4" height="16" />
+            </g>
+            <rect x="680" y="290" width="80" height="6" fill="#1F3570" />
+            <rect x="660" y="296" width="120" height="6" fill="#0B1430" />
+            <rect x="640" y="302" width="160" height="6" fill="#0B1430" />
+          </svg>
+        </div>
+      </div>
 
-        <div className="acapp-welcome__actions">
-          <button
-            className="acapp-welcome__btn acapp-welcome__btn--primary"
-            onClick={() => navigate('/login')}
-          >
-            Log in
-          </button>
-          <button
-            className="acapp-welcome__btn acapp-welcome__btn--secondary"
-            onClick={() => navigate('/register')}
-          >
-            Create account
-          </button>
+      <div className="welcome__inner">
+        <div className="welcome__logo-wrap">
+          <img src={logo} alt="ACAPP logo" className="welcome__logo" />
+        </div>
+
+        <div className="welcome__text-content">
+          <h1 className="welcome__heading">Welcome to ACAPP!</h1>
+          <p className="welcome__tagline">Your Campus. Your Community. Your ACAPP.</p>
+
+          <p className="welcome__description">
+            Welcome to the <strong>Academic Centralize</strong> platform. Your academic life, all in one place. 
+            ACAPP brings campus announcements, class schedules, resources, events, and communication 
+            into a single platform to keep you informed and connected.
+          </p>
+
+          <div className="welcome__actions">
+            <button
+              className="welcome__btn welcome__btn--primary"
+              onClick={() => navigate('/login')}
+            >
+              Log In
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
+
+            <button
+              className="welcome__btn welcome__btn--secondary"
+              onClick={() => navigate('/signup')}
+            >
+              Create Account
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     </main>

@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj": {}
+    "C:\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj": {}
   },
   "projects": {
-    "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj": {
+    "C:\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
+        "projectUniqueName": "C:\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
         "projectName": "acapp-api",
-        "projectPath": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
-        "packagesPath": "C:\\Users\\admin\\.nuget\\packages\\",
-        "outputPath": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\obj\\",
+        "projectPath": "C:\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
+        "packagesPath": "C:\\Users\\chris\\.nuget\\packages\\",
+        "outputPath": "C:\\ACAPP-MAIN\\acapp-api\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\admin\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\chris\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
@@ -85,7 +85,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.428/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.427/PortableRuntimeIdentifierGraph.json"
         }
       }
     }
