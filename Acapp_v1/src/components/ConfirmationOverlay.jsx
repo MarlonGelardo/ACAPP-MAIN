@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import './ConfirmationOverlay.css';
 
 export default function ConfirmationOverlay({
   open,
@@ -11,38 +12,74 @@ export default function ConfirmationOverlay({
   onClose,
 }) {
   const cancelButton = useRef(null);
+  const dialog = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
+    const previouslyFocused = document.activeElement;
     cancelButton.current?.focus();
     const handleKeyDown = event => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+
+      const focusable = dialog.current?.querySelectorAll('button:not(:disabled)');
+      if (!focusable?.length) {
+        event.preventDefault();
+        dialog.current?.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
   return (
-    <div style={s.backdrop} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div
+      className="confirmation-backdrop"
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+    >
       <div
+        ref={dialog}
+        className="confirmation-dialog"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirmation-title"
         aria-describedby="confirmation-message"
-        style={s.dialog}
+        tabIndex={-1}
       >
-        <div style={s.icon} aria-hidden="true">!</div>
-        <h2 id="confirmation-title" style={s.title}>{title}</h2>
-        <p id="confirmation-message" style={s.message}>{message}</p>
-        <div style={s.actions}>
-          <button ref={cancelButton} type="button" style={s.cancelButton} onClick={onClose}>
+        <div className={`confirmation-icon${confirmVariant === 'danger' ? ' is-danger' : ''}`} aria-hidden="true">
+          {confirmVariant === 'danger' ? '!' : '?'}
+        </div>
+        <h2 id="confirmation-title" className="confirmation-title">{title}</h2>
+        <p id="confirmation-message" className="confirmation-message">{message}</p>
+        <div className="confirmation-actions">
+          <button ref={cancelButton} type="button" className="confirmation-cancel" onClick={onClose}>
             {cancelLabel}
           </button>
           <button
             type="button"
-            style={{ ...s.confirmButton, ...(confirmVariant === 'danger' ? s.dangerButton : s.primaryButton) }}
+            className={`confirmation-submit${confirmVariant === 'danger' ? ' is-danger' : ''}`}
             onClick={onConfirm}
           >
             {confirmLabel}
@@ -52,65 +89,3 @@ export default function ConfirmationOverlay({
     </div>
   );
 }
-
-const s = {
-  backdrop: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 10000,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: '360px',
-    boxSizing: 'border-box',
-    padding: '24px',
-    borderRadius: '18px',
-    backgroundColor: '#fff',
-    boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
-    textAlign: 'center',
-  },
-  icon: {
-    width: '44px',
-    height: '44px',
-    margin: '0 auto 12px',
-    borderRadius: '50%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#fef2f2',
-    color: '#dc2626',
-    fontSize: '24px',
-    fontWeight: '700',
-  },
-  title: { margin: '0 0 8px', color: '#0f1419', fontSize: '18px', fontWeight: '700' },
-  message: { margin: '0 0 20px', color: '#6b7280', fontSize: '13px', lineHeight: '1.5' },
-  actions: { display: 'flex', justifyContent: 'center', gap: '10px' },
-  cancelButton: {
-    flex: 1,
-    border: '1px solid #d1d5db',
-    borderRadius: '10px',
-    padding: '11px 14px',
-    backgroundColor: '#fff',
-    color: '#374151',
-    fontSize: '13px',
-    fontWeight: '600',
-    cursor: 'pointer',
-  },
-  confirmButton: {
-    flex: 1,
-    border: 'none',
-    borderRadius: '10px',
-    padding: '11px 14px',
-    color: '#fff',
-    fontSize: '13px',
-    fontWeight: '700',
-    cursor: 'pointer',
-  },
-  primaryButton: { backgroundColor: '#2563eb' },
-  dangerButton: { backgroundColor: '#dc2626' },
-};

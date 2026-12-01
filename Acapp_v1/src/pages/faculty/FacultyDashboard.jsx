@@ -9,6 +9,7 @@ import { getFacultySubjects } from '../../services/subjectService';
 import { getFacultyExams } from '../../services/examService';
 import { getFacultyAssignments } from '../../services/assignmentService';
 import DashboardNotifications from '../../components/DashboardNotifications';
+import './FacultyDashboard.css';
 
 function formatDate(value) {
   return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -113,6 +114,8 @@ export default function FacultyDashboard() {
       label: 'My Classes',
       value: subjects === null ? '—' : approvedSubjects.length,
       color: '#2563eb',
+      bg: '#eaf2ff',
+      description: 'Approved subject schedules',
       route: '/faculty/classes',
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>,
     },
@@ -120,6 +123,8 @@ export default function FacultyDashboard() {
       label: 'Announcements',
       value: announcements === null ? '—' : announcements.length,
       color: '#16a34a',
+      bg: '#eaf8ef',
+      description: 'Updates shared with your classes',
       route: '/faculty/announcements',
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>,
     },
@@ -129,6 +134,8 @@ export default function FacultyDashboard() {
       label: 'Modules / Documents',
       value: materials === null ? '—' : materials.length,
       color: '#2563eb',
+      bg: '#eaf2ff',
+      description: 'Learning resources available',
       route: '/faculty/materials',
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>,
     },
@@ -136,6 +143,8 @@ export default function FacultyDashboard() {
       label: 'Grades',
       value: grades === null ? '—' : grades.length,
       color: '#16a34a',
+      bg: '#eaf8ef',
+      description: 'Grade records in your workspace',
       route: '/faculty/grades',
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>,
     },
@@ -143,6 +152,8 @@ export default function FacultyDashboard() {
       label: 'Exams',
       value: exams === null ? '—' : exams.length,
       color: '#ea580c',
+      bg: '#fff2e8',
+      description: 'Scheduled assessments',
       route: '/faculty/exams',
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
     },
@@ -150,10 +161,13 @@ export default function FacultyDashboard() {
       label: 'Assignments',
       value: assignments === null ? '—' : assignments.length,
       color: '#2563eb',
+      bg: '#eaf2ff',
+      description: 'Coursework posted for students',
       route: '/faculty/assignments',
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>,
     },
   ];
+  const overviewCards = [...statCards, ...dashboardShortcuts];
   const notificationItems = [
     ...(announcements || []).map(announcement => ({
       id: `announcement-${announcement.id}-${announcement.createdAt}`,
@@ -202,99 +216,221 @@ export default function FacultyDashboard() {
   return (
     <PhoneShell nav={<FacultyBottomNav />}>
       <div style={s.page}>
-        <div style={s.topBar}>
-          <div>
-            <h1 style={s.title}>Dashboard</h1>
-            <p style={s.greeting}>{greeting}, {displayName}</p>
+        <div className="faculty-dashboard-hero">
+          <div className="faculty-dashboard-hero-copy">
+            <p className="faculty-dashboard-eyebrow">YOUR FACULTY WORKSPACE</p>
+            <h1 className="faculty-dashboard-title">Dashboard</h1>
+            <p className="faculty-dashboard-greeting">{greeting}, {displayName}</p>
           </div>
-          <DashboardNotifications role="Faculty" items={notificationItems} />
+          <div className="faculty-dashboard-hero-actions">
+            <span className="faculty-dashboard-date">
+              {new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
+            </span>
+            <button className="faculty-dashboard-primary-action" onClick={() => navigate('/faculty/announcements')}>
+              <span aria-hidden="true">+</span> Post an announcement
+            </button>
+            <div className="faculty-dashboard-notification-wrap">
+              <DashboardNotifications role="Faculty" items={notificationItems} />
+            </div>
+          </div>
         </div>
 
-        <div style={s.search}>
+        <div className="faculty-dashboard-search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input
-            style={s.searchInput}
+            className="faculty-dashboard-search-input"
+            aria-label="Search subjects and announcements"
             placeholder="Search subjects and announcements"
             value={search}
             onChange={event => setSearch(event.target.value)}
           />
-          {search && <button style={s.clearSearch} onClick={() => setSearch('')} aria-label="Clear search">×</button>}
+          {search && <button className="faculty-dashboard-search-clear" onClick={() => setSearch('')} aria-label="Clear search">×</button>}
         </div>
 
         {(subjectsError || announcementsError || gradesError || materialsError || assessmentsError) && (
-          <div role="alert" style={s.errorCard}>
-            {subjectsError && <p style={s.errorText}>Could not load subjects: {subjectsError}</p>}
-            {announcementsError && <p style={s.errorText}>Could not load announcements: {announcementsError}</p>}
-            {gradesError && <p style={s.errorText}>Could not load grades: {gradesError}</p>}
-            {materialsError && <p style={s.errorText}>Could not load modules and documents: {materialsError}</p>}
-            {assessmentsError && <p style={s.errorText}>Could not load exams and assignments: {assessmentsError}</p>}
+          <div className="faculty-dashboard-error-card" role="alert">
+            <span className="faculty-dashboard-error-icon" aria-hidden="true">!</span>
+            <div className="faculty-dashboard-error-content">
+              <p className="faculty-dashboard-error-title">Some dashboard information is unavailable</p>
+              <div className="faculty-dashboard-error-list">
+                {subjectsError && <p>Could not load subjects: {subjectsError}</p>}
+                {announcementsError && <p>Could not load announcements: {announcementsError}</p>}
+                {gradesError && <p>Could not load grades: {gradesError}</p>}
+                {materialsError && <p>Could not load modules and documents: {materialsError}</p>}
+                {assessmentsError && <p>Could not load exams and assignments: {assessmentsError}</p>}
+              </div>
+            </div>
           </div>
         )}
 
-        <div style={s.grid}>
-          {statCards.map(card => (
-            <button key={card.label} style={s.statCard} onClick={() => navigate(card.route)}>
-              <div style={s.statIcon}>{card.icon}</div>
-              <p style={s.statLabel}>{card.label}</p>
-              <p style={{ ...s.statValue, color: card.color }}>{card.value}</p>
-            </button>
-          ))}
-        </div>
-
-        <div style={s.grid}>
-          {dashboardShortcuts.map(card => (
-            <button key={card.label} style={s.statCard} onClick={() => navigate(card.route)}>
-              <div style={s.statIcon}>{card.icon}</div>
-              <p style={s.statLabel}>{card.label}</p>
-              <p style={{ ...s.statValue, color: card.color }}>{card.value}</p>
-            </button>
-          ))}
-        </div>
-
-        <div style={s.section}>
-          <div style={s.sectionRow}>
-            <span style={s.sectionTitle}>Approved subject schedules</span>
-            <button style={s.viewAll} onClick={() => navigate('/faculty/classes')}>View All</button>
+        <section className="faculty-dashboard-overview" aria-label="Faculty overview">
+          <div className="faculty-dashboard-overview-heading">
+            <div>
+              <p className="faculty-dashboard-eyebrow faculty-dashboard-eyebrow-dark">YOUR OVERVIEW</p>
+              <h2>Teaching at a glance</h2>
+            </div>
+            <span>Live workspace snapshot</span>
           </div>
-          {loading && subjects === null ? <div style={s.card}><p style={s.empty}>Loading subjects...</p></div> : visibleSubjects.length ? (
-            <div style={s.card}>
+          <div className="faculty-dashboard-stat-grid">
+            {overviewCards.map(card => (
+              <button key={card.label} className="faculty-dashboard-stat-card" style={{ '--stat-accent': card.color }} onClick={() => navigate(card.route)}>
+                <div className="faculty-dashboard-stat-icon" style={{ backgroundColor: card.bg }}>{card.icon}</div>
+                <span className="faculty-dashboard-stat-arrow" aria-hidden="true">↗</span>
+                <p className="faculty-dashboard-stat-label">{card.label}</p>
+                <div className="faculty-dashboard-stat-summary">
+                  <p className="faculty-dashboard-stat-value" style={{ color: card.color }}>{card.value}</p>
+                  <p className="faculty-dashboard-stat-description">{card.description}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="faculty-dashboard-section" aria-labelledby="faculty-schedule-heading">
+          <div className="faculty-dashboard-section-heading">
+            <div className="faculty-dashboard-section-heading-main">
+              <span className="faculty-dashboard-section-icon is-blue" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>
+                </svg>
+              </span>
+              <div>
+                <p className="faculty-dashboard-section-kicker">YOUR CLASSROOM</p>
+                <h2 id="faculty-schedule-heading">Approved subject schedules</h2>
+              </div>
+              {subjects !== null && !subjectsError && (
+                <span className="faculty-dashboard-section-count">{visibleSubjects.length}</span>
+              )}
+            </div>
+            <button className="faculty-dashboard-view-all" onClick={() => navigate('/faculty/classes')}>
+              View classes <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          {loading && subjects === null ? (
+            <div className="faculty-dashboard-loading-state" role="status">
+              <span className="faculty-dashboard-spinner" aria-hidden="true" />
+              Loading your class schedules...
+            </div>
+          ) : visibleSubjects.length ? (
+            <div className="faculty-dashboard-record-list">
               {visibleSubjects.map((subject, index) => (
-                <div key={subject.id} style={{ ...s.schedItem, borderTopWidth: index === 0 ? 0 : 1 }}>
-                  <p style={s.schedCode}>{subject.code} · {subject.name}</p>
-                  <p style={s.schedTime}>{subject.section} · {subject.schedule} · {subject.room}</p>
+                <div key={subject.id} className="faculty-dashboard-schedule-item">
+                  <div className={`faculty-dashboard-course-mark${index % 2 ? ' is-violet' : ''}`} aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+                    </svg>
+                  </div>
+                  <div className="faculty-dashboard-schedule-details">
+                    <div className="faculty-dashboard-course-heading">
+                      <span className="faculty-dashboard-course-code">{subject.code}</span>
+                      <span className="faculty-dashboard-course-section">{subject.section}</span>
+                    </div>
+                    <p className="faculty-dashboard-course-name">{subject.name}</p>
+                    <div className="faculty-dashboard-schedule-meta">
+                      <span>{subject.schedule}</span>
+                      <span className="faculty-dashboard-meta-divider" aria-hidden="true" />
+                      <span>{subject.room}</span>
+                    </div>
+                  </div>
+                  <span className="faculty-dashboard-row-arrow" aria-hidden="true">→</span>
                 </div>
               ))}
             </div>
           ) : (
-            <div style={s.card}><p style={s.empty}>{subjectsError ? 'Subject schedules are unavailable.' : term ? 'No matching subject schedules.' : 'No approved subjects yet.'}</p></div>
+            <div className="faculty-dashboard-empty-card">
+              <div className="faculty-dashboard-empty-icon is-blue" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>
+                </svg>
+              </div>
+              <p className="faculty-dashboard-empty-title">
+                {subjectsError ? 'Schedules are unavailable' : term ? 'No matching schedules' : 'Your classes will show up here'}
+              </p>
+              <p className="faculty-dashboard-empty-description">
+                {subjectsError ? 'We could not load your approved subject schedules right now.' : term ? 'Try another search term or clear your search.' : 'Approved subjects bring your class details and meeting times together in one place.'}
+              </p>
+              {!subjectsError && !term && (
+                <button className="faculty-dashboard-empty-action" onClick={() => navigate('/faculty/classes')}>
+                  Explore my classes
+                </button>
+              )}
+            </div>
           )}
-        </div>
+        </section>
 
-        <div style={s.section}>
-          <div style={s.sectionRow}>
-            <span style={s.sectionTitle}>Recent Announcements</span>
-            <button style={s.viewAll} onClick={() => navigate('/faculty/announcements')}>View All</button>
+        <section className="faculty-dashboard-section" aria-labelledby="faculty-announcements-heading">
+          <div className="faculty-dashboard-section-heading">
+            <div className="faculty-dashboard-section-heading-main">
+              <span className="faculty-dashboard-section-icon is-green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15a4 4 0 01-4 4H7l-4 3V7a4 4 0 014-4h10a4 4 0 014 4z"/>
+                </svg>
+              </span>
+              <div>
+                <p className="faculty-dashboard-section-kicker">STAY IN THE LOOP</p>
+                <h2 id="faculty-announcements-heading">Recent announcements</h2>
+              </div>
+              {announcements !== null && !announcementsError && (
+                <span className="faculty-dashboard-section-count is-green">{visibleAnnouncements.length}</span>
+              )}
+            </div>
+            <button className="faculty-dashboard-view-all" onClick={() => navigate('/faculty/announcements')}>
+              All updates <span aria-hidden="true">→</span>
+            </button>
           </div>
-          {loading && announcements === null ? <div style={s.card}><p style={s.empty}>Loading announcements...</p></div> : visibleAnnouncements.length ? (
-            <div style={s.card}>
-              {visibleAnnouncements.slice(0, 3).map((announcement, index) => (
+          {loading && announcements === null ? (
+            <div className="faculty-dashboard-loading-state" role="status">
+              <span className="faculty-dashboard-spinner is-green" aria-hidden="true" />
+              Loading announcements...
+            </div>
+          ) : visibleAnnouncements.length ? (
+            <div className="faculty-dashboard-record-list">
+              {visibleAnnouncements.slice(0, 3).map(announcement => (
                 <button
                   key={announcement.id}
-                  style={{ ...s.announcementItem, borderTopWidth: index === 0 ? 0 : 1 }}
+                  className="faculty-dashboard-announcement-item"
                   onClick={() => navigate('/faculty/announcements')}
                 >
-                  <div style={{ ...s.announcementDot, backgroundColor: announcement.tag === 'Important' ? '#dc2626' : '#2563eb' }} />
-                  <div style={s.announcementInfo}>
-                    <p style={s.annTitle}>{announcement.title}</p>
-                    <p style={s.annMeta}>{announcement.subjectCode} · {announcement.section} · {formatDate(announcement.createdAt)}</p>
-                  </div>
+                  <span className={`faculty-dashboard-announcement-mark${announcement.tag === 'Important' ? ' is-important' : ''}`} aria-hidden="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="10"/>
+                    </svg>
+                  </span>
+                  <span className="faculty-dashboard-announcement-copy">
+                    <span className="faculty-dashboard-announcement-title-row">
+                      <span className="faculty-dashboard-announcement-title">{announcement.title}</span>
+                      {announcement.tag === 'Important' && <span className="faculty-dashboard-important-tag">Important</span>}
+                    </span>
+                    <span className="faculty-dashboard-announcement-meta">
+                      <span>{announcement.subjectCode} · {announcement.section}</span>
+                      <time dateTime={announcement.createdAt}>{formatDate(announcement.createdAt)}</time>
+                    </span>
+                  </span>
+                  <span className="faculty-dashboard-row-arrow" aria-hidden="true">→</span>
                 </button>
               ))}
             </div>
           ) : (
-            <div style={s.card}><p style={s.empty}>{announcementsError ? 'Announcements are unavailable.' : term ? 'No matching announcements.' : 'No announcements yet.'}</p></div>
+            <div className="faculty-dashboard-empty-card">
+              <div className="faculty-dashboard-empty-icon is-green" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15a4 4 0 01-4 4H7l-4 3V7a4 4 0 014-4h10a4 4 0 014 4z"/>
+                </svg>
+              </div>
+              <p className="faculty-dashboard-empty-title">
+                {announcementsError ? 'Announcements are unavailable' : term ? 'No matching announcements' : 'Your next update starts here'}
+              </p>
+              <p className="faculty-dashboard-empty-description">
+                {announcementsError ? 'We could not load announcements right now.' : term ? 'Try another search term or clear your search.' : 'Share a reminder, celebration, or important detail with your students.'}
+              </p>
+              {!announcementsError && !term && (
+                <button className="faculty-dashboard-empty-action is-green" onClick={() => navigate('/faculty/announcements')}>
+                  Create an announcement <span aria-hidden="true">→</span>
+                </button>
+              )}
+            </div>
           )}
-        </div>
+        </section>
 
         <div style={{ height: 16 }} />
       </div>
@@ -304,31 +440,4 @@ export default function FacultyDashboard() {
 
 const s = {
   page: { backgroundColor: '#dff2f8', padding: '16px 16px 0' },
-  topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' },
-  title: { fontSize: '26px', fontWeight: '700', color: '#0f1419', margin: 0 },
-  greeting: { fontSize: '13px', color: '#6b7280', marginTop: '2px' },
-  search: { display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#fff', borderRadius: '12px', padding: '12px 14px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  searchInput: { border: 'none', outline: 'none', fontSize: '14px', color: '#374151', flex: 1, background: 'transparent' },
-  clearSearch: { border: 'none', background: 'none', color: '#6b7280', fontSize: '20px', cursor: 'pointer', lineHeight: 1 },
-  errorCard: { backgroundColor: '#fef2f2', borderRadius: '12px', padding: '10px 12px', marginBottom: '12px' },
-  errorText: { fontSize: '12px', lineHeight: '1.4', color: '#dc2626', margin: 0, overflowWrap: 'anywhere' },
-  grid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' },
-  statCard: { minHeight: '112px', boxSizing: 'border-box', backgroundColor: '#fff', borderRadius: '14px', padding: '14px', textAlign: 'left', border: 'none', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  statIcon: { marginBottom: '8px' },
-  statLabel: { fontSize: '12px', color: '#6b7280', margin: '0 0 4px' },
-  statValue: { fontSize: '28px', fontWeight: '700', margin: 0 },
-  section: { marginBottom: '16px' },
-  sectionRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' },
-  sectionTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419' },
-  viewAll: { background: 'none', border: 'none', fontSize: '12px', color: '#2563eb', fontWeight: '600', cursor: 'pointer' },
-  card: { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  schedItem: { borderTop: '1px solid #f3f4f6', paddingTop: '8px', paddingBottom: '8px' },
-  schedCode: { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 3px' },
-  schedTime: { fontSize: '12px', color: '#6b7280', margin: 0 },
-  announcementItem: { width: '100%', display: 'flex', alignItems: 'flex-start', gap: '10px', borderTop: '1px solid #f3f4f6', padding: '9px 0', background: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: 'none', textAlign: 'left', cursor: 'pointer' },
-  announcementDot: { width: '8px', height: '8px', borderRadius: '50%', marginTop: '5px', flexShrink: 0 },
-  announcementInfo: { minWidth: 0 },
-  annTitle: { fontSize: '13px', fontWeight: '700', color: '#0f1419', margin: '0 0 3px' },
-  annMeta: { fontSize: '11px', color: '#6b7280', margin: 0 },
-  empty: { fontSize: '13px', color: '#6b7280', margin: 0, textAlign: 'center', padding: '12px 0' },
 };

@@ -14,17 +14,17 @@ export default function ConfirmationProvider({ children }) {
     resolve(confirmed);
   }, []);
 
-  const confirm = useCallback(options => {
+  const confirm = useCallback((options = {}) => {
     if (pendingRequest.current) return Promise.resolve(false);
 
     return new Promise(resolve => {
       pendingRequest.current = resolve;
       setRequest({
-        title: options.title || 'Please confirm',
-        message: options.message || 'Do you want to continue?',
-        confirmLabel: options.confirmLabel || 'Continue',
-        cancelLabel: options.cancelLabel || 'Cancel',
-        confirmVariant: options.confirmVariant || 'primary',
+        title: options.title ?? 'Please confirm',
+        message: options.message ?? 'Do you want to continue?',
+        confirmLabel: options.confirmLabel ?? 'Continue',
+        cancelLabel: options.cancelLabel ?? 'Cancel',
+        confirmVariant: options.confirmVariant ?? 'primary',
       });
     });
   }, []);

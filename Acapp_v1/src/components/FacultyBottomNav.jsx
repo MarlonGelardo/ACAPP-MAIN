@@ -1,4 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
+import logo from '../assets/logo.png';
 
 const NAV_ITEMS = [
   {
@@ -50,47 +51,44 @@ function FacultyBottomNav() {
   const location = useLocation();
 
   return (
-    <nav style={styles.nav}>
+    <nav className="role-navigation" aria-label="Faculty navigation">
+      <div className="role-navigation-brand">
+        <img src={logo} alt="" />
+        <span className="role-navigation-brand-copy">
+          <strong>ACAPP</strong>
+          <span>FACULTY WORKSPACE</span>
+        </span>
+      </div>
+      <p className="role-navigation-section-title">MAIN MENU</p>
       {NAV_ITEMS.map((item) => {
         const active =
           item.path === '/faculty'
             ? location.pathname === '/faculty'
             : location.pathname.startsWith(item.path);
         return (
-          <button key={item.label} style={styles.btn} onClick={() => navigate(item.path)}>
+          <button
+            key={item.label}
+            className="role-navigation-button"
+            type="button"
+            aria-current={active ? 'page' : undefined}
+            onClick={() => navigate(item.path)}
+          >
             {item.icon(active)}
-            <span style={{ ...styles.label, color: active ? '#2563eb' : '#9ca3af' }}>
+            <span className={`role-navigation-label${active ? ' active' : ''}`}>
               {item.label}
             </span>
           </button>
         );
       })}
+      <div className="role-navigation-footer">
+        <span className="role-navigation-footer-mark" aria-hidden="true">✦</span>
+        <span>
+          <strong>Your faculty hub</strong>
+          <span>Classes, updates, and more</span>
+        </span>
+      </div>
     </nav>
   );
 }
-
-const styles = {
-  nav: {
-    backgroundColor: '#ffffff',
-    borderTop: '1px solid #e5e7eb',
-    display: 'flex',
-    justifyContent: 'space-around',
-    padding: '10px 0 18px',
-  },
-  btn: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '3px',
-    padding: '0 16px',
-  },
-  label: {
-    fontSize: '11px',
-    fontWeight: '500',
-  },
-};
 
 export default FacultyBottomNav;

@@ -4,6 +4,7 @@ import { getMyProfile, loginUser } from '../services/authService';
 import logo from '../assets/logo.png';
 import PhoneShell from '../components/PhoneShell';
 import PasswordInput from '../components/PasswordInput';
+import AuthShowcase from '../components/AuthShowcase';
 
 const ROLES = ['Student', 'Faculty', 'Admin'];
 
@@ -102,8 +103,9 @@ function Login() {
 
   return (
     <PhoneShell>
-      <div style={st.page}>
-        <div style={st.container}>
+      <div className="auth-page auth-page-login">
+        <AuthShowcase mode="login" />
+        <div className="auth-card" style={st.container}>
 
           {/* Header */}
           <div style={st.header}>
@@ -203,7 +205,7 @@ function Login() {
 
             {error && <p style={st.errorMsg}>{error}</p>}
 
-            <button type="submit" style={st.button} disabled={loading}>
+            <button type="submit" className="auth-submit-button" style={st.button} disabled={loading}>
               {loading ? 'Logging in...' : 'Log In'}
             </button>
 
@@ -224,8 +226,7 @@ function Login() {
 }
 
 const st = {
-  page: { backgroundColor: '#dff2f8', minHeight: '100%', display: 'flex', flexDirection: 'column' },
-  container: { width: '100%', flex: 1, display: 'flex', flexDirection: 'column', padding: '48px 24px 40px', boxSizing: 'border-box' },
+  container: { width: '100%', display: 'flex', flexDirection: 'column', padding: '40px 32px', boxSizing: 'border-box' },
   header: { display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '28px' },
   logo: { width: '58px', height: '58px', borderRadius: '50%' },
   appTitle: { fontSize: '15px', fontWeight: '800', color: '#1e40af', lineHeight: '1.3', letterSpacing: '0.5px' },
