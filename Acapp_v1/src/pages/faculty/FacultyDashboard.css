@@ -803,9 +803,33 @@
   .faculty-dashboard-hero {
     align-items: flex-start;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
     min-height: 0;
-    padding: 22px;
+    padding: 16px;
+  }
+
+  .faculty-dashboard-title {
+    font-size: 24px;
+  }
+
+  .faculty-dashboard-eyebrow {
+    margin-bottom: 5px;
+    font-size: 9px;
+  }
+
+  .faculty-dashboard-greeting {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+
+  .faculty-dashboard-primary-action {
+    min-height: 36px;
+  }
+
+  .faculty-dashboard-notification-wrap {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
   }
 
   .faculty-dashboard-hero-actions {
@@ -867,6 +891,15 @@
 @media (max-width: 380px) {
   .faculty-dashboard-hero-actions {
     gap: 8px;
+  }
+
+  .faculty-dashboard-hero {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .faculty-dashboard-title {
+    font-size: 22px;
   }
 
   .faculty-dashboard-primary-action {

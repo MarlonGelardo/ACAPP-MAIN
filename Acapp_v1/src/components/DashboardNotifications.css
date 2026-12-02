@@ -4,6 +4,11 @@
 }
 
 @media (max-width: 760px) {
+  .dashboard-notification-button {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
   .dashboard-notification-panel {
     right: -27px !important;
     width: min(340px, calc(100vw - 28px)) !important;

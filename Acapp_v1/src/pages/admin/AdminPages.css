@@ -221,9 +221,9 @@
   }
 
   .admin-dashboard-hero {
-    min-height: 148px;
-    border-radius: 21px;
-    padding: 22px 19px;
+    min-height: 126px;
+    border-radius: 19px;
+    padding: 17px 16px;
   }
 
   .admin-dashboard-hero::after {
@@ -234,23 +234,23 @@
   }
 
   .admin-dashboard-title {
-    font-size: 27px !important;
+    font-size: 23px !important;
   }
 
   .admin-dashboard-subtitle {
-    max-width: 235px;
-    font-size: 11px !important;
+    max-width: 220px;
+    font-size: 10px !important;
     line-height: 1.45;
   }
 
   .admin-dashboard-hero-mark {
-    width: 46px !important;
-    height: 46px !important;
+    width: 40px !important;
+    height: 40px !important;
   }
 
   .admin-dashboard-hero-mark svg {
-    width: 25px;
-    height: 25px;
+    width: 22px;
+    height: 22px;
   }
 
   .admin-dashboard-stats,

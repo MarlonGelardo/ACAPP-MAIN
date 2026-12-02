@@ -90,20 +90,20 @@ export default function StudentPulse() {
       <div style={s.page}>
         
         {/* Full-Width Hero */}
-        <div style={s.heroHeader}>
+        <div className="student-pulse-hero" style={s.heroHeader}>
           <div style={s.heroBlobA} />
           <div style={s.heroBlobB} />
-          <button className="uniform-btn" style={s.backOnHero} onClick={() => navigate(-1)} aria-label="Go back">
+          <button className="uniform-btn student-pulse-back" style={s.backOnHero} onClick={() => navigate(-1)} aria-label="Go back">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <div style={{ position: 'relative', zIndex: 1 }}>
-            <p style={s.heroEyebrow}>Live Overview</p>
-            <h1 style={s.heroTitle}>Academic Pulse</h1>
-            <p style={s.heroSub}>Live records for your enrolled subjects.</p>
+            <p className="student-pulse-eyebrow" style={s.heroEyebrow}>Live Overview</p>
+            <h1 className="student-pulse-title" style={s.heroTitle}>Academic Pulse</h1>
+            <p className="student-pulse-subtitle" style={s.heroSub}>Live records for your enrolled subjects.</p>
           </div>
         </div>
 
-        <div style={s.content}>
+        <div className="student-pulse-content" style={s.content}>
           {errors.map(error => (
             <div key={error} role="alert" style={s.errorBanner}>
               <p style={s.errorText}>{error}</p>
@@ -111,19 +111,19 @@ export default function StudentPulse() {
           ))}
 
           {/* Stats Grid */}
-          <div className="animate-fade-in" style={s.statsGrid}>
+          <div className="animate-fade-in student-pulse-stats" style={s.statsGrid}>
             {counts.map((item, idx) => (
-              <div key={item.label} className="uniform-card" style={{ ...s.statCard, animationDelay: `${idx * 0.05}s` }}>
-                <div style={{ ...s.statIconWrap, backgroundColor: `${item.color}15`, color: item.color }}>
+              <div key={item.label} className="uniform-card student-pulse-stat-card" style={{ ...s.statCard, animationDelay: `${idx * 0.05}s` }}>
+                <div className="student-pulse-stat-icon" style={{ ...s.statIconWrap, backgroundColor: `${item.color}15`, color: item.color }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
                   </svg>
                 </div>
                 <div>
-                  <p style={{ ...s.statValue, color: item.value === undefined ? '#9ca3af' : item.color }}>
+                  <p className="student-pulse-stat-value" style={{ ...s.statValue, color: item.value === undefined ? '#9ca3af' : item.color }}>
                     {item.value === undefined ? '—' : item.value}
                   </p>
-                  <p style={s.statLabel}>{item.label}</p>
+                  <p className="student-pulse-stat-label" style={s.statLabel}>{item.label}</p>
                 </div>
               </div>
             ))}

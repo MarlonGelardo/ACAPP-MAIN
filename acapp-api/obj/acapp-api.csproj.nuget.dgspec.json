@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Glay-PC\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj": {}
+    "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Glay-PC\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj": {
+    "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Glay-PC\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
+        "projectUniqueName": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
         "projectName": "acapp-api",
-        "projectPath": "C:\\Users\\Glay-PC\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
-        "packagesPath": "C:\\Users\\Glay-PC\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Glay-PC\\ACAPP-MAIN\\acapp-api\\obj\\",
+        "projectPath": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\acapp-api.csproj",
+        "packagesPath": "C:\\Users\\admin\\.nuget\\packages\\",
+        "outputPath": "C:\\FinalProject\\ACAPP-MAIN\\acapp-api\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Glay-PC\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\admin\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
@@ -24,7 +24,6 @@
         },
         "frameworks": {
           "net8.0": {
-            "framework": "net8.0",
             "targetAlias": "net8.0",
             "projectReferences": {}
           }
@@ -38,12 +37,10 @@
           "enableAudit": "true",
           "auditLevel": "low",
           "auditMode": "direct"
-        },
-        "SdkAnalysisLevel": "11.0.100"
+        }
       },
       "frameworks": {
         "net8.0": {
-          "framework": "net8.0",
           "targetAlias": "net8.0",
           "dependencies": {
             "BCrypt.Net-Next": {
@@ -80,24 +77,6 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
-          "downloadDependencies": [
-            {
-              "name": "Microsoft.AspNetCore.App.Ref",
-              "version": "[8.0.34, 8.0.34]"
-            },
-            {
-              "name": "Microsoft.NETCore.App.Host.win-x64",
-              "version": "[8.0.34, 8.0.34]"
-            },
-            {
-              "name": "Microsoft.NETCore.App.Ref",
-              "version": "[8.0.34, 8.0.34]"
-            },
-            {
-              "name": "Microsoft.WindowsDesktop.App.Ref",
-              "version": "[8.0.34, 8.0.34]"
-            }
-          ],
           "frameworkReferences": {
             "Microsoft.AspNetCore.App": {
               "privateAssets": "none"
@@ -106,7 +85,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.100/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.428/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

@@ -198,6 +198,7 @@ export default function DashboardNotifications({ role, items = [] }) {
   return (
     <div ref={containerRef} style={s.container}>
       <button
+        className="dashboard-notification-button"
         style={s.bellButton}
         onClick={() => setOpen(value => !value)}
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}

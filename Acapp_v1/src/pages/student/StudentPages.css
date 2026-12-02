@@ -57,6 +57,114 @@
     padding: 17px 14px 24px !important;
   }
 
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) {
+    margin-bottom: 16px !important;
+    padding: 18px !important;
+    border-bottom-right-radius: 20px !important;
+    border-bottom-left-radius: 20px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) > button:first-of-type {
+    width: 32px !important;
+    height: 32px !important;
+    margin-bottom: 10px !important;
+    border-radius: 10px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) > button:first-of-type svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) > div:last-child > p:first-child {
+    font-size: 10px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) h1 {
+    font-size: 22px !important;
+    line-height: 1.15;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) > div:last-child > p:last-child {
+    font-size: 12px !important;
+    line-height: 1.4;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) > div:last-child:has(> div) {
+    gap: 12px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) > div:last-child:has(> div) > div:first-child {
+    width: 60px !important;
+    height: 60px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) > div:last-child:has(> div) h1 {
+    font-size: 21px !important;
+  }
+
+  .student-pulse-hero {
+    margin-bottom: 16px !important;
+    padding: 20px !important;
+    border-bottom-right-radius: 20px !important;
+    border-bottom-left-radius: 20px !important;
+  }
+
+  .student-pulse-back {
+    width: 32px !important;
+    height: 32px !important;
+    margin-bottom: 10px !important;
+    border-radius: 10px !important;
+  }
+
+  .student-pulse-back svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .student-pulse-eyebrow {
+    font-size: 10px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page) .student-pulse-title {
+    font-size: 22px !important;
+  }
+
+  .student-pulse-subtitle {
+    font-size: 12px !important;
+  }
+
+  .student-pulse-content {
+    padding-right: 16px !important;
+    padding-left: 16px !important;
+  }
+
+  .student-pulse-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+  }
+
+  .student-pulse-stat-card {
+    gap: 9px !important;
+    padding: 11px !important;
+    border-radius: 12px !important;
+  }
+
+  .student-pulse-stat-icon {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9px !important;
+  }
+
+  .student-pulse-stat-value {
+    font-size: 20px !important;
+  }
+
+  .student-pulse-stat-label {
+    font-size: 11px !important;
+    line-height: 1.2;
+  }
+
   .phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page) h1 {
     font-size: 24px !important;
   }
@@ -66,6 +174,54 @@
   .phone-shell:has(.student-role-navigation) .phone-content > :first-child {
     padding-right: 11px !important;
     padding-left: 11px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) {
+    padding: 15px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) h1 {
+    font-size: 20px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="border-bottom-left-radius: 26px"][style*="border-bottom-right-radius: 26px"]:not(.student-pulse-hero) > div:last-child:has(> div) > div:first-child {
+    width: 54px !important;
+    height: 54px !important;
+  }
+
+  .student-pulse-hero {
+    padding: 16px !important;
+  }
+
+  .phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page) .student-pulse-title {
+    font-size: 20px !important;
+  }
+
+  .student-pulse-content {
+    padding-right: 12px !important;
+    padding-left: 12px !important;
+  }
+
+  .student-pulse-stats {
+    gap: 8px !important;
+  }
+
+  .student-pulse-stat-card {
+    gap: 7px !important;
+    padding: 10px !important;
+  }
+
+  .student-pulse-stat-icon {
+    width: 29px !important;
+    height: 29px !important;
+  }
+
+  .student-pulse-stat-value {
+    font-size: 18px !important;
+  }
+
+  .student-pulse-stat-label {
+    font-size: 10px !important;
   }
 }
 

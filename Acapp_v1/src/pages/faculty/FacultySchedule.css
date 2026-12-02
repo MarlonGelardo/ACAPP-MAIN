@@ -315,10 +315,19 @@
   .faculty-schedule-hero {
     align-items: flex-start;
     flex-direction: column;
-    gap: 15px;
-    margin-bottom: 16px;
-    padding: 21px;
-    border-radius: 20px;
+    gap: 9px;
+    margin-bottom: 14px;
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .faculty-schedule-heading h1 {
+    font-size: 23px;
+  }
+
+  .faculty-schedule-heading > p:last-child {
+    margin-top: 6px;
+    font-size: 11px;
   }
 
   .faculty-schedule-summary {
@@ -326,11 +335,11 @@
     flex-direction: row;
     align-items: baseline;
     gap: 8px;
-    padding: 9px 12px;
+    padding: 8px 10px;
   }
 
   .faculty-schedule-summary strong {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .faculty-schedule-day-picker {

@@ -274,14 +274,38 @@
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 760px) {
   .faculty-pulse-hero {
-    padding: 16px;
+    gap: 12px;
+    min-height: 112px;
+    margin-bottom: 14px;
+    padding: 14px 16px;
+    border-radius: 18px;
+  }
+
+  .faculty-pulse-title {
+    font-size: clamp(20px, 5vw, 24px);
+  }
+
+  .faculty-pulse-subtitle {
+    margin-top: 6px;
+    font-size: 10px;
   }
 
   .faculty-pulse-hero-mark svg {
     width: 48px;
     height: 48px;
+  }
+}
+
+@media (max-width: 380px) {
+  .faculty-pulse-hero {
+    padding: 12px;
+  }
+
+  .faculty-pulse-hero-mark svg {
+    width: 42px;
+    height: 42px;
   }
 
   .faculty-pulse-hero-mark span {

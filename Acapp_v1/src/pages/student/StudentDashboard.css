@@ -1146,9 +1146,33 @@ button:focus-visible, a:focus-visible {
   .student-dashboard-hero {
     align-items: flex-start;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
     min-height: 0;
-    padding: 22px;
+    padding: 16px;
+  }
+
+  .student-dashboard-title {
+    font-size: 24px !important;
+  }
+
+  .student-dashboard-eyebrow {
+    margin-bottom: 5px;
+    font-size: 9px;
+  }
+
+  .student-dashboard-greeting {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+
+  .student-dashboard-primary-action {
+    min-height: 36px;
+  }
+
+  .student-dashboard-notification-wrap {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
   }
 
   .student-dashboard-hero-actions {
@@ -1166,12 +1190,32 @@ button:focus-visible, a:focus-visible {
 
   .student-dashboard-service-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
+    gap: 8px !important;
+    margin-bottom: 18px !important;
   }
 
   .student-dashboard-service-card {
-    min-height: 126px;
-    padding: 14px 12px !important;
+    min-height: 100px;
+    padding: 10px 8px !important;
+  }
+
+  .student-dashboard-service-card > div:first-child {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 11px !important;
+  }
+
+  .student-dashboard-service-card > div:first-child svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .student-dashboard-service-card p:nth-child(2) {
+    font-size: 11px !important;
+  }
+
+  .student-dashboard-service-card p:nth-child(3) {
+    font-size: 9px !important;
   }
 
   .student-dashboard-record-list > div,
@@ -1183,6 +1227,15 @@ button:focus-visible, a:focus-visible {
 @media (max-width: 380px) {
   .student-dashboard-hero-actions {
     gap: 8px;
+  }
+
+  .student-dashboard-hero {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .student-dashboard-title {
+    font-size: 22px !important;
   }
 
   .student-dashboard-primary-action {
@@ -1201,6 +1254,11 @@ button:focus-visible, a:focus-visible {
   .student-dashboard-view-all {
     padding: 7px 8px !important;
     font-size: 9px !important;
+  }
+
+  .student-dashboard-service-card {
+    min-height: 92px;
+    padding: 9px 6px !important;
   }
 }
 
