@@ -63,6 +63,9 @@ public class AuthService : IAuthService
             };
         }
 
+        AddUserActivity(user, user, "SignedIn", "Successful sign-in.");
+        await _DbContext.SaveChangesAsync();
+
         var expiresAt = DateTime.UtcNow.AddHours(1);
         var claims = new[]
         {
@@ -130,8 +133,12 @@ public class AuthService : IAuthService
 
         newUser.PasswordHash = _passwordHasher.HashPassword(newUser, request.Password);
 
+        await using var transaction = await _DbContext.Database.BeginTransactionAsync(cancellationToken);
         _DbContext.Users.Add(newUser);
         await _DbContext.SaveChangesAsync(cancellationToken);
+        AddUserActivity(newUser, newUser, "AccountRegistered", "Registered through self-service.");
+        await _DbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return new RegisterResponse
         {
@@ -159,7 +166,31 @@ public class AuthService : IAuthService
             .ToListAsync();
     }
 
-    public async Task<UserDto> CreateAdminUserAsync(AdminCreateUserRequest request)
+    public async Task<List<UserActivityDto>> GetUserActivityAsync(int limit)
+    {
+        var boundedLimit = Math.Clamp(limit, 1, 500);
+        return await _DbContext.UserActivityEvents
+            .AsNoTracking()
+            .OrderByDescending(activity => activity.OccurredAtUtc)
+            .ThenByDescending(activity => activity.Id)
+            .Take(boundedLimit)
+            .Select(activity => new UserActivityDto
+            {
+                Id = activity.Id,
+                ActorUserId = activity.ActorUserId,
+                ActorUsername = activity.ActorUsername,
+                ActorRole = activity.ActorRole,
+                TargetUserId = activity.TargetUserId,
+                TargetUsername = activity.TargetUsername,
+                TargetRole = activity.TargetRole,
+                Action = activity.Action,
+                Details = activity.Details,
+                OccurredAtUtc = activity.OccurredAtUtc,
+            })
+            .ToListAsync();
+    }
+
+    public async Task<UserDto> CreateAdminUserAsync(AdminCreateUserRequest request, int adminUserId)
     {
         var firstName = FormatPersonName(request.FirstName);
         var lastName = FormatPersonName(request.LastName);
@@ -172,6 +203,7 @@ public class AuthService : IAuthService
                 user.Username.ToLower() == username.ToLower() || user.Email.ToLower() == email.ToLower()))
             throw new ArgumentException("That username or email is already in use.");
 
+        var actor = await GetActivityActorAsync(adminUserId);
         var user = new User
         {
             FirstName = firstName,
@@ -184,8 +216,12 @@ public class AuthService : IAuthService
             IsActive = true,
         };
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
+        await using var transaction = await _DbContext.Database.BeginTransactionAsync();
         _DbContext.Users.Add(user);
         await _DbContext.SaveChangesAsync();
+        AddUserActivity(actor, user, "AccountCreated", $"Created a {user.Role} account.");
+        await _DbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
         return ToUserDto(user);
     }
 
@@ -210,6 +246,8 @@ public class AuthService : IAuthService
                 (account.Username.ToLower() == username.ToLower() || account.Email.ToLower() == email.ToLower())))
             throw new ArgumentException("That username or email is already in use.");
 
+        var actor = userId == adminUserId ? user : await GetActivityActorAsync(adminUserId);
+        var wasActive = user.IsActive;
         user.FirstName = firstName;
         user.LastName = lastName;
         user.Username = username;
@@ -217,6 +255,16 @@ public class AuthService : IAuthService
         user.Email = email;
         user.IsActive = request.IsActive;
         user.UpdatedAt = DateTime.UtcNow;
+        var action = wasActive == user.IsActive
+            ? "AccountUpdated"
+            : user.IsActive ? "AccountReactivated" : "AccountDeactivated";
+        var details = action switch
+        {
+            "AccountReactivated" => "Reactivated the account.",
+            "AccountDeactivated" => "Deactivated the account.",
+            _ => "Updated account details.",
+        };
+        AddUserActivity(actor, user, action, details);
         await _DbContext.SaveChangesAsync();
         return ToUserDto(user);
     }
@@ -233,6 +281,8 @@ public class AuthService : IAuthService
         if (await HasAccountReferencesAsync(userId))
             throw new InvalidOperationException("This account is linked to academic or chat records. Deactivate it instead to preserve history.");
 
+        var actor = await GetActivityActorAsync(adminUserId);
+        AddUserActivity(actor, user, "AccountDeleted", "Permanently deleted the account.");
         _DbContext.Users.Remove(user);
         try
         {
@@ -300,6 +350,7 @@ public class AuthService : IAuthService
         if (request.PhoneNumber is not null)
             user.PhoneNumber = request.PhoneNumber.Trim();
         user.UpdatedAt = DateTime.UtcNow;
+        AddUserActivity(user, user, "ProfileUpdated", "Updated profile information.");
         await _DbContext.SaveChangesAsync();
 
         return new MyProfileDto
@@ -327,10 +378,13 @@ public class AuthService : IAuthService
         if (user.IsActive && user.Role == "Admin" && request.Role != "Admin" && await IsLastActiveAdminAsync(userId))
             throw new InvalidOperationException("The last active admin account cannot be changed to another role.");
 
+        var actor = await GetActivityActorAsync(adminUserId);
+        var previousRole = user.Role;
         user.Role    = request.Role;
         user.SubRole = "none";
         user.UpdatedAt = DateTime.UtcNow;
 
+        AddUserActivity(actor, user, "RoleChanged", $"Changed role from {previousRole} to {user.Role}.");
         await _DbContext.SaveChangesAsync();
 
         return ToUserDto(user);
@@ -338,6 +392,26 @@ public class AuthService : IAuthService
 
     private async Task<bool> IsLastActiveAdminAsync(int userId) =>
         !await _DbContext.Users.AnyAsync(user => user.Id != userId && user.Role == "Admin" && user.IsActive);
+
+    private async Task<User> GetActivityActorAsync(int userId) =>
+        await _DbContext.Users.SingleOrDefaultAsync(user => user.Id == userId)
+        ?? throw new InvalidOperationException("The authenticated account no longer exists.");
+
+    private void AddUserActivity(User actor, User target, string action, string details)
+    {
+        _DbContext.UserActivityEvents.Add(new UserActivityEvent
+        {
+            ActorUserId = actor.Id,
+            ActorUsername = actor.Username,
+            ActorRole = actor.Role,
+            TargetUserId = target.Id,
+            TargetUsername = target.Username,
+            TargetRole = target.Role,
+            Action = action,
+            Details = details,
+            OccurredAtUtc = DateTime.UtcNow,
+        });
+    }
 
     private async Task<bool> HasAccountReferencesAsync(int userId) =>
         await _DbContext.Subjects.AnyAsync(subject => subject.FacultyId == userId || subject.ReviewedById == userId)

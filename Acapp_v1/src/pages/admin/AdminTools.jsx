@@ -7,7 +7,8 @@ const TOOLS = [
   { label: 'Roles & Permissions',    sub: 'Admin, Faculty and Student access only.',              route: '/admin/roles' },
   { label: 'Settings & Security',    sub: 'Configure app settings and security policies.',        route: '/admin/settings' },
   { label: 'Database & Backups',     sub: 'Manage backup files and restore records.',             route: '/admin/database' },
-  { label: 'Logs & Reports',         sub: 'Review audit records and export reports.',             route: '/admin/logs' },
+  { label: 'User Activity',           sub: 'Review successful sign-ins and account changes.',      route: '/admin/activity' },
+  { label: 'Logs & Reports',         sub: 'Export the user directory and review registration reports.', route: '/admin/logs' },
 ];
 
 function AdminTools() {

@@ -131,10 +131,10 @@ function AdminPulse() {
           <p style={s.cardTitle}>Quick actions</p>
           <div style={s.actionGrid}>
             {[
-              { label: 'View full logs', route: '/admin/logs' },
+              { label: 'User reports',   route: '/admin/logs' },
               { label: 'Export report',  route: '/admin/logs' },
               { label: 'Config alerts',  route: '/admin/settings' },
-              { label: 'User activity',  route: '/admin/users' },
+              { label: 'User activity',  route: '/admin/activity' },
             ].map((a, i) => (
               <button key={i} style={s.actionBtn} onClick={() => navigate(a.route)}>{a.label}</button>
             ))}

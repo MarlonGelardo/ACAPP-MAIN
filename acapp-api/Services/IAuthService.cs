@@ -9,7 +9,8 @@ public interface IAuthService
     Task<LoginResponse>       LoginAsync(LoginRequest request);
     Task<RegisterResponse>    RegisterAsync(RegisterRequest request, CancellationToken cancellationToken);
     Task<List<UserDto>>       GetAllUsersAsync();
-    Task<UserDto>             CreateAdminUserAsync(AdminCreateUserRequest request);
+    Task<List<UserActivityDto>> GetUserActivityAsync(int limit);
+    Task<UserDto>             CreateAdminUserAsync(AdminCreateUserRequest request, int adminUserId);
     Task<UserDto?>            UpdateAdminUserAsync(int userId, AdminUpdateUserRequest request, int adminUserId);
     Task<bool>                DeleteUserPermanentlyAsync(int userId, int adminUserId);
     Task<MyProfileDto?>       GetMyProfileAsync(int userId);

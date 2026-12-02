@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("acapp-api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a9d3b6b65f2f6f82586af3874f8d4f4fbc6718a5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ed8648ec2c6b1f308b3fb022e5756bec7c5574f2")]
 [assembly: System.Reflection.AssemblyProductAttribute("acapp-api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("acapp-api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

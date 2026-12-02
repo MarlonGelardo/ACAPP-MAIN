@@ -92,6 +92,15 @@ export const getAllUsers = async () => {
   return Array.isArray(data) ? data : data.value ?? [];
 };
 
+export const getUserActivity = async (limit = 200) => {
+  const response = await fetch(`${API_BASE_URL}/user-activity?limit=${limit}`, {
+    headers: getAdminHeaders(),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to fetch user activity.'));
+  return Array.isArray(data) ? data : data.value ?? [];
+};
+
 export const createAdminUser = async (user) => {
   const response = await fetch(`${API_BASE_URL}/users`, {
     method: 'POST',

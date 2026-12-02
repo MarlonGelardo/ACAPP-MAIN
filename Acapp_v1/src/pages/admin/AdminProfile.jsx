@@ -6,8 +6,15 @@ import PasswordInput from '../../components/PasswordInput';
 import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
-import { clearSessionPreservingNotifications } from '../../utils/session';
-import '../ProfilePage.css';
+import { ProfileIcon as Icon, ProfileLogoutButton, ProfileTopBar } from '../ProfileDesign';
+
+const NOTIFICATION_META = {
+  'System alerts': { icon: 'alert', description: 'Maintenance and account notices' },
+  'User activity reports': { icon: 'clipboard', description: 'Updates to account activity' },
+  'Backup notifications': { icon: 'inbox', description: 'Status of platform backups' },
+  'Community review alerts': { icon: 'megaphone', description: 'Reports awaiting review' },
+  'Login anomalies': { icon: 'shield', description: 'Unusual account sign-in activity' },
+};
 
 export default function AdminProfile() {
   const navigate = useNavigate();
@@ -150,18 +157,6 @@ export default function AdminProfile() {
     showToast('Password changed successfully.');
   }
 
-  async function handleLogout() {
-    const confirmed = await confirm({
-      title: 'Log out?',
-      message: 'Are you sure you want to log out of your account?',
-      confirmLabel: 'Log out',
-      confirmVariant: 'danger',
-    });
-    if (!confirmed) return;
-    clearSessionPreservingNotifications();
-    navigate('/login');
-  }
-
   async function handleSaveEdit() {
     if (!firstName.trim() || !lastName.trim() || !username.trim() || !email.trim()) {
       setProfileError('First name, last name, username, and email are required.');
@@ -210,35 +205,49 @@ export default function AdminProfile() {
 
   /* ── Edit view ── */
   if (view === 'edit') {
+    const fields = [
+      { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Robert', icon: 'user', isName: true, required: true },
+      { label: 'Last name', val: lastName, set: setLastName, placeholder: 'e.g. Jose', icon: 'user', isName: true, required: true },
+      { label: 'Username', val: username, set: setUsername, placeholder: 'e.g. admin.jose', icon: 'at', required: true },
+      { label: 'Email', val: email, set: setEmail, type: 'email', placeholder: 'e.g. admin@academic.edu', icon: 'mail', required: true },
+      { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, type: 'tel', placeholder: 'e.g. +63 917 000 0000', icon: 'phone' },
+    ];
+
     return (
       <PhoneShell nav={<AdminBottomNav />}>
-        <div style={s.page} className="admin-page admin-profile-form-page">
-          <div style={s.topBar} className="admin-page-header">
-            <button style={s.backBtn} onClick={cancelEditProfile}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-            </button>
-            <h1 style={s.title}>Edit profile</h1>
-          </div>
-          <div className="admin-page-card" style={s.card}>
-            {[
-              { label: 'First name', val: firstName, set: setFirstName, placeholder: 'e.g. Robert', isName: true },
-              { label: 'Last name',  val: lastName,  set: setLastName,  placeholder: 'e.g. Jose', isName: true },
-              { label: 'Username', val: username, set: setUsername, placeholder: 'e.g. admin.jose' },
-              { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, placeholder: 'e.g. +63 917 000 0000', type: 'tel' },
-              { label: 'Email',      val: email,     set: setEmail,     type: 'email', placeholder: 'e.g. admin@academic.edu' },
-            ].map((f, i) => (
-              <div key={i} style={s.field}>
-                <p style={s.fieldLabel}>{f.label}</p>
-                <input style={f.isName ? { ...s.input, textTransform: 'capitalize' } : s.input} type={f.type || 'text'} value={f.val} placeholder={f.placeholder} onChange={e => f.set(e.target.value)} />
+        <div className="fac-prof-page">
+          <div className="fac-prof-shell">
+            <ProfileTopBar title="Edit Profile" onBack={cancelEditProfile} />
+            <div className="fac-prof-card is-form">
+              <div className="fac-prof-edit-head">
+                <div className="fac-prof-avatar" aria-hidden="true">{initials}</div>
+                <div>
+                  <strong>{`${firstName} ${lastName}`.trim() || 'Your name'}</strong>
+                  <small>Update your administrator account details.</small>
+                </div>
               </div>
-            ))}
+              {fields.map(field => (
+                <label key={field.label} className="fac-prof-field">
+                  <span>{field.label} {field.required && <i>*</i>}</span>
+                  <div className="fac-prof-input-wrap">
+                    <Icon name={field.icon} size={17} />
+                    <input
+                      className={`fac-prof-input${field.isName ? ' capitalize' : ''}`}
+                      type={field.type || 'text'}
+                      value={field.val}
+                      placeholder={field.placeholder}
+                      onChange={event => field.set(event.target.value)}
+                    />
+                  </div>
+                </label>
+              ))}
+            </div>
+            {profileError && <div role="alert" className="fac-prof-alert is-error"><Icon name="alert" size={18} /><span>{profileError}</span></div>}
+            <button type="button" className="fac-prof-btn-primary" onClick={handleSaveEdit} disabled={profileSaving}>
+              {profileSaving ? <><span className="fac-prof-spinner" /> Saving...</> : <><Icon name="check" size={17} /> Save Changes</>}
+            </button>
+            <button type="button" className="fac-prof-btn-secondary" onClick={cancelEditProfile} disabled={profileSaving}>Cancel</button>
           </div>
-          {profileError && <p role="alert" style={s.error}>{profileError}</p>}
-          <button style={{ ...s.editBtn, opacity: profileSaving ? 0.7 : 1 }} onClick={handleSaveEdit} disabled={profileSaving}>
-            {profileSaving ? 'Saving...' : 'Save changes'}
-          </button>
-          <button style={s.cancelBtn} onClick={cancelEditProfile}>Cancel</button>
-          <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
     );
@@ -246,30 +255,41 @@ export default function AdminProfile() {
 
   /* ── Notifications view ── */
   if (view === 'notifications') {
+    const enabledCount = Object.values(notifPrefs).filter(Boolean).length;
+    const totalCount = Object.keys(notifPrefs).length;
+
     return (
       <PhoneShell nav={<AdminBottomNav />}>
-        <div style={s.page} className="admin-page admin-profile-form-page">
-          <div style={s.topBar} className="admin-page-header">
-            <button style={s.backBtn} onClick={closeNotifications}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-            </button>
-            <h1 style={s.title}>Notification Preferences</h1>
+        <div className="fac-prof-page">
+          <div className="fac-prof-shell">
+            <ProfileTopBar title="Notifications" onBack={closeNotifications} />
+            <div className="fac-prof-summary" role="status">
+              <span>Alerts turned on</span>
+              <strong>{enabledCount} / {totalCount}</strong>
+            </div>
+            <div className="fac-prof-card" style={{ marginBottom: 24 }}>
+              {Object.entries(notifPrefs).map(([label, on], index) => (
+                <div key={label} className="fac-prof-setting-row" style={{ '--i': index }}>
+                  <span className="fac-prof-setting-icon"><Icon name={NOTIFICATION_META[label].icon} size={18} /></span>
+                  <span className="fac-prof-setting-text">
+                    <span className="fac-prof-setting-label">{label}</span>
+                    <span className="fac-prof-setting-desc">{NOTIFICATION_META[label].description}</span>
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    onClick={() => setNotifPrefs(current => ({ ...current, [label]: !current[label] }))}
+                    className={`fac-prof-toggle${on ? ' is-active' : ''}`}
+                    aria-label={`Toggle ${label}`}
+                  >
+                    <span className="fac-prof-toggle-thumb" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="fac-prof-btn-primary" onClick={saveNotifications}><Icon name="check" size={17} /> Save Preferences</button>
           </div>
-          <div className="admin-page-card" style={s.card}>
-            {Object.entries(notifPrefs).map(([label, on], i) => (
-              <div key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1 }}>
-                <span style={s.settingLabel}>{label}</span>
-                <button
-                  onClick={() => setNotifPrefs(p => ({ ...p, [label]: !p[label] }))}
-                  style={{ ...s.toggle, backgroundColor: on ? '#2563eb' : '#d1d5db', border: 'none', cursor: 'pointer' }}
-                >
-                  <div style={{ ...s.toggleThumb, transform: on ? 'translateX(18px)' : 'translateX(2px)' }} />
-                </button>
-              </div>
-            ))}
-          </div>
-          <button style={s.editBtn} onClick={saveNotifications}>Save preferences</button>
-          <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
     );
@@ -279,139 +299,126 @@ export default function AdminProfile() {
   if (view === 'password') {
     return (
       <PhoneShell nav={<AdminBottomNav />}>
-        <div style={s.page} className="admin-page admin-profile-form-page">
-          <div style={s.topBar} className="admin-page-header">
-            <button style={s.backBtn} onClick={closePasswordForm}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-            </button>
-            <h1 style={s.title}>Change Password</h1>
+        <div className="fac-prof-page">
+          <div className="fac-prof-shell">
+            <ProfileTopBar title="Change Password" onBack={closePasswordForm} />
+            <div className="fac-prof-card is-form">
+              {[
+                { label: 'Current password', key: 'current' },
+                { label: 'New password', key: 'next' },
+                { label: 'Confirm new password', key: 'confirm' },
+              ].map(field => (
+                <label key={field.key} className="fac-prof-field">
+                  <span>{field.label}</span>
+                  <PasswordInput
+                    placeholder="••••••••••••"
+                    value={passwordFields[field.key]}
+                    onChange={event => setPasswordFields(current => ({ ...current, [field.key]: event.target.value }))}
+                  />
+                </label>
+              ))}
+            </div>
+            <button type="button" className="fac-prof-btn-primary" onClick={savePasswordForm}><Icon name="lock" size={17} /> Update Password</button>
+            <button type="button" className="fac-prof-btn-secondary" onClick={closePasswordForm}>Cancel</button>
           </div>
-          <div className="admin-page-card" style={s.card}>
-            {[
-              { label: 'Current password', key: 'current' },
-              { label: 'New password', key: 'next' },
-              { label: 'Confirm new password', key: 'confirm' },
-            ].map((field, i) => (
-              <div key={i} style={s.field}>
-                <p style={s.fieldLabel}>{field.label}</p>
-                <PasswordInput
-                  style={s.input}
-                  placeholder="••••••••••••"
-                  value={passwordFields[field.key]}
-                  onChange={event => setPasswordFields(current => ({ ...current, [field.key]: event.target.value }))}
-                />
-              </div>
-            ))}
-          </div>
-          <button style={s.editBtn} onClick={savePasswordForm}>Update password</button>
-          <button style={s.cancelBtn} onClick={closePasswordForm}>Cancel</button>
-          <div style={{ height: 16 }} />
         </div>
       </PhoneShell>
     );
   }
 
   /* ── Main profile view ── */
-  const SETTINGS = [
-    { label: 'Notification Preferences', action: openNotifications, icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
-    { label: 'Change Password',          action: openPasswordForm,       icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> },
-    { label: 'Roles & Permissions',      action: () => navigate('/admin/roles'),  icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> },
+  const detailRows = [
+    { icon: 'id', label: 'Account ID', value: accountId || '—' },
+    { icon: 'user', label: 'First name', value: firstName || '—' },
+    { icon: 'user', label: 'Last name', value: lastName || '—' },
+    { icon: 'at', label: 'Username', value: username || '—' },
+    { icon: 'phone', label: 'Contact number', value: phoneNumber || '—' },
+    { icon: 'mail', label: 'Email', value: email || '—' },
+    { icon: 'shield', label: 'Role', value: role },
+  ];
+  const settings = [
+    { label: 'Notification Preferences', action: openNotifications, icon: 'bell', description: `${Object.values(notifPrefs).filter(Boolean).length} of ${Object.keys(notifPrefs).length} alerts on` },
+    { label: 'Change Password', action: openPasswordForm, icon: 'lock', description: 'Keep your account secure' },
+    { label: 'Roles & Permissions', action: () => navigate('/admin/roles'), icon: 'shield', description: 'Manage platform access' },
   ];
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
-      <div className="profile-page admin-profile-page" style={{ position: 'relative' }}>
-        {toast !== '' && <div style={s.toast}><p style={s.toastText}>{toast}</p></div>}
-
-        <div className="profile-topbar" style={s.topBar}>
-          <button style={s.backBtn} onClick={() => navigate(-1)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-          </button>
-          <h1 style={s.title}>My profile</h1>
-        </div>
-
-        <div className="profile-hero">
-          <div className="profile-avatar">
-            <span>{initials}</span>
+      <div className="fac-prof-page">
+        {toast !== '' && (
+          <div className="fac-prof-toast" role="status">
+            <span className="fac-prof-toast-icon"><Icon name="check" size={14} strokeWidth={3} /></span>
+            {toast}
           </div>
-          <div className="profile-hero-copy">
-            <p className="profile-hero-kicker">ADMIN WORKSPACE</p>
-            <h2 className="profile-name">{`${firstName} ${lastName}`.trim() || (profileLoading ? 'Loading profile…' : 'Administrator')}</h2>
-            <p className="profile-email">{profileLoading ? 'Fetching account details…' : email || 'Email not available'}</p>
+        )}
+        <div className="fac-prof-shell">
+          <ProfileTopBar title="My Profile" onBack={() => navigate(-1)} />
+          <div className="fac-prof-hero">
+            <div className="fac-prof-hero-bg" aria-hidden="true">
+              <span className="fac-prof-paper" />
+              <span className="fac-prof-blob" />
+              <Icon name="cap" size={44} strokeWidth={1.6} className="fac-prof-doodle is-cap" />
+              <Icon name="book" size={32} strokeWidth={1.6} className="fac-prof-doodle is-book" />
+            </div>
+            <div className="fac-prof-hero-main">
+              <div className="fac-prof-avatar"><span>{initials}</span></div>
+              <div className="fac-prof-hero-copy">
+                <p className="fac-prof-kicker"><Icon name="cap" size={14} /> ADMIN WORKSPACE</p>
+                <h2 className="fac-prof-name">{`${firstName} ${lastName}`.trim() || (profileLoading ? 'Loading...' : 'Administrator')}</h2>
+                <p className="fac-prof-email">{profileLoading ? 'Fetching...' : email || 'Email not available'}</p>
+              </div>
+            </div>
+            <div className="fac-prof-idstrip">
+              <div>
+                <span className="label">ACCOUNT ID</span>
+                <strong>{profileLoading ? '···' : accountId || '—'}</strong>
+              </div>
+              <span className="fac-prof-role-chip"><Icon name="shield" size={13} strokeWidth={2.4} /> {role}</span>
+            </div>
           </div>
-          <span className="profile-role-chip">Administrator</span>
-        </div>
 
-        <div className="profile-content-grid">
-          <div className="profile-section" style={s.section}>
-            <p className="profile-section-title" style={s.sectionTitle}>Admin details</p>
-            <div className="profile-card" style={s.card}>
-              {[
-                { label: 'Account ID',  value: profileLoading ? 'Loading...' : accountId || '—' },
-                { label: 'First name',  value: profileLoading ? 'Loading…' : firstName || '—' },
-                { label: 'Last name',   value: profileLoading ? 'Loading…' : lastName || '—' },
-                { label: 'Username',    value: profileLoading ? 'Loading…' : username || '—' },
-                { label: 'Contact number', value: profileLoading ? 'Loading…' : phoneNumber || '—' },
-                { label: 'Email',       value: profileLoading ? 'Loading…' : email || '—' },
-                { label: 'Role',        value: role },
-              ].map((row, i) => (
-                <div className="profile-detail-row" key={i} style={{ ...s.row, borderTopWidth: i === 0 ? 0 : 1 }}>
-                  <span className="profile-detail-label" style={s.rowLabel}>{row.label}</span>
-                  <span className="profile-detail-value" style={s.rowValue}>{row.value}</span>
+          {profileError && <div role="alert" className="fac-prof-alert is-error"><Icon name="alert" size={18} /><span>{profileError}</span></div>}
+
+          <div className="fac-prof-grid">
+            <div className="fac-prof-section is-details">
+              <h3 className="fac-prof-section-title">Admin Details</h3>
+              <div className="fac-prof-card">
+                {detailRows.map((row, index) => (
+                  <div className="fac-prof-row" key={row.label} style={{ '--i': index }}>
+                    <span className="fac-prof-row-icon"><Icon name={row.icon} size={17} /></span>
+                    <span className="fac-prof-row-label">{row.label}</span>
+                    <span className="fac-prof-row-value">{profileLoading ? <span className="fac-prof-skeleton" /> : row.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="fac-prof-section is-settings">
+                <h3 className="fac-prof-section-title">Account Settings</h3>
+                <div className="fac-prof-card">
+                  {settings.map(item => (
+                    <button type="button" className="fac-prof-setting-btn" key={item.label} onClick={item.action}>
+                      <span className="fac-prof-setting-icon"><Icon name={item.icon} size={18} /></span>
+                      <span className="fac-prof-setting-text">
+                        <strong>{item.label}</strong>
+                        <small>{item.description}</small>
+                      </span>
+                      <Icon name="chevronRight" size={17} strokeWidth={2.5} className="fac-prof-chevron" />
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="profile-section" style={s.section}>
-            <p className="profile-section-title" style={s.sectionTitle}>Account settings</p>
-            <div className="profile-card" style={s.card}>
-              {SETTINGS.map((item, i) => (
-                <button className="profile-setting-row" key={i} style={{ ...s.settingRow, borderTopWidth: i === 0 ? 0 : 1, width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }} onClick={item.action}>
-                  {item.icon}
-                  <span style={s.settingLabel}>{item.label}</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+              <div className="fac-prof-actions">
+                <button type="button" className="fac-prof-btn-primary" onClick={openEditProfile} disabled={profileLoading}>
+                  <Icon name="pencil" size={17} /> Edit Profile
                 </button>
-              ))}
+                <ProfileLogoutButton />
+              </div>
             </div>
           </div>
         </div>
-
-        {profileError && <p role="alert" style={s.error}>{profileError}</p>}
-        <button className="profile-edit-button" style={s.editBtn} onClick={openEditProfile}>Edit profile</button>
-        <button className="profile-page-logout" style={s.logoutBtn} onClick={handleLogout}>Log out</button>
-        <div style={{ height: 16 }} />
       </div>
     </PhoneShell>
   );
 }
-
-const s = {
-  page: { backgroundColor: '#dff2f8', padding: '16px 16px 0', minHeight: '100%' },
-  topBar: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' },
-  backBtn: { background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' },
-  title: { fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
-  avatarCard: { backgroundColor: '#fff', borderRadius: '16px', padding: '24px 16px', textAlign: 'center', marginBottom: '14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  avatar: { width: '80px', height: '80px', borderRadius: '50%', backgroundColor: '#e5e7eb', margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: '18px', fontWeight: '700', color: '#0f1419', margin: '0 0 4px' },
-  role: { fontSize: '13px', color: '#2563eb', fontWeight: '600', margin: 0 },
-  section: { marginBottom: '14px' },
-  sectionTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 8px' },
-  card: { backgroundColor: '#fff', borderRadius: '14px', padding: '0 14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  row: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderTop: '1px solid #f3f4f6' },
-  rowLabel: { fontSize: '13px', color: '#6b7280' },
-  rowValue: { fontSize: '13px', fontWeight: '600', color: '#0f1419', textAlign: 'right', maxWidth: '55%' },
-  settingRow: { display: 'flex', alignItems: 'center', gap: '10px', padding: '13px 0', borderTop: '1px solid #f3f4f6', cursor: 'pointer' },
-  settingLabel: { flex: 1, fontSize: '13px', color: '#0f1419' },
-  editBtn: { width: '100%', backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', marginBottom: '10px' },
-  logoutBtn: { width: '100%', backgroundColor: '#fef2f2', color: '#dc2626', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '14px', fontWeight: '700', cursor: 'pointer' },
-  cancelBtn: { width: '100%', backgroundColor: '#f3f4f6', color: '#374151', border: 'none', borderRadius: '12px', padding: '13px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' },
-  field: { padding: '10px 0', borderTop: '1px solid #f3f4f6' },
-  fieldLabel: { fontSize: '12px', fontWeight: '600', color: '#6b7280', margin: '0 0 6px' },
-  input: { width: '100%', padding: '11px 13px', fontSize: '14px', border: '1.5px solid #e5e7eb', borderRadius: '10px', outline: 'none', backgroundColor: '#fff', color: '#0f1419', boxSizing: 'border-box' },
-  error: { fontSize: '12px', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px' },
-  toggle: { width: '40px', height: '22px', borderRadius: '11px', border: 'none', position: 'relative', flexShrink: 0 },
-  toggleThumb: { position: 'absolute', top: '2px', width: '18px', height: '18px', borderRadius: '50%', backgroundColor: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', transition: 'transform 0.2s' },
-  toast: { position: 'absolute', top: '12px', left: '16px', right: '16px', backgroundColor: '#1e3a8a', borderRadius: '10px', padding: '12px 16px', zIndex: 99 },
-  toastText: { fontSize: '13px', color: '#fff', fontWeight: '600', margin: 0, textAlign: 'center' },
-};

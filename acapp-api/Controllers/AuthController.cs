@@ -61,6 +61,14 @@ namespace acapp_api.Controllers
             return Ok(users.ToArray());
         }
 
+        [HttpGet("user-activity")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetUserActivity([FromQuery] int limit = 100)
+        {
+            var activity = await _authService.GetUserActivityAsync(limit);
+            return Ok(activity);
+        }
+
         [HttpGet("users/me")]
         [Authorize]
         public async Task<IActionResult> GetMe([FromQuery] string email)
@@ -79,14 +87,21 @@ namespace acapp_api.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateAdminUser([FromBody] AdminCreateUserRequest request)
         {
+            if (!TryGetAuthenticatedUserId(out var adminUserId))
+                return Unauthorized(new { message = "Your session is invalid. Please sign in again." });
+
             try
             {
-                var user = await _authService.CreateAdminUserAsync(request);
+                var user = await _authService.CreateAdminUserAsync(request, adminUserId);
                 return Ok(user);
             }
             catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
             }
         }
 

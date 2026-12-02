@@ -11,6 +11,7 @@ namespace acapp_api.Data
         }
 
                 public DbSet<User> Users { get; set; }
+                public DbSet<UserActivityEvent> UserActivityEvents { get; set; }
                 public DbSet<Subject> Subjects { get; set; }
                 public DbSet<SubjectEnrollment> SubjectEnrollments { get; set; }
                 public DbSet<SubjectJoinRequest> SubjectJoinRequests { get; set; }
@@ -45,6 +46,20 @@ namespace acapp_api.Data
                         entity.Property(u => u.IsActive).IsRequired().HasDefaultValue(true);
                         entity.HasIndex(u => u.Username).IsUnique();
                         entity.HasIndex(u => u.Email).IsUnique();
+                    });
+
+                    modelBuilder.Entity<UserActivityEvent>(entity =>
+                    {
+                        entity.HasKey(activity => activity.Id);
+                        entity.Property(activity => activity.ActorUsername).IsRequired().HasMaxLength(50);
+                        entity.Property(activity => activity.ActorRole).IsRequired().HasMaxLength(20);
+                        entity.Property(activity => activity.TargetUsername).IsRequired().HasMaxLength(50);
+                        entity.Property(activity => activity.TargetRole).IsRequired().HasMaxLength(20);
+                        entity.Property(activity => activity.Action).IsRequired().HasMaxLength(40);
+                        entity.Property(activity => activity.Details).IsRequired().HasMaxLength(250);
+                        entity.HasIndex(activity => activity.OccurredAtUtc);
+                        entity.HasIndex(activity => activity.ActorUserId);
+                        entity.HasIndex(activity => activity.TargetUserId);
                     });
 
                     modelBuilder.Entity<Subject>(entity =>

@@ -119,62 +119,71 @@ export default function AdminDashboard() {
 
         {dataError && <p role="alert" style={s.error}>{dataError}</p>}
 
-        {/* Account distribution */}
-        <div className="admin-page-card" style={s.card}>
-          <p style={s.cardTitle}>Account distribution</p>
-          <div style={s.chart}>
-            {[
-              { label: 'Students', count: studentCount },
-              { label: 'Faculty', count: facultyCount },
-              { label: 'Admins', count: users.filter(user => user.role === 'Admin').length },
-            ].map((item, i) => {
-              const barH = Math.max(6, (item.count / maxRoleCount) * 74);
-              return (
-                <div key={item.label} style={s.barCol}>
-                  <span style={s.barCount}>{loading ? '—' : item.count.toLocaleString()}</span>
-                  <div style={{ ...s.bar, height: `${barH}px`, backgroundColor: i === 0 ? '#2563eb' : '#bfdbfe' }} />
-                  <span style={s.barDay}>{item.label}</span>
-                </div>
-              );
-            })}
+        {/* System Quick Actions */}
+        <section className="admin-dashboard-quick">
+          <p className="admin-dashboard-section-title">System Quick Actions</p>
+          <div style={s.actionGrid} className="admin-dashboard-quick-actions">
+            {quickActions.map((a, i) => (
+              <button key={i} className="admin-dashboard-quick-action" style={s.actionBtn} onClick={() => navigate(a.route)}>{a.label}</button>
+            ))}
           </div>
-        </div>
+        </section>
 
-        {/* Recent registrations */}
-        <div className="admin-page-card" style={s.card}>
-          <p style={s.cardTitle}>Recent registrations</p>
-          {loading && <p style={s.empty}>Loading accounts...</p>}
-          {!loading && recentUsers.length === 0 && <p style={s.empty}>No account records yet.</p>}
-          {recentUsers.map((user, i) => (
-            <div key={i} style={{ ...s.activityRow, paddingTop: i === 0 ? 0 : '10px', borderTopWidth: i === 0 ? 0 : 1 }}>
-              <div style={s.dot} />
-              <div>
-                <p style={s.actTitle}>{user.role} · {user.firstName} {user.lastName}</p>
-                <p style={s.actTime}>
-                  {user.createdAt ? new Date(user.createdAt).toLocaleString() : 'Registration date unavailable'}
-                </p>
+        <div className="admin-dashboard-main">
+          <div className="admin-dashboard-column">
+            {/* Account distribution */}
+            <div className="admin-page-card" style={s.card}>
+              <p style={s.cardTitle}>Account distribution</p>
+              <div style={s.chart}>
+                {[
+                  { label: 'Students', count: studentCount },
+                  { label: 'Faculty', count: facultyCount },
+                  { label: 'Admins', count: users.filter(user => user.role === 'Admin').length },
+                ].map((item, i) => {
+                  const barH = Math.max(6, (item.count / maxRoleCount) * 74);
+                  return (
+                    <div key={item.label} style={s.barCol}>
+                      <span style={s.barCount}>{loading ? '—' : item.count.toLocaleString()}</span>
+                      <div style={{ ...s.bar, height: `${barH}px`, backgroundColor: i === 0 ? '#2563eb' : '#bfdbfe' }} />
+                      <span style={s.barDay}>{item.label}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          ))}
-        </div>
-
-        {/* System Quick Actions */}
-        <div className="admin-page-card" style={s.card}>
-          <p style={s.cardTitle}>System Quick Actions</p>
-          <div style={s.actionGrid}>
-            {quickActions.map((a, i) => (
-              <button key={i} style={s.actionBtn} onClick={() => navigate(a.route)}>{a.label}</button>
-            ))}
           </div>
-        </div>
 
-        {/* Administrative Services */}
-        <div className="admin-page-card" style={s.card}>
-          <p style={s.cardTitle}>Administrative Services</p>
-          <div style={s.actionGrid}>
-            {adminServices.map((a, i) => (
-              <button key={i} style={s.serviceBtn} onClick={() => navigate(a.route)}>{a.label}</button>
-            ))}
+          <div className="admin-dashboard-column">
+            {/* Recent registrations */}
+            <div className="admin-page-card" style={s.card}>
+              <p style={s.cardTitle}>Recent registrations</p>
+              {loading && <p style={s.empty}>Loading accounts...</p>}
+              {!loading && recentUsers.length === 0 && <p style={s.empty}>No account records yet.</p>}
+              {recentUsers.map((user, i) => (
+                <div key={i} style={{ ...s.activityRow, paddingTop: i === 0 ? 0 : '10px', borderTopWidth: i === 0 ? 0 : 1 }}>
+                  <div style={s.dot} />
+                  <div>
+                    <p style={s.actTitle}>{user.role} · {user.firstName} {user.lastName}</p>
+                    <p style={s.actTime}>
+                      {user.createdAt ? new Date(user.createdAt).toLocaleString() : 'Registration date unavailable'}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              <button style={s.activityLink} onClick={() => navigate('/admin/activity')}>
+                View user activity
+              </button>
+            </div>
+
+            {/* Administrative Services */}
+            <div className="admin-page-card" style={s.card}>
+              <p style={s.cardTitle}>Administrative Services</p>
+              <div style={s.actionGrid}>
+                {adminServices.map((a, i) => (
+                  <button key={i} className="admin-dashboard-service-action" style={s.serviceBtn} onClick={() => navigate(a.route)}>{a.label}</button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -211,6 +220,7 @@ const s = {
   dot:          { width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2563eb', marginTop: '4px', flexShrink: 0 },
   actTitle:     { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
   actTime:      { fontSize: '11px', color: '#9ca3af', margin: 0 },
+  activityLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginTop: '8px', padding: '10px 0 0', border: 'none', borderTop: '1px solid #f3f4f6', background: 'none', color: '#2563eb', fontSize: '12px', fontWeight: '700', textAlign: 'left', cursor: 'pointer' },
   actionGrid:   { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' },
   actionBtn:    { backgroundColor: '#f3f4f6', border: 'none', borderRadius: '10px', padding: '12px 8px', fontSize: '12px', fontWeight: '600', color: '#2563eb', cursor: 'pointer', textAlign: 'left' },
   serviceBtn:   { backgroundColor: '#eff6ff', border: 'none', borderRadius: '10px', padding: '12px 8px', fontSize: '12px', fontWeight: '600', color: '#2563eb', cursor: 'pointer', textAlign: 'left' },

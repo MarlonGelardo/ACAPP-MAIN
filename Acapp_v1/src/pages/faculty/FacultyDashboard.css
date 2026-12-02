@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap');
-
 /* =====================================================
    ACAPP · Faculty Dashboard
    Navy / royal / sky blue with an academic-gold accent
@@ -8,8 +6,8 @@
 /* ---------- Design tokens (page + portal layer) ---------- */
 .faculty-dashboard-page,
 .faculty-dashboard-layer {
-  --fac-display: 'Bebas Neue', 'Oswald', Impact, sans-serif;
-  --fac-text: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fac-display: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --fac-text: system-ui, 'Segoe UI', Roboto, sans-serif;
 
   --fac-navy: #0a2a5e;
   --fac-royal: #1d5eab;
@@ -23,8 +21,8 @@
   --fac-blue: #2563eb;
 
   --fac-radius: 16px;
-  --fac-shadow-sm: 0 1px 3px rgba(15, 35, 71, 0.05), 0 1px 2px rgba(15, 35, 71, 0.03);
-  --fac-shadow-md: 0 12px 24px -10px rgba(15, 35, 71, 0.16);
+  --fac-shadow-sm: 0 2px 8px rgba(15, 35, 71, 0.04);
+  --fac-shadow-md: 0 4px 12px rgba(15, 35, 71, 0.07);
   --fac-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   font-family: var(--fac-text);
@@ -32,38 +30,23 @@
 }
 
 .faculty-dashboard-page {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 146px;
-  margin-bottom: 18px;
-  padding: 24px 28px;
-  overflow: visible;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 22px;
-
+  width: 100%;
+  min-height: 100%;
+  padding: 24px 28px 28px;
+  color: var(--fac-ink);
   background:
     radial-gradient(circle at 96% 2%, rgba(116, 188, 255, 0.22), transparent 24%),
     radial-gradient(circle at 0% 40%, rgba(29, 94, 171, 0.06), transparent 28%),
     linear-gradient(180deg, #eaf5ff 0%, #f5f9fd 40%, #edf6fa 100%);
 }
 
+.faculty-dashboard-shell {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+}
+
 .faculty-dashboard-hero::after {
-  position: absolute;
-  z-index: -1;
-  right: 24%;
-  bottom: -96px;
-  width: 280px;
-  height: 190px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
-  clip-path: inset(0 0 96px 0);
-  content: '';
-  pointer-events: none;
-  transform: rotate(-24deg);
+  content: none;
 }
 
 .faculty-dashboard-page h1,
@@ -87,11 +70,10 @@
 
 .faculty-dashboard-block-title {
   color: var(--fac-ink);
-  font-family: var(--fac-display);
-  font-size: 26px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
 
 /* =====================================================
@@ -101,21 +83,16 @@
   position: relative;
   z-index: 20; /* lets the notification dropdown overlap the sections below */
   margin-bottom: 18px;
-  padding: 20px 22px 24px;
-  border-radius: 24px;
+  padding: 20px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
   background: linear-gradient(128deg, #081f48 0%, #123b77 38%, #1d5eab 70%, #2f86cd 100%);
-  box-shadow: 0 22px 40px -16px rgba(10, 42, 94, 0.6);
-  animation: fac-rise 700ms var(--fac-ease) backwards;
+  box-shadow: 0 6px 18px rgba(10, 42, 94, 0.14);
 }
 
 /* decorative layer is clipped; the hero itself is not (dropdown needs room) */
 .faculty-dashboard-hero-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
+  display: none;
 }
 
 .faculty-dashboard-paper {
@@ -217,7 +194,7 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .faculty-dashboard-hero-top {
@@ -276,12 +253,10 @@
 
 .faculty-dashboard-title {
   color: #fff;
-  font-family: var(--fac-display);
-  font-size: clamp(56px, 15vw, 84px);
-  font-weight: 400;
-  letter-spacing: 0.025em;
-  line-height: 0.88;
-  animation: fac-rise 800ms 120ms var(--fac-ease) both;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
 }
 
 .faculty-dashboard-greeting {
@@ -335,27 +310,22 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 52px;
-  padding: 0 24px 0 14px;
+  min-height: 42px;
+  padding: 0 16px 0 12px;
   overflow: hidden;
   border: 0;
-  border-radius: 16px;
+  border-radius: 12px;
   background: #fff;
   color: #123b77;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(242, 181, 68, 0);
-  transition: transform 220ms var(--fac-ease), box-shadow 220ms ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  transition: box-shadow 160ms ease, background-color 160ms ease;
 }
 
 .faculty-dashboard-primary-action::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 35%, rgba(116, 188, 255, 0.45) 50%, transparent 65%);
-  content: '';
-  transform: translateX(-120%);
-  animation: fac-sheen 6s 2s ease-in-out infinite;
+  content: none;
 }
 
 .faculty-dashboard-plus {
@@ -370,12 +340,10 @@
 }
 
 .faculty-dashboard-primary-action:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.3), 0 0 0 3px rgba(242, 181, 68, 0.55);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
 }
 
-.faculty-dashboard-primary-action:hover .faculty-dashboard-plus { transform: rotate(90deg); }
-.faculty-dashboard-primary-action:active { transform: scale(0.97); }
+.faculty-dashboard-primary-action:active { transform: none; }
 
 /* =====================================================
    Search
@@ -469,18 +437,16 @@
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  padding: 14px 14px 14px 16px;
+  padding: 14px;
   overflow: hidden;
   border: 1px solid var(--fac-line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--fac-surface);
   color: inherit;
   text-align: left;
   cursor: pointer;
   box-shadow: var(--fac-shadow-sm);
-  transition: transform 260ms var(--fac-ease), box-shadow 260ms ease, border-color 260ms ease;
-  animation: fac-rise 650ms var(--fac-ease) both;
-  animation-delay: var(--delay, 0ms);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .faculty-dashboard-insight.is-amber { --i-color: #d97706; --i-bg: #ffedcf; }
@@ -500,25 +466,24 @@
   position: absolute;
   right: -30px;
   bottom: -40px;
-  width: 110px;
-  height: 110px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   background: var(--i-bg);
   content: '';
   opacity: 0.7;
-  transition: transform 500ms var(--fac-ease);
+  transition: opacity 160ms ease;
 }
 
 .faculty-dashboard-insight > * { position: relative; z-index: 1; }
 
 .faculty-dashboard-insight:hover {
-  transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--i-color), transparent 60%);
-  box-shadow: 0 16px 26px -12px color-mix(in srgb, var(--i-color), transparent 50%);
+  border-color: var(--i-color);
+  box-shadow: 0 3px 9px rgba(15, 35, 71, 0.07);
 }
 
-.faculty-dashboard-insight:hover::after { transform: scale(1.5); }
-.faculty-dashboard-insight:active { transform: translateY(-1px) scale(0.98); }
+.faculty-dashboard-insight:hover::after { opacity: 0.45; }
+.faculty-dashboard-insight:active { transform: none; }
 
 .faculty-dashboard-insight-top {
   display: flex;
@@ -536,28 +501,25 @@
   border-radius: 11px;
   background: var(--i-bg);
   color: var(--i-color);
-  transition: transform 320ms var(--fac-ease);
+  transition: none;
 }
-
-.faculty-dashboard-insight:hover .faculty-dashboard-insight-icon { transform: rotate(-8deg) scale(1.1); }
 
 .faculty-dashboard-insight-arrow {
   color: #c3cfdd;
-  transition: color 200ms ease, transform 300ms var(--fac-ease);
+  transition: color 160ms ease;
 }
 
 .faculty-dashboard-insight:hover .faculty-dashboard-insight-arrow {
   color: var(--i-color);
-  transform: translate(3px, -3px);
 }
 
 .faculty-dashboard-insight-value {
   color: var(--fac-ink);
-  font-family: var(--fac-display);
-  font-size: 54px;
+  font-size: 48px;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  line-height: 0.88;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
 }
 
 .faculty-dashboard-insight-label {
@@ -700,31 +662,22 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  min-height: 146px;
-  padding: 16px;
+  gap: 12px;
+  min-height: 132px;
+  padding: 14px;
   overflow: hidden;
   border: 1px solid var(--fac-line);
-  border-radius: var(--fac-radius);
+  border-radius: 14px;
   background: var(--fac-surface);
   color: inherit;
   text-align: left;
   cursor: pointer;
   box-shadow: var(--fac-shadow-sm);
-  transition: transform 260ms var(--fac-ease), box-shadow 260ms ease, border-color 260ms ease;
-  animation: fac-rise 650ms var(--fac-ease) both;
-  animation-delay: calc(640ms + var(--delay, 0ms));
+  transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .faculty-dashboard-stat-card::before {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: radial-gradient(150px circle at var(--mx, 50%) var(--my, 0%), var(--stat-bg), transparent 70%);
-  content: '';
-  opacity: 0;
-  transition: opacity 260ms ease;
-  pointer-events: none;
+  content: none;
 }
 
 .faculty-dashboard-stat-card::after {
@@ -732,26 +685,21 @@
   right: 16px;
   bottom: 0;
   left: 16px;
-  height: 3px;
+  height: 2px;
   border-radius: 3px 3px 0 0;
   background: var(--stat-accent);
   content: '';
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 380ms var(--fac-ease);
+  transform: none;
 }
 
 .faculty-dashboard-stat-card > * { position: relative; z-index: 1; }
 
 .faculty-dashboard-stat-card:hover {
-  transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--stat-accent), transparent 65%);
-  box-shadow: 0 16px 26px -12px color-mix(in srgb, var(--stat-accent), transparent 55%);
+  border-color: var(--stat-accent);
+  box-shadow: 0 3px 9px rgba(15, 35, 71, 0.07);
 }
 
-.faculty-dashboard-stat-card:hover::before { opacity: 1; }
-.faculty-dashboard-stat-card:hover::after { transform: scaleX(1); }
-.faculty-dashboard-stat-card:active { transform: translateY(-1px) scale(0.98); }
+.faculty-dashboard-stat-card:active { transform: none; }
 
 .faculty-dashboard-stat-top {
   display: flex;
@@ -767,30 +715,27 @@
   border-radius: 12px;
   background: var(--stat-bg);
   color: var(--stat-accent);
-  transition: transform 320ms var(--fac-ease);
+  transition: none;
 }
-
-.faculty-dashboard-stat-card:hover .faculty-dashboard-stat-icon { transform: scale(1.1) rotate(-6deg); }
 
 .faculty-dashboard-stat-arrow {
   color: #c3cfdd;
-  transition: color 200ms ease, transform 300ms var(--fac-ease);
+  transition: color 160ms ease;
 }
 
 .faculty-dashboard-stat-card:hover .faculty-dashboard-stat-arrow {
   color: var(--stat-accent);
-  transform: translate(3px, -3px);
 }
 
 .faculty-dashboard-stat-content { margin-top: auto; }
 
 .faculty-dashboard-stat-value {
   color: var(--fac-ink);
-  font-family: var(--fac-display);
-  font-size: 50px;
+  font-size: 34px;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  line-height: 0.9;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
 .faculty-dashboard-stat-label {
@@ -1493,6 +1438,10 @@
   z-index: 1000;
 }
 
+.faculty-dashboard-layer:not(.is-open) {
+  pointer-events: none;
+}
+
 @media (max-width: 760px) {
   .faculty-dashboard-hero {
     align-items: flex-start;
@@ -1541,7 +1490,7 @@
   }
 
   .faculty-dashboard-stat-card {
-    min-height: 146px;
+    min-height: 124px;
     padding: 14px;
   }
 
@@ -1861,6 +1810,10 @@
     transition: transform 380ms var(--fac-ease), opacity 260ms ease;
   }
 
+  .faculty-dashboard-layer.is-open .faculty-dashboard-sheet {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 
   .faculty-dashboard-hero {
     gap: 10px;

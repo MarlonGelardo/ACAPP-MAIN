@@ -56,11 +56,6 @@ const KIND_COLORS = {
   Submission: '#2563eb',
 };
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /* =====================================================
    Icons (Lucide-style, 24px stroke set — no extra dependency)
    ===================================================== */
@@ -113,39 +108,8 @@ function Icon({ name, size = 20, className = '', strokeWidth = 2 }) {
    Reusable pieces
    ===================================================== */
 
-/* Counts up to a number; passes non-numbers (like "—") straight through. */
-function useCountUp(target, duration = 900) {
-  const isNum = typeof target === 'number';
-  const [display, setDisplay] = useState(0);
-  const fromRef = useRef(0);
-
-  useEffect(() => {
-    if (!isNum) return undefined;
-    if (prefersReducedMotion()) {
-      fromRef.current = target;
-      setDisplay(target);
-      return undefined;
-    }
-    const from = fromRef.current;
-    const start = performance.now();
-    let raf;
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const value = Math.round(from + (target - from) * eased);
-      fromRef.current = value;
-      setDisplay(value);
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, isNum, duration]);
-
-  return isNum ? display : target;
-}
-
 function CountUp({ value }) {
-  return <>{useCountUp(value)}</>;
+  return <>{value}</>;
 }
 
 /* Fades a section in the first time it scrolls into view. */
@@ -218,9 +182,9 @@ function Overlay({ open, onClose, title, subtitle, icon, tone = 'blue', children
   useEffect(() => {
     if (open) {
       lastFocus.current = document.activeElement;
-      setMounted(true);
       let inner;
       const outer = requestAnimationFrame(() => {
+        setMounted(true);
         inner = requestAnimationFrame(() => setShown(true));
       });
       return () => {
@@ -228,22 +192,25 @@ function Overlay({ open, onClose, title, subtitle, icon, tone = 'blue', children
         cancelAnimationFrame(inner);
       };
     }
-    setShown(false);
+    const closeFrame = requestAnimationFrame(() => setShown(false));
     const timer = setTimeout(() => {
       setMounted(false);
       if (lastFocus.current && lastFocus.current.focus) lastFocus.current.focus();
     }, 320);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelAnimationFrame(closeFrame);
+      clearTimeout(timer);
+    };
   }, [open]);
 
   useEffect(() => {
-    if (!mounted) return undefined;
+    if (!open) return undefined;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [mounted]);
+  }, [open]);
 
   useEffect(() => {
     if (!shown) return undefined;
@@ -302,12 +269,11 @@ function Overlay({ open, onClose, title, subtitle, icon, tone = 'blue', children
   );
 }
 
-function InsightCard({ icon, tone, label, value, hint, delay, onClick }) {
+function InsightCard({ icon, tone, label, value, hint, onClick }) {
   return (
     <button
       type="button"
       className={`faculty-dashboard-insight is-${tone}`}
-      style={{ '--delay': `${delay}ms` }}
       onClick={onClick}
     >
       <span className="faculty-dashboard-insight-top">
@@ -500,7 +466,7 @@ export default function FacultyDashboard() {
     { label: 'Assignments', value: assignments === null ? '—' : assignments.length, color: '#7c3aed', bg: '#f5f3ff', description: 'Coursework', route: '/faculty/assignments', icon: 'file' },
   ];
 
-  const notificationItems = [
+  const notificationItems = useMemo(() => [
     ...(announcements || []).map((a) => ({
       id: `a-${a.id}`, kind: 'Announcement', title: `Announcement · ${a.title}`,
       description: `${a.subjectCode} · ${a.section}`, at: a.createdAt, route: '/faculty/announcements',
@@ -523,7 +489,7 @@ export default function FacultyDashboard() {
         description: `${a.latestSubmissionStudentName || 'Student'} submitted work.`, at: a.latestSubmissionAt, route: '/faculty/assignments',
       }] : []),
     ]),
-  ];
+  ], [announcements, grades, exams, assignments]);
 
   /* ---------- upcoming academic activity ---------- */
   const upcoming = useMemo(() => {
@@ -557,19 +523,26 @@ export default function FacultyDashboard() {
   const weekMax = Math.max(1, ...weekDays.map((d) => d.count));
   const upcomingShown = selectedDay === null ? upcoming.slice(0, 4) : weekDays[selectedDay].items;
 
-  const weekEnd = startOfDay(new Date());
-  weekEnd.setDate(weekEnd.getDate() + 7);
-  const dueList = upcoming.filter((r) => r.type === 'Assignment' && r.date < weekEnd);
-  const examList = upcoming.filter((r) => r.type === 'Exam');
-  const weekAgo = Date.now() - 7 * 86400000;
-  const submissionList = (assignments || [])
-    .filter((a) => a.latestSubmissionAt && new Date(a.latestSubmissionAt).getTime() >= weekAgo)
-    .sort((a, b) => new Date(b.latestSubmissionAt) - new Date(a.latestSubmissionAt));
+  const dueList = useMemo(() => {
+    const weekEnd = startOfDay(new Date());
+    weekEnd.setDate(weekEnd.getDate() + 7);
+    return upcoming.filter((item) => item.type === 'Assignment' && item.date < weekEnd);
+  }, [upcoming]);
+  const examList = useMemo(() => upcoming.filter((item) => item.type === 'Exam'), [upcoming]);
+  const submissionList = useMemo(() => {
+    const weekAgo = (lastUpdated?.getTime() ?? 0) - 7 * 86400000;
+    return (assignments || [])
+      .filter((assignment) => assignment.latestSubmissionAt && new Date(assignment.latestSubmissionAt).getTime() >= weekAgo)
+      .sort((first, second) => new Date(second.latestSubmissionAt) - new Date(first.latestSubmissionAt));
+  }, [assignments, lastUpdated]);
 
-  const activity = notificationItems
-    .filter((n) => n.at && !Number.isNaN(new Date(n.at).getTime()))
-    .sort((a, b) => new Date(b.at) - new Date(a.at))
-    .slice(0, 5);
+  const activity = useMemo(
+    () => notificationItems
+      .filter((item) => item.at && !Number.isNaN(new Date(item.at).getTime()))
+      .sort((first, second) => new Date(second.at) - new Date(first.at))
+      .slice(0, 5),
+    [notificationItems],
+  );
 
   const quickActions = [
     { label: 'Post assignment', route: '/faculty/assignments', color: '#7c3aed', bg: '#f1ecff', icon: 'file' },
@@ -600,12 +573,6 @@ export default function FacultyDashboard() {
   const goTo = (route) => {
     setPanelOpen(false);
     navigate(route);
-  };
-
-  const trackPointer = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
   };
 
   const updatedLabel = lastUpdated ? timeOf(lastUpdated) : 'Connecting';
@@ -742,19 +709,19 @@ export default function FacultyDashboard() {
           {/* ================= THIS WEEK AT A GLANCE ================= */}
           <section className="faculty-dashboard-glance" aria-label="This week at a glance">
             <InsightCard
-              tone="violet" icon="file" label="Due this week" delay={380}
+              tone="violet" icon="file" label="Due this week"
               value={assignments === null ? '—' : dueList.length}
               hint={nextDue ? `Next: ${nextDue.title}` : 'Nothing due'}
               onClick={() => openPanel('due')}
             />
             <InsightCard
-              tone="amber" icon="calendar" label="Exams ahead" delay={450}
+              tone="amber" icon="calendar" label="Exams ahead"
               value={exams === null ? '—' : examList.length}
               hint={nextExam ? `Next: ${shortDay(nextExam.date)}` : 'None scheduled'}
               onClick={() => openPanel('exams')}
             />
             <InsightCard
-              tone="blue" icon="inbox" label="New submissions" delay={520}
+              tone="blue" icon="inbox" label="New submissions"
               value={assignments === null ? '—' : submissionList.length}
               hint={latestSubmission ? `${latestSubmission.latestSubmissionStudentName || 'Student'} · ${timeAgo(latestSubmission.latestSubmissionAt)}` : 'No new work'}
               onClick={() => openPanel('submissions')}
@@ -797,14 +764,13 @@ export default function FacultyDashboard() {
             </div>
 
             <div className="faculty-dashboard-stat-grid">
-              {overviewCards.map((card, idx) => (
+              {overviewCards.map((card) => (
                 <button
                   type="button"
                   key={card.label}
                   className="faculty-dashboard-stat-card"
-                  style={{ '--stat-accent': card.color, '--stat-bg': card.bg, '--delay': `${idx * 70}ms` }}
+                  style={{ '--stat-accent': card.color, '--stat-bg': card.bg }}
                   onClick={() => navigate(card.route)}
-                  onPointerMove={trackPointer}
                 >
                   <div className="faculty-dashboard-stat-top">
                     <div className="faculty-dashboard-stat-icon"><Icon name={card.icon} size={20} /></div>

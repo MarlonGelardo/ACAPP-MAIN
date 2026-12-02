@@ -1,36 +1,37 @@
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child {
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) {
   box-sizing: border-box;
   width: 100%;
   min-height: 100%;
   padding: 24px 28px 28px !important;
-  color: #172b45;
+  color: #0c2347;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   background:
-    radial-gradient(ellipse at 92% 0%, rgba(191, 219, 254, 0.42), transparent 34%),
-    linear-gradient(145deg, #f3f8ff 0%, #f7faff 48%, #eef5fc 100%) !important;
+    radial-gradient(circle at 96% 2%, rgba(116, 188, 255, 0.22), transparent 24%),
+    radial-gradient(circle at 0% 40%, rgba(29, 94, 171, 0.06), transparent 28%),
+    linear-gradient(180deg, #eaf5ff 0%, #f5f9fd 40%, #edf6fa 100%) !important;
 }
 
 .phone-shell:has(.student-role-navigation) .phone-content > :first-child div[style*="background-color: rgb(255, 255, 255)"][style*="border-radius"] {
-  border: 1px solid #e1eaf4 !important;
-  border-radius: 17px !important;
-  box-shadow: 0 10px 24px rgba(34, 65, 105, 0.06) !important;
+  border: 1px solid #dbe7f3 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 8px rgba(15, 35, 71, 0.04) !important;
 }
 
-.phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page) h1 {
+.phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page):not(.fac-prof-page) h1 {
   color: #172b45 !important;
   font-size: clamp(22px, 2.2vw, 29px) !important;
   font-weight: 800 !important;
   letter-spacing: -0.025em !important;
 }
 
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child h2 {
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) h2 {
   color: #172b45 !important;
   letter-spacing: -0.025em;
 }
 
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child input:not([type='checkbox']):not([type='radio']),
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child select,
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child textarea {
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) input:not([type='checkbox']):not([type='radio']),
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) select,
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) textarea {
   border-color: #dce6f1 !important;
   border-radius: 12px !important;
   background-color: #fbfdff !important;
@@ -38,22 +39,22 @@
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child input:not([type='checkbox']):not([type='radio']):focus,
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child select:focus,
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child textarea:focus {
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) input:not([type='checkbox']):not([type='radio']):focus,
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) select:focus,
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) textarea:focus {
   border-color: #74a8f5 !important;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.13);
   outline: none;
 }
 
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child button:focus-visible,
-.phone-shell:has(.student-role-navigation) .phone-content > :first-child a:focus-visible {
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) button:focus-visible,
+.phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) a:focus-visible {
   outline: 3px solid rgba(59, 130, 246, 0.45);
   outline-offset: 2px;
 }
 
 @media (max-width: 760px) {
-  .phone-shell:has(.student-role-navigation) .phone-content > :first-child {
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) {
     padding: 17px 14px 24px !important;
   }
 
@@ -165,13 +166,13 @@
     line-height: 1.2;
   }
 
-  .phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page) h1 {
+  .phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page):not(.fac-prof-page) h1 {
     font-size: 24px !important;
   }
 }
 
 @media (max-width: 360px) {
-  .phone-shell:has(.student-role-navigation) .phone-content > :first-child {
+  .phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) {
     padding-right: 11px !important;
     padding-left: 11px !important;
   }

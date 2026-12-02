@@ -1,15 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import BottomNav from '../../components/BottomNav';
 import { getStudentSubjects } from '../../services/subjectService';
 import { getScheduledDayIndexes, WEEK_DAYS } from '../../utils/classSchedule';
+import '../faculty/FacultySchedule.css';
 
-function StudentSchedule() {
+const TODAY_INDEX = (new Date().getDay() + 6) % WEEK_DAYS.length;
+
+const ICONS = {
+  clock: <><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>,
+  pin: <><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="3" /></>,
+  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></>,
+  book: <><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></>,
+  calendar: <><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
+  chevron: <path d="m6 9 6 6 6-6" />,
+  arrowRight: <path d="M5 12h14M12 5l7 7-7 7" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  refresh: <><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></>,
+  alert: <><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></>,
+  cap: <><path d="M22 10 12 5 2 10l10 5z" /><path d="M6 12v5c3 2 9 2 12 0v-5" /><path d="M22 10v6" /></>,
+};
+
+function Icon({ name, size = 16, className = '', strokeWidth = 2 }) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+export default function StudentSchedule() {
   const navigate = useNavigate();
   const [subjects, setSubjects] = useState(null);
   const [error, setError] = useState('');
-  const [selectedDayIndex, setSelectedDayIndex] = useState(() => (new Date().getDay() + 6) % WEEK_DAYS.length);
+  const [selectedDayIndex, setSelectedDayIndex] = useState(TODAY_INDEX);
+  const [expandedId, setExpandedId] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -38,185 +65,240 @@ function StudentSchedule() {
       window.clearInterval(intervalId);
       window.removeEventListener('focus', refresh);
     };
-  }, []);
+  }, [retryCount]);
 
+  const dayCounts = useMemo(
+    () => WEEK_DAYS.map((_, dayIndex) =>
+      (subjects || []).filter(subject => getScheduledDayIndexes(subject.schedule).has(dayIndex)).length,
+    ),
+    [subjects],
+  );
+  const maxDayCount = Math.max(1, ...dayCounts);
+  const totalSessions = dayCounts.reduce((sum, count) => sum + count, 0);
+  const busiestIndex = dayCounts.indexOf(Math.max(...dayCounts));
+  const weeklySubjectCount = (subjects || []).filter(
+    subject => getScheduledDayIndexes(subject.schedule).size > 0,
+  ).length;
   const selectedDay = WEEK_DAYS[selectedDayIndex];
-  const daySubjects = subjects?.filter(subject => getScheduledDayIndexes(subject.schedule).has(selectedDayIndex)) ?? [];
+  const daySubjects = (subjects || []).filter(subject =>
+    getScheduledDayIndexes(subject.schedule).has(selectedDayIndex),
+  );
+  const nextClassDay = useMemo(() => {
+    for (let step = 1; step <= WEEK_DAYS.length; step += 1) {
+      const index = (selectedDayIndex + step) % WEEK_DAYS.length;
+      if (dayCounts[index] > 0) return index;
+    }
+    return null;
+  }, [dayCounts, selectedDayIndex]);
+  const selectedDate = useMemo(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - TODAY_INDEX + selectedDayIndex);
+    return date.toLocaleDateString([], { month: 'long', day: 'numeric' });
+  }, [selectedDayIndex]);
+  const hasData = subjects !== null && !error;
+
+  const pickDay = index => {
+    setSelectedDayIndex(index);
+    setExpandedId(null);
+  };
+
+  const onPickerKeyDown = event => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const direction = event.key === 'ArrowRight' ? 1 : -1;
+    const nextIndex = (selectedDayIndex + direction + WEEK_DAYS.length) % WEEK_DAYS.length;
+    pickDay(nextIndex);
+    const buttons = event.currentTarget.querySelectorAll('button');
+    if (buttons[nextIndex]) buttons[nextIndex].focus();
+  };
 
   return (
     <PhoneShell nav={<BottomNav />}>
-      <div style={s.page}>
-        
-        {/* Full-Width Hero */}
-        <div style={s.heroHeader}>
-          <div style={s.heroBlobA} />
-          <div style={s.heroBlobB} />
-          <button className="uniform-btn" style={s.backOnHero} onClick={() => navigate(-1)} aria-label="Go back">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5M12 5l-7 7 7 7"/>
+      <main className="faculty-schedule-page">
+        <header className="faculty-schedule-hero">
+          <div className="faculty-schedule-hero-bg" aria-hidden="true">
+            <span className="faculty-schedule-paper" />
+            <span className="faculty-schedule-blob" />
+            <svg className="faculty-schedule-planner" viewBox="0 0 200 130" fill="none">
+              <rect pathLength="1" x="6" y="10" width="188" height="114" rx="12" style={{ '--d': '0ms' }} />
+              <path pathLength="1" d="M6 40h188" style={{ '--d': '200ms' }} />
+              {[53, 100, 147].map((x, index) => (
+                <path key={x} pathLength="1" d={`M${x} 40v84`} style={{ '--d': `${300 + index * 100}ms` }} />
+              ))}
+              <path pathLength="1" d="M6 82h188" style={{ '--d': '600ms' }} />
+              <path pathLength="1" d="M30 14V4M170 14V4" style={{ '--d': '700ms' }} />
             </svg>
-          </button>
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <p style={s.heroEyebrow}>Academic Calendar</p>
-            <h1 style={s.heroTitle}>Class Schedule</h1>
-            <p style={s.heroSub}>Schedules for your currently enrolled subjects.</p>
+            <Icon name="cap" size={44} strokeWidth={1.6} className="faculty-schedule-float is-cap" />
+            <Icon name="clock" size={34} strokeWidth={1.6} className="faculty-schedule-float is-clock" />
+            <Icon name="book" size={36} strokeWidth={1.6} className="faculty-schedule-float is-book" />
           </div>
-        </div>
 
-        <div className="schedule-content" style={s.content}>
-          {error && (
-            <div role="alert" style={s.errorBanner}>
-              <p style={s.errorText}>{error}</p>
+          <div className="faculty-schedule-heading">
+            <p className="faculty-schedule-eyebrow"><Icon name="calendar" size={14} /> YOUR CLASS WEEK</p>
+            <h1>Class schedule</h1>
+            <p>See your classes, organized by day.</p>
+          </div>
+
+          <div className="faculty-schedule-stats">
+            <div className="faculty-schedule-summary" aria-label={`${weeklySubjectCount} scheduled subjects this week`}>
+              <strong>{weeklySubjectCount}</strong>
+              <span>{weeklySubjectCount === 1 ? 'scheduled subject' : 'scheduled subjects'} this week</span>
             </div>
-          )}
+            {hasData && totalSessions > 0 && (
+              <div className="faculty-schedule-summary is-gold">
+                <strong>{WEEK_DAYS[busiestIndex].slice(0, 3)}</strong>
+                <span>busiest day · {dayCounts[busiestIndex]} {dayCounts[busiestIndex] === 1 ? 'class' : 'classes'}</span>
+              </div>
+            )}
+          </div>
+        </header>
 
-          {subjects === null && !error && (
-            <div style={s.skeletonCard}>
-              <div style={{ ...s.skeletonLine, width: '40%', height: 20, marginBottom: 16 }} />
-              <div style={{ ...s.skeletonLine, width: '100%', height: 60 }} />
+        {error && (
+          <div className="faculty-schedule-error" role="alert">
+            <span className="faculty-schedule-error-icon"><Icon name="alert" size={18} /></span>
+            <p>{error}</p>
+            <button type="button" onClick={() => setRetryCount(count => count + 1)}>
+              <Icon name="refresh" size={14} strokeWidth={2.5} /> Try again
+            </button>
+          </div>
+        )}
+
+        {subjects === null && !error && (
+          <div className="faculty-schedule-loading" role="status">
+            <span className="faculty-schedule-sr">Loading your class schedule...</span>
+            <div className="faculty-schedule-skeleton-days">
+              {WEEK_DAYS.map(day => <span key={day} className="faculty-schedule-skeleton" />)}
             </div>
-          )}
+            <div className="faculty-schedule-skeleton-card" />
+            <div className="faculty-schedule-skeleton-card" />
+          </div>
+        )}
 
-          {subjects?.length === 0 && !error && (
-            <div className="animate-fade-in" style={s.emptyCard}>
-              <p style={s.emptyTitle}>No schedules available</p>
-              <p style={s.emptySub}>You are not enrolled in any approved subjects.</p>
-            </div>
-          )}
+        {hasData && subjects.length === 0 && (
+          <div className="faculty-schedule-message">
+            <span className="faculty-schedule-message-icon"><Icon name="book" size={26} /></span>
+            <h2>No classes assigned yet</h2>
+            <p>Once you are enrolled in a subject, your class schedule will appear here.</p>
+            <button type="button" onClick={() => navigate('/student/classes')}>
+              Browse classes <Icon name="arrowRight" size={15} strokeWidth={2.5} />
+            </button>
+          </div>
+        )}
 
-          {subjects?.length > 0 && (
-            <div className="animate-fade-in">
-              {/* Day Tabs */}
-              <div style={s.dayButtons} role="group" aria-label="Choose a day">
-                {WEEK_DAYS.map((day, dayIndex) => (
+        {hasData && subjects.length > 0 && (
+          <>
+            <div className="faculty-schedule-day-picker" role="group" aria-label="Choose a day" onKeyDown={onPickerKeyDown}>
+              {WEEK_DAYS.map((day, dayIndex) => {
+                const selected = selectedDayIndex === dayIndex;
+                const count = dayCounts[dayIndex];
+                return (
                   <button
                     key={day}
                     type="button"
-                    className="uniform-btn"
-                    style={{ ...s.dayButton, ...(selectedDayIndex === dayIndex ? s.selectedDayButton : {}) }}
-                    onClick={() => setSelectedDayIndex(dayIndex)}
-                    aria-label={day}
-                    aria-pressed={selectedDayIndex === dayIndex}
-                    title={day}
+                    className={`faculty-schedule-day${selected ? ' is-selected' : ''}${dayIndex === TODAY_INDEX ? ' is-today' : ''}${count === 0 ? ' is-empty' : ''}`}
+                    style={{ '--i': dayIndex, '--load': `${count === 0 ? 4 : 10 + (count / maxDayCount) * 90}%` }}
+                    onClick={() => pickDay(dayIndex)}
+                    aria-label={`${day}, ${count} ${count === 1 ? 'class' : 'classes'}${dayIndex === TODAY_INDEX ? ', today' : ''}`}
+                    aria-pressed={selected}
                   >
-                    {day.slice(0, 3)}
+                    <span className="faculty-schedule-day-name">{day.slice(0, 3)}</span>
+                    <span className="faculty-schedule-day-count">{count}</span>
+                    <span className="faculty-schedule-day-load" aria-hidden="true"><span /></span>
+                    {dayIndex === TODAY_INDEX && <small>Today</small>}
                   </button>
-                ))}
+                );
+              })}
+            </div>
+
+            <section className="faculty-schedule-day-section" aria-labelledby="student-schedule-day-title">
+              <div className="faculty-schedule-day-heading">
+                <div>
+                  <p className="faculty-schedule-eyebrow is-muted">DAILY OVERVIEW · {selectedDate.toUpperCase()}</p>
+                  <h2 id="student-schedule-day-title" key={selectedDayIndex}>
+                    {selectedDay}
+                    {selectedDayIndex === TODAY_INDEX && <span className="faculty-schedule-today-tag">Today</span>}
+                  </h2>
+                </div>
+                <span className="faculty-schedule-day-pill" key={`c-${selectedDayIndex}`}>
+                  {daySubjects.length} {daySubjects.length === 1 ? 'class' : 'classes'}
+                </span>
               </div>
 
-              {/* Classes for Selected Day */}
-              <section style={s.selectedDaySection} aria-labelledby="selected-schedule-day">
-                <h2 id="selected-schedule-day" style={s.dayTitle}>{selectedDay}</h2>
-                
-                {daySubjects.length > 0 ? (
-                  <div style={s.dayClasses}>
-                    {daySubjects.map((subject, idx) => (
-                      <button
+              {daySubjects.length > 0 ? (
+                <div className="faculty-schedule-list" key={selectedDayIndex}>
+                  {daySubjects.map((subject, index) => {
+                    const open = expandedId === subject.id;
+                    const meetsOn = [...getScheduledDayIndexes(subject.schedule)].sort((a, b) => a - b);
+                    return (
+                      <article
                         key={subject.id}
-                        className="uniform-btn uniform-card"
-                        style={{ ...s.classCard, animationDelay: `${idx * 0.05}s` }}
-                        onClick={() => navigate(`/student/class/${encodeURIComponent(subject.code)}`)}
+                        className={`faculty-schedule-card${index % 2 ? ' is-violet' : ''}${open ? ' is-open' : ''}`}
+                        style={{ '--delay': `${index * 70}ms` }}
                       >
-                        <div style={s.classHeader}>
-                          <span style={s.classCode}>{subject.code} · {subject.section}</span>
-                          <span style={s.classRoom}>{subject.room}</span>
-                        </div>
-                        <h3 style={s.className}>{subject.name}</h3>
-                        <div style={s.classMetaRow}>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                          <span style={s.classSchedule}>{subject.schedule}</span>
-                        </div>
-                        <div style={s.classMetaRow}>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                          <span style={s.classFaculty}>{subject.facultyName}</span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div style={s.noClassesWrap}>
-                    <p style={s.noClasses}>No subjects scheduled for {selectedDay}.</p>
-                  </div>
-                )}
-              </section>
-            </div>
-          )}
-        </div>
-      </div>
+                        <div className="faculty-schedule-card-accent" aria-hidden="true" />
+                        <div className="faculty-schedule-card-body">
+                          <button
+                            type="button"
+                            className="faculty-schedule-card-main"
+                            aria-expanded={open}
+                            onClick={() => setExpandedId(open ? null : subject.id)}
+                          >
+                            <span className="faculty-schedule-card-content">
+                              <span className="faculty-schedule-course-heading">
+                                <span className="faculty-schedule-course-code">{subject.code}</span>
+                                <span className="faculty-schedule-section">{subject.section}</span>
+                              </span>
+                              <h3>{subject.name}</h3>
+                              <span className="faculty-schedule-time"><Icon name="clock" size={14} /> {subject.schedule}</span>
+                              <span className="faculty-schedule-meta">
+                                <span><Icon name="pin" size={13} /> {subject.room || 'Room not specified'}</span>
+                                <span><Icon name="users" size={13} /> {subject.facultyName || 'Faculty not listed'}</span>
+                              </span>
+                            </span>
+                            <Icon name="chevron" size={18} strokeWidth={2.5} className="faculty-schedule-chevron" />
+                          </button>
 
-      {/* THIS FORCES THE BLACK BOX TO GO AWAY AND FIXES THE SQUISHED TEXT */}
-      <style>{`
-        /* Fixes the text being pushed to the left */
-        .schedule-content {
-          padding: 0 32px !important;
-          margin: 0 auto !important;
-          max-width: 100% !important;
-        }
-
-        /* Kills the black outline on buttons */
-        .schedule-content button {
-          outline: none !important;
-          box-shadow: none !important;
-          -webkit-tap-highlight-color: transparent !important;
-        }
-
-        /* Keeps the blue box for keyboard accessibility only */
-        .schedule-content button:focus-visible {
-          outline: 2px solid #2563eb !important;
-          outline-offset: 2px !important;
-        }
-      `}</style>
+                          <div className="faculty-schedule-expand">
+                            <div className="faculty-schedule-expand-inner">
+                              <p className="faculty-schedule-expand-label">Meets on</p>
+                              <div className="faculty-schedule-meet-days">
+                                {meetsOn.map(index => (
+                                  <button
+                                    key={index}
+                                    type="button"
+                                    className={`faculty-schedule-meet-chip${index === selectedDayIndex ? ' is-current' : ''}`}
+                                    onClick={() => pickDay(index)}
+                                  >
+                                    {WEEK_DAYS[index].slice(0, 3)}
+                                  </button>
+                                ))}
+                              </div>
+                              <button type="button" className="faculty-schedule-link" onClick={() => navigate(`/student/class/${encodeURIComponent(subject.code)}`)}>
+                                Open class <Icon name="arrowRight" size={14} strokeWidth={2.5} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="faculty-schedule-empty" key={`e-${selectedDayIndex}`}>
+                  <span className="faculty-schedule-empty-icon" aria-hidden="true"><Icon name="sun" size={22} /></span>
+                  <h3>No classes scheduled</h3>
+                  <p>You have no subjects listed for {selectedDay}.</p>
+                  {nextClassDay !== null && (
+                    <button type="button" className="faculty-schedule-link is-solid" onClick={() => pickDay(nextClassDay)}>
+                      Jump to {WEEK_DAYS[nextClassDay]} <Icon name="arrowRight" size={14} strokeWidth={2.5} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </main>
     </PhoneShell>
   );
 }
-
-/* ─────────── STYLES ─────────── */
-const s = {
-  page: { backgroundColor: '#f4fafd', minHeight: '100vh', paddingBottom: 24 },
-  content: { padding: '0 32px', width: '100%', boxSizing: 'border-box' },
-
-  /* HERO */
-  heroHeader: { position: 'relative', padding: '32px', background: 'linear-gradient(135deg, #dff2f8 0%, #c7eaf3 55%, #b3e2ef 100%)', borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden', marginBottom: 24 },
-  heroBlobA: { position: 'absolute', width: 250, height: 250, borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,0.22) 0%, rgba(6,182,212,0) 70%)', top: -70, right: -50 },
-  heroBlobB: { position: 'absolute', width: 200, height: 200, borderRadius: '50%', background: 'radial-gradient(circle, rgba(37,99,235,0.18) 0%, rgba(37,99,235,0) 70%)', bottom: -60, left: -30 },
-  backOnHero: { width: 36, height: 36, borderRadius: 12, border: 'none', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', marginBottom: 16, position: 'relative', zIndex: 1, boxShadow: '0 2px 6px rgba(15,20,25,0.08)' },
-  heroEyebrow: { fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: '#0891b2', textTransform: 'uppercase', margin: '0 0 4px' },
-  heroTitle: { fontSize: 26, fontWeight: 800, color: '#0f1419', margin: '0 0 4px', letterSpacing: -0.5 },
-  heroSub: { fontSize: 13, color: '#4b5563', margin: 0, fontWeight: 500 },
-
-  /* DAY TABS */
-  dayButtons: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, marginBottom: 20 },
-  dayButton: { backgroundColor: '#fff', border: '1.5px solid #dbeafe', borderRadius: 12, padding: '12px 0', color: '#475569', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center', outline: 'none' },
-  selectedDayButton: { backgroundColor: '#2563eb', borderColor: '#2563eb', color: '#fff', boxShadow: '0 4px 12px rgba(37,99,235,0.28)', outline: 'none' },
-
-  /* CONTENT SECTION */
-  selectedDaySection: { backgroundColor: '#fff', borderRadius: 18, padding: '24px', boxShadow: '0 4px 18px rgba(15,20,25,0.06)' },
-  dayTitle: { fontSize: 20, fontWeight: 800, color: '#0f1419', margin: '0 0 20px', letterSpacing: -0.3 },
-  dayClasses: { display: 'flex', flexDirection: 'column', gap: 12 },
-  
-  /* CLASS CARDS */
-  classCard: { width: '100%', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: '16px 20px', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 6, outline: 'none' },
-  classHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
-  classCode: { fontSize: 12, fontWeight: 700, color: '#2563eb', letterSpacing: 0.5 },
-  classRoom: { fontSize: 12, fontWeight: 700, color: '#ea580c', backgroundColor: '#fff7ed', padding: '2px 8px', borderRadius: 20 },
-  className: { fontSize: 16, fontWeight: 700, color: '#0f1419', margin: '0 0 4px' },
-  classMetaRow: { display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 },
-  classSchedule: { fontSize: 13, fontWeight: 600, color: '#475569' },
-  classFaculty: { fontSize: 13, color: '#64748b' },
-
-  /* EMPTY & SKELETON */
-  noClassesWrap: { padding: '32px 0', textAlign: 'center' },
-  noClasses: { fontSize: 14, color: '#9ca3af', margin: 0, fontWeight: 500 },
-  emptyCard: { backgroundColor: '#fff', borderRadius: 18, padding: '48px 24px', textAlign: 'center', boxShadow: '0 4px 18px rgba(15,20,25,0.06)' },
-  emptyTitle: { fontSize: 16, fontWeight: 700, color: '#0f1419', margin: '0 0 4px' },
-  emptySub: { fontSize: 14, color: '#6b7280', margin: 0, lineHeight: 1.5 },
-  
-  skeletonCard: { backgroundColor: '#fff', borderRadius: 18, padding: '24px', boxShadow: '0 4px 18px rgba(15,20,25,0.06)' },
-  skeletonLine: { height: 12, borderRadius: 6, background: 'linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s infinite' },
-
-  /* BANNERS */
-  errorBanner: { display: 'flex', alignItems: 'flex-start', gap: 10, background: '#fef2f2', borderRadius: 12, padding: '14px 16px', marginBottom: 16, border: '1px solid #fecaca' },
-  errorText: { fontSize: 13, lineHeight: 1.45, color: '#b91c1c', margin: 0, overflowWrap: 'anywhere' },
-};
-
-export default StudentSchedule;

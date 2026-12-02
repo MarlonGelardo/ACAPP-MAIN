@@ -86,73 +86,63 @@ export default function StudentDashboard() {
 
   const enrolled = subjects !== null && subjects.length > 0;
   const sections = subjects ? [...new Set(subjects.map(subject => subject.section))].join(', ') : '';
-  const hasError = prefix => errors.some(error => error.startsWith(prefix));
   const upcomingExams = exams?.filter(exam => new Date(exam.startsAt) >= new Date()) || [];
   const upcomingAssignments = assignments?.filter(assignment => new Date(assignment.dueAt) >= new Date()) || [];
-  const recordSubtitle = (records, errorPrefix, label) => {
-    if (records === null) return hasError(errorPrefix) ? 'Unavailable' : 'Loading…';
-    return `${records.length} ${label}`;
-  };
-  const services = [
+  const recordCount = records => records === null ? '—' : records.length;
+  const academicTools = [
     {
-      label: 'My classes',
-      sub: recordSubtitle(subjects, 'Classes could not be loaded', 'enrolled'),
-      bg: '#eff6ff',
+      label: 'My Classes',
+      value: recordCount(subjects),
+      description: 'Approved schedules',
+      accent: '#4f46e5',
+      background: '#eef2ff',
       route: '/student/classes',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>,
-    },
-    {
-      label: 'My grades',
-      sub: recordSubtitle(grades, 'Grades could not be loaded', 'published'),
-      bg: '#f0fdf4',
-      route: '/student/grades',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>,
-    },
-    {
-      label: 'Class schedule',
-      sub: recordSubtitle(subjects, 'Classes could not be loaded', 'schedules'),
-      bg: '#ecfeff',
-      route: '/student/schedule',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0891b2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
-    },
-    {
-      label: 'Assignments',
-      sub: recordSubtitle(assignments, 'Assignments could not be loaded', 'assignments'),
-      bg: '#fff7ed',
-      route: '/student/deadlines',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
-    },
-    {
-      label: 'Submissions',
-      sub: assignments === null
-        ? (hasError('Assignments could not be loaded') ? 'Unavailable' : 'Loading…')
-        : `${assignments.filter(assignment => assignment.isSubmitted).length} submitted`,
-      bg: '#f5f3ff',
-      route: '/student/deadlines',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
-    },
-    {
-      label: 'Academic files',
-      sub: recordSubtitle(materials, 'Learning materials could not be loaded', 'shared files'),
-      bg: '#f0fdf4',
-      route: '/student/learning-materials',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>,
-    },
-    {
-      label: 'Exam schedule',
-      sub: exams === null
-        ? (hasError('Exams could not be loaded') ? 'Unavailable' : 'Loading…')
-        : `${upcomingExams.length} upcoming`,
-      bg: '#fff7ed',
-      route: '/student/exams',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>,
     },
     {
       label: 'Announcements',
-      sub: recordSubtitle(announcements, 'Announcements could not be loaded', 'updates'),
-      bg: '#eff6ff',
+      value: recordCount(announcements),
+      description: 'Updates shared',
+      accent: '#059669',
+      background: '#ecfdf5',
       route: '/student/announcements',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>,
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11v2a2 2 0 002 2h2l9 4V5l-9 4H5a2 2 0 00-2 2z"/><path d="M7 15l2 6h3l-2-5"/><path d="M18 9a4 4 0 010 6"/></svg>,
+    },
+    {
+      label: 'Modules',
+      value: recordCount(materials),
+      description: 'Learning resources',
+      accent: '#2563eb',
+      background: '#eff6ff',
+      route: '/student/learning-materials',
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>,
+    },
+    {
+      label: 'Grades',
+      value: recordCount(grades),
+      description: 'Grade records',
+      accent: '#0d9488',
+      background: '#f0fdfa',
+      route: '/student/grades',
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d9488" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>,
+    },
+    {
+      label: 'Exams',
+      value: recordCount(exams),
+      description: 'Assessments',
+      accent: '#d97706',
+      background: '#fffbeb',
+      route: '/student/exams',
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+    },
+    {
+      label: 'Assignments',
+      value: recordCount(assignments),
+      description: 'Coursework',
+      accent: '#7c3aed',
+      background: '#f5f3ff',
+      route: '/student/deadlines',
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>,
     },
   ];
   const notificationItems = [
@@ -257,18 +247,37 @@ export default function StudentDashboard() {
 
         {enrolled && (
           <>
-            <p className="student-dashboard-section-kicker" style={s.svcHeader}>YOUR ACADEMIC TOOLS</p>
-            <div style={s.serviceGrid} className="student-dashboard-service-grid">
-              {services.map(item => (
-                <button key={item.label} style={s.svcCard} className="student-dashboard-service-card" onClick={() => navigate(item.route, item.route === '/student/exams' ? { state: { returnTo: '/student' } } : undefined)}>
-                  <div style={{ ...s.svcIconWrap, backgroundColor: item.bg }}>{item.icon}</div>
-                  <p style={s.svcLabel}>{item.label}</p>
-                  <p style={s.svcSub}>{item.sub}</p>
-                </button>
-              ))}
-            </div>
+            <section className="student-dashboard-overview" aria-label="Academic tools">
+              <div className="student-dashboard-overview-heading">
+                <h2 className="student-dashboard-overview-title">Academic tools</h2>
+              </div>
+              <div className="student-dashboard-tool-grid">
+                {academicTools.map(item => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="student-dashboard-tool-card"
+                    style={{ '--tool-accent': item.accent, '--tool-bg': item.background }}
+                    onClick={() => navigate(item.route, item.route === '/student/exams' ? { state: { returnTo: '/student' } } : undefined)}
+                  >
+                    <span className="student-dashboard-tool-top">
+                      <span className="student-dashboard-tool-icon">{item.icon}</span>
+                      <svg className="student-dashboard-tool-arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M7 17 17 7M7 7h10v10" />
+                      </svg>
+                    </span>
+                    <span className="student-dashboard-tool-content">
+                      <span className="student-dashboard-tool-value">{item.value}</span>
+                      <span className="student-dashboard-tool-label">{item.label}</span>
+                      <span className="student-dashboard-tool-description">{item.description}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
 
-            <div style={s.section} className="student-dashboard-section">
+            <div className="student-dashboard-main">
+              <div style={s.section} className="student-dashboard-section is-schedules">
               <div style={s.sectionRow} className="student-dashboard-section-heading">
                 <span style={s.sectionTitle} className="student-dashboard-section-title">My class schedules</span>
                 <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/schedule')}>View All</button>
@@ -283,7 +292,7 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            <div style={s.section} className="student-dashboard-section">
+              <div style={s.section} className="student-dashboard-section is-grades">
               <div style={s.sectionRow} className="student-dashboard-section-heading">
                 <span style={s.sectionTitle} className="student-dashboard-section-title">Recent grades</span>
                 <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/grades')}>View All</button>
@@ -304,7 +313,7 @@ export default function StudentDashboard() {
               )}
             </div>
 
-            <div style={s.section} className="student-dashboard-section">
+              <div style={s.section} className="student-dashboard-section is-exams">
               <div style={s.sectionRow} className="student-dashboard-section-heading">
                 <span style={s.sectionTitle} className="student-dashboard-section-title">Upcoming exams</span>
                 <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/exams', { state: { returnTo: '/student' } })}>View All</button>
@@ -332,7 +341,7 @@ export default function StudentDashboard() {
               )}
             </div>
 
-            <div style={s.section} className="student-dashboard-section">
+              <div style={s.section} className="student-dashboard-section is-announcements">
               <div style={s.sectionRow} className="student-dashboard-section-heading">
                 <span style={s.sectionTitle} className="student-dashboard-section-title">Recent announcements</span>
                 <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/announcements')}>View All</button>
@@ -361,7 +370,7 @@ export default function StudentDashboard() {
               )}
             </div>
 
-            <div style={s.section} className="student-dashboard-section">
+              <div style={s.section} className="student-dashboard-section is-deadlines">
               <div style={s.sectionRow} className="student-dashboard-section-heading">
                 <span style={s.sectionTitle} className="student-dashboard-section-title">Upcoming deadlines</span>
                 <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/deadlines')}>View All</button>
@@ -389,7 +398,7 @@ export default function StudentDashboard() {
               )}
             </div>
 
-            <div style={s.section} className="student-dashboard-section">
+              <div style={s.section} className="student-dashboard-section is-materials">
               <div style={s.sectionRow} className="student-dashboard-section-heading">
                 <span style={s.sectionTitle} className="student-dashboard-section-title">Recently shared materials</span>
                 <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/learning-materials')}>View All</button>
@@ -408,6 +417,7 @@ export default function StudentDashboard() {
               ) : (
                 <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{errors.some(error => error.startsWith('Learning materials could not be loaded')) ? 'Learning materials are unavailable.' : 'No materials have been shared yet.'}</p></div>
               )}
+              </div>
             </div>
 
           </>
@@ -431,12 +441,6 @@ const s = {
   pendingButton: { backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '20px', padding: '8px 14px', fontSize: '11px', fontWeight: '700', cursor: 'pointer', marginTop: '10px' },
   errorCard: { backgroundColor: '#fef2f2', borderRadius: '12px', padding: '10px 12px', marginBottom: '12px' },
   errorText: { fontSize: '12px', lineHeight: '1.4', color: '#dc2626', margin: '0 0 4px', overflowWrap: 'anywhere' },
-  svcHeader: { fontSize: '11px', fontWeight: '700', color: '#2563eb', letterSpacing: '0.6px', margin: '0 0 10px' },
-  serviceGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px' },
-  svcCard: { minWidth: 0, backgroundColor: '#fff', borderRadius: '14px', padding: '12px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', border: 'none', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  svcIconWrap: { width: '48px', height: '48px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  svcLabel: { fontSize: '11px', fontWeight: '600', color: '#0f1419', margin: 0, textAlign: 'center', lineHeight: '1.3' },
-  svcSub: { fontSize: '10px', color: '#9ca3af', margin: 0, textAlign: 'center' },
   section: { marginBottom: '16px' },
   sectionRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' },
   sectionTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: 0 },

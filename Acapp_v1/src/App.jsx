@@ -46,6 +46,7 @@ import AdminSettings from './pages/admin/AdminSettings';
 import AdminDatabaseBackups from './pages/admin/AdminDatabaseBackups';
 import AdminLogsReports from './pages/admin/AdminLogsReports';
 import AdminSubjectApprovals from './pages/admin/AdminSubjectApprovals';
+import AdminActivity from './pages/admin/AdminActivity';
 
 function App() {
   return (
@@ -98,6 +99,7 @@ function App() {
       <Route path="/admin/settings"      element={<AdminSettings />} />
       <Route path="/admin/database"      element={<AdminDatabaseBackups />} />
       <Route path="/admin/logs"          element={<AdminLogsReports />} />
+      <Route path="/admin/activity"      element={<AdminActivity />} />
       <Route path="/admin/subjects"      element={<AdminSubjectApprovals />} />
     </Routes>
   );
