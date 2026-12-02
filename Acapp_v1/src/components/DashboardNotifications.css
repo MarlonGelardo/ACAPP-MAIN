@@ -1,0 +1,11 @@
+.student-dashboard-hero:has(.dashboard-notification-panel),
+.faculty-dashboard-hero:has(.dashboard-notification-panel) {
+  z-index: 20;
+}
+
+@media (max-width: 760px) {
+  .dashboard-notification-panel {
+    right: -27px !important;
+    width: min(340px, calc(100vw - 28px)) !important;
+  }
+}

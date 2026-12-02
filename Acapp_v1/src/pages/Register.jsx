@@ -222,7 +222,7 @@ export default function Register() {
             </div>
 
             {/* Requirements */}
-            <div style={st.requirementsBox}>
+            <div className="auth-register-requirements" style={st.requirementsBox}>
               <p style={st.requirementsTitle}>Password requirements</p>
               <p style={st.requirementItem}>At least 8 characters</p>
               <p style={st.requirementItem}>Uppercase and lowercase letters</p>
