@@ -284,98 +284,730 @@ export default function FacultyAssessments({ assessmentType }) {
 
   return (
     <PhoneShell nav={<FacultyBottomNav />}>
-      <div style={s.page}>
-        <div style={s.header}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap');
+
+        /* ===============================
+           Base Variables & Layout
+           =============================== */
+        .fac-assess-page {
+          --ass-bg: #f8fafc;
+          --ass-surface: #ffffff;
+          --ass-text-main: #0f172a;
+          --ass-text-muted: #64748b;
+          --ass-border: #e2e8f0;
+          --ass-primary: #3b82f6;
+          --ass-primary-hover: #2563eb;
+          --ass-danger: #ef4444;
+          --ass-danger-bg: #fef2f2;
+          --ass-success: #10b981;
+          --ass-success-bg: #ecfdf5;
+          --ass-radius: 16px;
+          --ass-radius-sm: 10px;
+          --ass-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+          --ass-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+          --ass-shadow-hover: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+          --ass-transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+          background-color: var(--ass-bg);
+          min-height: 100vh;
+          padding: 16px 16px 0;
+          font-family: 'Montserrat', sans-serif;
+          animation: assFadeIn 0.4s ease-out both;
+        }
+
+        /* ===============================
+           Typography Helpers
+           =============================== */
+        .fac-assess-header-title {
+          font-family: 'Bebas Neue', sans-serif;
+          font-weight: 400;
+          font-size: 34px;
+          letter-spacing: 1px;
+          line-height: 1;
+          flex: 1;
+          margin: 0;
+          color: var(--ass-text-main);
+        }
+        
+        .fac-assess-form-title {
+          font-family: 'Bebas Neue', sans-serif;
+          font-weight: 400;
+          font-size: 28px;
+          letter-spacing: 1px;
+          margin: 0 0 20px;
+          color: var(--ass-text-main);
+        }
+
+        .fac-assess-section-title {
+          font-family: 'Bebas Neue', sans-serif;
+          font-weight: 400;
+          font-size: 24px;
+          letter-spacing: 1px;
+          margin: 0;
+          color: var(--ass-text-main);
+        }
+
+        .fac-assess-card-title {
+          font-family: 'Bebas Neue', sans-serif;
+          font-weight: 400;
+          font-size: 22px;
+          letter-spacing: 0.5px;
+          line-height: 1.1;
+          margin: 0 0 8px;
+          color: var(--ass-text-main);
+        }
+
+        /* ===============================
+           Top Bar & Navigation
+           =============================== */
+        .fac-assess-topbar {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 12px;
+        }
+        .fac-assess-icon-btn {
+          display: grid;
+          place-items: center;
+          width: 42px;
+          height: 42px;
+          border: 1px solid var(--ass-border);
+          border-radius: 50%;
+          background: var(--ass-surface);
+          color: var(--ass-text-main);
+          cursor: pointer;
+          box-shadow: var(--ass-shadow-sm);
+          transition: var(--ass-transition);
+        }
+        .fac-assess-icon-btn:hover {
+          background: #f1f5f9;
+          transform: translateX(-2px);
+        }
+        .fac-assess-icon-btn:active {
+          transform: scale(0.95);
+        }
+        .fac-assess-subtitle {
+          margin: 0 0 20px;
+          color: var(--ass-text-muted);
+          font-size: 13px;
+          font-weight: 500;
+          line-height: 1.5;
+        }
+        .fac-assess-add-btn {
+          display: grid;
+          place-items: center;
+          width: 42px;
+          height: 42px;
+          border: none;
+          border-radius: 12px;
+          background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+          color: #ffffff;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3), inset 0 2px 0 rgba(255,255,255,0.2);
+          transition: var(--ass-transition);
+        }
+        .fac-assess-add-btn:hover:not(:disabled) {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4), inset 0 2px 0 rgba(255,255,255,0.2);
+        }
+        .fac-assess-add-btn:active:not(:disabled) {
+          transform: translateY(1px) scale(0.96);
+        }
+        .fac-assess-add-btn:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+          box-shadow: none;
+          background: #94a3b8;
+        }
+
+        /* ===============================
+           Buttons & Inputs
+           =============================== */
+        .fac-assess-btn-primary {
+          width: 100%;
+          padding: 14px;
+          border: none;
+          border-radius: var(--ass-radius-sm);
+          background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+          color: #ffffff;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+          transition: var(--ass-transition);
+        }
+        .fac-assess-btn-primary:hover:not(:disabled) {
+          background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+          transform: translateY(-1px);
+        }
+        .fac-assess-btn-primary:active:not(:disabled) {
+          transform: translateY(1px) scale(0.98);
+        }
+        .fac-assess-btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+        
+        .fac-assess-cancel-btn {
+          padding: 14px 20px;
+          border: 1px solid var(--ass-border);
+          border-radius: var(--ass-radius-sm);
+          background: #ffffff;
+          color: #475569;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: var(--ass-transition);
+        }
+        .fac-assess-cancel-btn:hover {
+          background: #f1f5f9;
+          color: var(--ass-text-main);
+        }
+
+        /* ===============================
+           Forms
+           =============================== */
+        .fac-assess-form-card {
+          background: var(--ass-surface);
+          border-radius: var(--ass-radius);
+          padding: 24px;
+          box-shadow: var(--ass-shadow-md);
+          border: 1px solid var(--ass-border);
+          margin-bottom: 20px;
+          animation: assSlideUp 0.3s ease-out both;
+        }
+        .fac-assess-field {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          margin-bottom: 16px;
+        }
+        .fac-assess-field > span {
+          color: #475569;
+          font-size: 11px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .fac-assess-input {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 14px 16px;
+          border: 1px solid var(--ass-border);
+          border-radius: var(--ass-radius-sm);
+          background: #f8fafc;
+          color: var(--ass-text-main);
+          font-family: inherit;
+          font-size: 14px;
+          transition: var(--ass-transition);
+          box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .fac-assess-input:focus {
+          outline: none;
+          background: #ffffff;
+          border-color: var(--ass-primary);
+          box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+        .fac-assess-textarea {
+          width: 100%;
+          min-height: 100px;
+          box-sizing: border-box;
+          padding: 14px 16px;
+          border: 1px solid var(--ass-border);
+          border-radius: var(--ass-radius-sm);
+          background: #f8fafc;
+          color: var(--ass-text-main);
+          font-family: inherit;
+          font-size: 14px;
+          resize: vertical;
+          transition: var(--ass-transition);
+          box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .fac-assess-textarea:focus {
+          outline: none;
+          background: #ffffff;
+          border-color: var(--ass-primary);
+          box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+        
+        .fac-assess-file-input-wrapper {
+          padding: 16px;
+          border: 2px dashed var(--ass-border);
+          border-radius: var(--ass-radius-sm);
+          background: #f8fafc;
+          text-align: center;
+          transition: var(--ass-transition);
+          cursor: pointer;
+          position: relative;
+        }
+        .fac-assess-file-input-wrapper:hover {
+          border-color: var(--ass-primary);
+          background: #eff6ff;
+        }
+        .fac-assess-file-input-wrapper input[type="file"] {
+          position: absolute;
+          top: 0; left: 0; right: 0; bottom: 0;
+          width: 100%; height: 100%;
+          opacity: 0;
+          cursor: pointer;
+        }
+        .fac-assess-file-hint {
+          font-size: 12px;
+          font-weight: 500;
+          color: var(--ass-text-muted);
+          margin-top: 4px;
+        }
+
+        .fac-assess-form-actions {
+          display: flex;
+          gap: 12px;
+          margin-top: 24px;
+        }
+        .fac-assess-form-actions .fac-assess-btn-primary {
+          flex: 1;
+        }
+
+        /* ===============================
+           Records List
+           =============================== */
+        .fac-assess-section-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 16px;
+          padding: 0 4px;
+        }
+        .fac-assess-count {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 24px;
+          height: 24px;
+          padding: 0 8px;
+          border-radius: 8px;
+          background: #e2e8f0;
+          color: #475569;
+          font-family: 'Montserrat', sans-serif;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .fac-assess-list {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .fac-assess-card {
+          background: linear-gradient(145deg, #ffffff 0%, #fcfdfe 100%);
+          border: 1px solid var(--ass-border);
+          border-radius: var(--ass-radius);
+          padding: 20px;
+          box-shadow: var(--ass-shadow-md);
+          transition: var(--ass-transition);
+          position: relative;
+          overflow: hidden;
+        }
+        .fac-assess-card::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 4px;
+          background: linear-gradient(to bottom, #60a5fa, #2563eb);
+          opacity: 0;
+          transition: opacity 0.2s ease;
+        }
+        .fac-assess-card:hover {
+          transform: translateY(-3px);
+          box-shadow: var(--ass-shadow-hover);
+          border-color: #cbd5e1;
+        }
+        .fac-assess-card:hover::before {
+          opacity: 1;
+        }
+
+        .fac-assess-card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 16px;
+        }
+        .fac-assess-card-info {
+          flex: 1;
+          min-width: 0;
+        }
+        .fac-assess-card-meta {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
+          color: var(--ass-text-muted);
+          font-size: 12px;
+          font-weight: 500;
+          margin-bottom: 4px;
+        }
+        .fac-assess-subject-pill {
+          padding: 2px 8px;
+          border-radius: 6px;
+          background: #eff6ff;
+          color: var(--ass-primary);
+          font-weight: 700;
+          font-size: 11px;
+        }
+        .fac-assess-dot {
+          width: 3px;
+          height: 3px;
+          border-radius: 50%;
+          background: #cbd5e1;
+        }
+        
+        .fac-assess-card-details {
+          font-size: 13px;
+          line-height: 1.6;
+          color: #334155;
+          margin: 12px 0 0;
+          padding: 12px;
+          background: #f8fafc;
+          border-radius: var(--ass-radius-sm);
+          border: 1px solid #f1f5f9;
+          white-space: pre-wrap;
+        }
+
+        .fac-assess-delete-btn {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 8px 12px;
+          border: none;
+          border-radius: 8px;
+          background: #fef2f2;
+          color: var(--ass-danger);
+          font-family: inherit;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: var(--ass-transition);
+          flex-shrink: 0;
+        }
+        .fac-assess-delete-btn:hover {
+          background: #fee2e2;
+        }
+
+        /* Submissions Area */
+        .fac-assess-submissions-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 16px;
+          padding: 10px 16px;
+          border: 1px solid #bfdbfe;
+          border-radius: var(--ass-radius-sm);
+          background: #eff6ff;
+          color: var(--ass-primary);
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: var(--ass-transition);
+        }
+        .fac-assess-submissions-btn:hover {
+          background: #dbeafe;
+          border-color: #93c5fd;
+        }
+
+        .fac-assess-submissions-container {
+          margin-top: 16px;
+          border-top: 1px solid var(--ass-border);
+          padding-top: 16px;
+          animation: assSlideDown 0.3s ease-out;
+        }
+        .fac-assess-submission-row {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 12px;
+          background: #f8fafc;
+          border-radius: var(--ass-radius-sm);
+          border: 1px solid var(--ass-border);
+          margin-bottom: 8px;
+        }
+        .fac-assess-avatar {
+          display: grid;
+          place-items: center;
+          width: 40px;
+          height: 40px;
+          flex-shrink: 0;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #e0e7ff 0%, #bfdbfe 100%);
+          color: #1e40af;
+          font-size: 13px;
+          font-weight: 800;
+        }
+        .fac-assess-sub-info {
+          flex: 1;
+          min-width: 0;
+        }
+        .fac-assess-sub-name {
+          margin: 0 0 2px;
+          color: var(--ass-text-main);
+          font-size: 13px;
+          font-weight: 700;
+        }
+        .fac-assess-sub-meta {
+          margin: 0;
+          color: var(--ass-text-muted);
+          font-size: 11px;
+          font-weight: 500;
+        }
+        .fac-assess-download-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 12px;
+          border: none;
+          border-radius: 8px;
+          background: #ffffff;
+          color: var(--ass-primary);
+          font-family: inherit;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+          transition: var(--ass-transition);
+        }
+        .fac-assess-download-btn:hover {
+          color: #1d4ed8;
+          box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+          transform: translateY(-1px);
+        }
+
+        /* ===============================
+           Empty States & Alerts
+           =============================== */
+        .fac-assess-alert {
+          padding: 14px 16px;
+          border-radius: var(--ass-radius-sm);
+          font-size: 13px;
+          font-weight: 500;
+          line-height: 1.5;
+          margin-bottom: 16px;
+          animation: assSlideUp 0.3s ease-out both;
+        }
+        .fac-assess-alert.is-error {
+          background: #fef2f2;
+          color: #991b1b;
+          border: 1px solid #fecaca;
+          border-left: 4px solid #ef4444;
+        }
+        .fac-assess-alert.is-success {
+          background: #ecfdf5;
+          color: #065f46;
+          border: 1px solid #a7f3d0;
+          border-left: 4px solid #10b981;
+        }
+
+        .fac-assess-empty-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 48px 24px;
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 2px dashed #cbd5e1;
+          border-radius: var(--ass-radius);
+          text-align: center;
+          margin-top: 12px;
+        }
+        .fac-assess-empty-icon {
+          display: grid;
+          place-items: center;
+          margin-bottom: 16px;
+          filter: drop-shadow(0 8px 16px rgba(59, 130, 246, 0.15));
+        }
+        .fac-assess-empty-title {
+          font-family: 'Bebas Neue', sans-serif;
+          font-weight: 400;
+          font-size: 28px;
+          letter-spacing: 1px;
+          margin: 0 0 8px;
+          color: var(--ass-text-main);
+        }
+        .fac-assess-empty-desc {
+          margin: 0;
+          color: var(--ass-text-muted);
+          font-size: 14px;
+          line-height: 1.5;
+          max-width: 280px;
+        }
+
+        /* ===============================
+           Loading Skeleton
+           =============================== */
+        .fac-assess-skeleton-list {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .fac-assess-skeleton-item {
+          height: 140px;
+          border-radius: var(--ass-radius);
+          background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+          background-size: 200% 100%;
+          animation: assShimmer 1.5s infinite;
+          box-shadow: var(--ass-shadow-sm);
+        }
+
+        /* ===============================
+           Animations
+           =============================== */
+        @keyframes assSlideUp {
+          from { opacity: 0; transform: translateY(15px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes assSlideDown {
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes assFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes assShimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+      `}</style>
+
+      <div className="fac-assess-page">
+        <div className="fac-assess-topbar">
           <button
-            style={s.back}
+            className="fac-assess-icon-btn"
             onClick={formOpen ? cancelForm : navigateBack}
             aria-label={formOpen ? 'Cancel assessment form' : 'Back to dashboard'}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
-          <h1 style={s.title}>{tab}</h1>
+          <h1 className="fac-assess-header-title">{tab}</h1>
           {!formOpen && (
-            <button style={s.addBtn} onClick={openForm} disabled={!approvedSubjects.length} aria-label={`Add ${tab.toLowerCase()}`}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <button 
+              className="fac-assess-add-btn" 
+              onClick={openForm} 
+              disabled={!approvedSubjects.length} 
+              aria-label={`Add ${tab.toLowerCase()}`}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
           )}
         </div>
+
         {!formOpen && (
-          <p style={s.subtitle}>
+          <p className="fac-assess-subtitle">
             {tab === 'Exams'
               ? 'Publish exam schedules to students enrolled in your approved subjects.'
               : 'Publish assignments to students enrolled in your approved subjects.'}
           </p>
         )}
-        {error && <p role="alert" style={s.error}>{error}</p>}
-        {feedback && <p role="status" style={s.success}>{feedback}</p>}
+
+        {error && <div role="alert" className="fac-assess-alert is-error">{error}</div>}
+        {feedback && <div role="status" className="fac-assess-alert is-success">{feedback}</div>}
 
         {formOpen && (
           tab === 'Exams' ? (
-            <form style={s.form} onSubmit={handleExamSubmit}>
-              <h2 style={s.formTitle}>Publish exam schedule</h2>
-              <label style={s.field}>Approved subject
-                <select style={s.input} value={examForm.subjectId} onChange={event => setExamForm(current => ({ ...current, subjectId: event.target.value }))} required>
+            <form className="fac-assess-form-card" onSubmit={handleExamSubmit}>
+              <h2 className="fac-assess-form-title">Publish Exam Schedule</h2>
+              
+              <label className="fac-assess-field">
+                <span>Approved Subject</span>
+                <select className="fac-assess-input" value={examForm.subjectId} onChange={e => setExamForm(c => ({ ...c, subjectId: e.target.value }))} required>
                   {subjectOptions}
                 </select>
               </label>
-              <label style={s.field}>Exam title
-                <input style={s.input} value={examForm.title} maxLength={150} onChange={event => setExamForm(current => ({ ...current, title: event.target.value }))} required />
+              
+              <label className="fac-assess-field">
+                <span>Exam Title</span>
+                <input className="fac-assess-input" value={examForm.title} maxLength={150} onChange={e => setExamForm(c => ({ ...c, title: e.target.value }))} placeholder="e.g. Midterm Examination" required />
               </label>
-              <label style={s.field}>Date and time
-                <input style={s.input} type="datetime-local" value={examForm.startsAt} onChange={event => setExamForm(current => ({ ...current, startsAt: event.target.value }))} required />
+              
+              <label className="fac-assess-field">
+                <span>Date and Time</span>
+                <input className="fac-assess-input" type="datetime-local" value={examForm.startsAt} onChange={e => setExamForm(c => ({ ...c, startsAt: e.target.value }))} required />
               </label>
-              <label style={s.field}>Room
-                <input style={s.input} value={examForm.room} maxLength={50} onChange={event => setExamForm(current => ({ ...current, room: event.target.value }))} required />
+              
+              <label className="fac-assess-field">
+                <span>Room</span>
+                <input className="fac-assess-input" value={examForm.room} maxLength={50} onChange={e => setExamForm(c => ({ ...c, room: e.target.value }))} placeholder="e.g. Room 302" required />
               </label>
-              <label style={s.field}>Additional details
-                <textarea style={s.textarea} value={examForm.details} maxLength={3000} onChange={event => setExamForm(current => ({ ...current, details: event.target.value }))} />
+              
+              <label className="fac-assess-field">
+                <span>Additional Details</span>
+                <textarea className="fac-assess-textarea" value={examForm.details} maxLength={3000} onChange={e => setExamForm(c => ({ ...c, details: e.target.value }))} placeholder="Instructions for students..." />
               </label>
-              <div style={s.formActions}>
-                <button style={s.primaryBtn} type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish exam'}</button>
-                <button style={s.cancelBtn} type="button" onClick={cancelForm} disabled={saving}>Cancel</button>
+              
+              <div className="fac-assess-form-actions">
+                <button className="fac-assess-btn-primary" type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish Exam'}</button>
+                <button className="fac-assess-cancel-btn" type="button" onClick={cancelForm} disabled={saving}>Cancel</button>
               </div>
             </form>
           ) : (
-            <form style={s.form} onSubmit={handleAssignmentSubmit}>
-              <h2 style={s.formTitle}>Publish assignment</h2>
-              <label style={s.field}>Approved subject
-                <select style={s.input} value={assignmentForm.subjectId} onChange={event => setAssignmentForm(current => ({ ...current, subjectId: event.target.value }))} required>
+            <form className="fac-assess-form-card" onSubmit={handleAssignmentSubmit}>
+              <h2 className="fac-assess-form-title">Publish Assignment</h2>
+              
+              <label className="fac-assess-field">
+                <span>Approved Subject</span>
+                <select className="fac-assess-input" value={assignmentForm.subjectId} onChange={e => setAssignmentForm(c => ({ ...c, subjectId: e.target.value }))} required>
                   {subjectOptions}
                 </select>
               </label>
-              <label style={s.field}>Assignment title
-                <input style={s.input} value={assignmentForm.title} maxLength={150} onChange={event => setAssignmentForm(current => ({ ...current, title: event.target.value }))} required />
+              
+              <label className="fac-assess-field">
+                <span>Assignment Title</span>
+                <input className="fac-assess-input" value={assignmentForm.title} maxLength={150} onChange={e => setAssignmentForm(c => ({ ...c, title: e.target.value }))} placeholder="e.g. Final Project Proposal" required />
               </label>
-              <label style={s.field}>Due date and time
-                <input style={s.input} type="datetime-local" value={assignmentForm.dueAt} onChange={event => setAssignmentForm(current => ({ ...current, dueAt: event.target.value }))} required />
+              
+              <label className="fac-assess-field">
+                <span>Due Date and Time</span>
+                <input className="fac-assess-input" type="datetime-local" value={assignmentForm.dueAt} onChange={e => setAssignmentForm(c => ({ ...c, dueAt: e.target.value }))} required />
               </label>
-              <label style={s.field}>Instructions
-                <textarea style={s.textarea} value={assignmentForm.instructions} maxLength={3000} onChange={event => setAssignmentForm(current => ({ ...current, instructions: event.target.value }))} required />
+              
+              <label className="fac-assess-field">
+                <span>Instructions</span>
+                <textarea className="fac-assess-textarea" value={assignmentForm.instructions} maxLength={3000} onChange={e => setAssignmentForm(c => ({ ...c, instructions: e.target.value }))} placeholder="Detailed instructions..." required />
               </label>
-              <label style={s.field}>Optional attachment
-                <input
-                  ref={attachmentInput}
-                  style={s.input}
-                  type="file"
-                  accept={ACCEPTED_FILES}
-                  onChange={event => {
-                    const selected = event.target.files?.[0] || null;
-                    if (selected && selected.size > MAX_FILE_SIZE) {
-                      event.target.value = '';
-                      setAttachment(null);
-                      setError('Attachments must be 10 MB or smaller.');
-                    } else {
-                      setError('');
-                      setAttachment(selected);
-                    }
-                  }}
-                />
-                <span style={s.fileNote}>PDF, Word, or PowerPoint · Max 10 MB</span>
-              </label>
-              <div style={s.formActions}>
-                <button style={s.primaryBtn} type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish assignment'}</button>
-                <button style={s.cancelBtn} type="button" onClick={cancelForm} disabled={saving}>Cancel</button>
+              
+              <div className="fac-assess-field">
+                <span>Optional Attachment</span>
+                <div className="fac-assess-file-input-wrapper">
+                  <input
+                    ref={attachmentInput}
+                    type="file"
+                    accept={ACCEPTED_FILES}
+                    onChange={(event) => {
+                      const selected = event.target.files?.[0] || null;
+                      if (selected && selected.size > MAX_FILE_SIZE) {
+                        event.target.value = '';
+                        setAttachment(null);
+                        setError('Attachments must be 10 MB or smaller.');
+                      } else {
+                        setError('');
+                        setAttachment(selected);
+                      }
+                    }}
+                  />
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{margin: '0 auto 8px'}}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <div style={{color: '#0f172a', fontSize: '13px', fontWeight: '600'}}>
+                    {attachment ? attachment.name : 'Click to upload file'}
+                  </div>
+                  <div className="fac-assess-file-hint">PDF, Word, or PowerPoint · Max 10 MB</div>
+                </div>
+              </div>
+              
+              <div className="fac-assess-form-actions">
+                <button className="fac-assess-btn-primary" type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish Assignment'}</button>
+                <button className="fac-assess-cancel-btn" type="button" onClick={cancelForm} disabled={saving}>Cancel</button>
               </div>
             </form>
           )
@@ -383,55 +1015,134 @@ export default function FacultyAssessments({ assessmentType }) {
 
         {!formOpen && (
           <>
-            <div style={s.sectionHeading}>
-              <h2 style={s.sectionTitle}>{tab === 'Exams' ? 'Published exam schedules' : 'Published assignments'}</h2>
-              <span style={s.count}>{loading ? '…' : visibleRecords.length}</span>
+            <div className="fac-assess-section-heading">
+              <h2 className="fac-assess-section-title">{tab === 'Exams' ? 'Published Exams' : 'Published Assignments'}</h2>
+              <span className="fac-assess-count">{loading ? '…' : visibleRecords.length}</span>
             </div>
-            {loading ? <p style={s.empty}>Loading records...</p> : visibleRecords.length === 0 ? (
-              <p style={s.empty}>No {tab.toLowerCase()} have been published for your approved subjects.</p>
+
+            {loading ? (
+              <div className="fac-assess-skeleton-list">
+                {[1, 2, 3].map(i => <div key={i} className="fac-assess-skeleton-item"></div>)}
+              </div>
+            ) : visibleRecords.length === 0 ? (
+              <div className="fac-assess-empty-card">
+                <div className="fac-assess-empty-icon">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <defs>
+                      <linearGradient id="assGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#e0e7ff" />
+                        <stop offset="100%" stopColor="#bfdbfe" />
+                      </linearGradient>
+                      <linearGradient id="assGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#3b82f6" />
+                        <stop offset="100%" stopColor="#2563eb" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="3" y="4" width="18" height="16" rx="4" fill="url(#assGrad1)"/>
+                    <path d="M7 9h10M7 13h6" stroke="url(#assGrad2)" strokeWidth="2.5" strokeLinecap="round"/>
+                  </svg>
+                </div>
+                <h3 className="fac-assess-empty-title">No {tab.toLowerCase()} yet</h3>
+                <p className="fac-assess-empty-desc">
+                  {approvedSubjects.length 
+                    ? `Publish your first ${tab.toLowerCase()} to share it with your students.`
+                    : 'You need an approved subject before you can publish exams or assignments.'}
+                </p>
+              </div>
             ) : (
-              <div style={s.list}>
+              <div className="fac-assess-list">
                 {visibleRecords.map(record => (
-                  <div key={record.id} style={s.recordCard}>
-                    <div style={s.recordHeading}>
-                      <div style={s.recordInfo}>
-                        <p style={s.recordTitle}>{record.title}</p>
-                        <p style={s.recordMeta}>{record.subjectCode} · {record.subjectName} · {record.section}</p>
-                        <p style={s.recordMeta}>{tab === 'Exams' ? formatDate(record.startsAt) : `Due ${formatDate(record.dueAt)}`}</p>
-                        {tab === 'Exams' && <p style={s.recordMeta}>Room {record.room}</p>}
-                        {tab === 'Assignments' && <p style={s.recordMeta}>{record.submissionCount} submissions{record.attachmentFileName ? ` · Attachment: ${record.attachmentFileName}` : ''}</p>}
+                  <div key={record.id} className="fac-assess-card">
+                    <div className="fac-assess-card-header">
+                      <div className="fac-assess-card-info">
+                        <div className="fac-assess-card-meta">
+                          <span className="fac-assess-subject-pill">{record.subjectCode}</span>
+                          <span>{record.subjectName}</span>
+                          <span className="fac-assess-dot"></span>
+                          <span>{record.section}</span>
+                        </div>
+                        <h3 className="fac-assess-card-title">{record.title}</h3>
+                        <div className="fac-assess-card-meta">
+                          {tab === 'Exams' ? (
+                            <>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                              <span>{formatDate(record.startsAt)}</span>
+                              <span className="fac-assess-dot"></span>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                              <span>{record.room}</span>
+                            </>
+                          ) : (
+                            <>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                              <span>Due {formatDate(record.dueAt)}</span>
+                              <span className="fac-assess-dot"></span>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                              <span>{record.submissionCount} submissions</span>
+                              {record.attachmentFileName && (
+                                <>
+                                  <span className="fac-assess-dot"></span>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                  <span>{record.attachmentFileName}</span>
+                                </>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </div>
                       <button
-                        style={s.deleteBtn}
+                        className="fac-assess-delete-btn"
                         onClick={() => tab === 'Exams' ? handleDeleteExam(record) : handleDeleteAssignment(record)}
                         disabled={busyId === record.id}
                         aria-label={`Delete ${record.title}`}
                       >
-                        {busyId === record.id ? '...' : 'Delete'}
+                        {busyId === record.id ? '...' : (
+                          <>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            Delete
+                          </>
+                        )}
                       </button>
                     </div>
-                    {tab === 'Exams' && record.details && <p style={s.recordDetails}>{record.details}</p>}
+
+                    {tab === 'Exams' && record.details && (
+                      <div className="fac-assess-card-details">{record.details}</div>
+                    )}
+
                     {tab === 'Assignments' && (
                       <>
-                        <p style={s.recordDetails}>{record.instructions}</p>
-                        <button style={s.submissionsBtn} onClick={() => toggleSubmissions(record)} disabled={busyId === record.id}>
-                          {openSubmissionsId === record.id ? 'Hide submissions' : `View submissions (${record.submissionCount})`}
+                        <div className="fac-assess-card-details">{record.instructions}</div>
+                        <button className="fac-assess-submissions-btn" onClick={() => toggleSubmissions(record)} disabled={busyId === record.id}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                          {openSubmissionsId === record.id ? 'Hide Submissions' : `View Submissions (${record.submissionCount})`}
                         </button>
+                        
                         {openSubmissionsId === record.id && (
-                          <div style={s.submissionsList}>
-                            {busyId === record.id && <p style={s.empty}>Loading submissions...</p>}
-                            {!busyId && submissions[record.id]?.length === 0 && <p style={s.empty}>No student submissions yet.</p>}
+                          <div className="fac-assess-submissions-container">
+                            {busyId === record.id && <p style={{textAlign:'center', fontSize:'13px', color:'#64748b'}}>Loading submissions...</p>}
+                            {!busyId && submissions[record.id]?.length === 0 && (
+                              <div className="fac-assess-empty-mini">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <p>No student submissions yet.</p>
+                              </div>
+                            )}
                             {submissions[record.id]?.map(submission => (
-                              <div key={submission.studentId} style={s.submissionRow}>
-                                <div style={s.recordInfo}>
-                                  <p style={s.recordTitle}>{submission.studentName} · {submission.studentUsername}</p>
-                                  <p style={s.recordMeta}>{submission.fileName} · {formatSize(submission.fileSize)} · {formatDate(submission.uploadedAt)}{submission.isLate ? ' · Late' : ''}</p>
+                              <div key={submission.studentId} className="fac-assess-submission-row">
+                                <div className="fac-assess-avatar">
+                                  {submission.studentName?.[0] || submission.studentUsername?.[0]}
+                                </div>
+                                <div className="fac-assess-sub-info">
+                                  <p className="fac-assess-sub-name">{submission.studentName}</p>
+                                  <p className="fac-assess-sub-meta">
+                                    {submission.fileName} · {formatSize(submission.fileSize)} · {formatDate(submission.uploadedAt)}
+                                    {submission.isLate && <span style={{color: '#ef4444', fontWeight: 'bold'}}> · Late</span>}
+                                  </p>
                                 </div>
                                 <button
-                                  style={s.downloadBtn}
+                                  className="fac-assess-download-btn"
                                   onClick={() => handleDownloadSubmission(record.id, submission)}
                                   disabled={busyId === record.id}
                                 >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                                   Download
                                 </button>
                               </div>
@@ -444,50 +1155,10 @@ export default function FacultyAssessments({ assessmentType }) {
                 ))}
               </div>
             )}
-            {!approvedSubjects.length && !loading && <p style={s.empty}>You need an approved subject before you can publish exams or assignments.</p>}
           </>
         )}
-        <div style={{ height: 16 }} />
+        <div style={{ height: '24px' }} />
       </div>
     </PhoneShell>
   );
 }
-
-const s = {
-  page: { backgroundColor: '#dff2f8', padding: '16px 16px 0' },
-  header: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' },
-  back: { background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' },
-  title: { flex: 1, fontSize: '22px', fontWeight: '700', color: '#0f1419', margin: 0 },
-  subtitle: { fontSize: '12px', color: '#6b7280', margin: '0 0 14px' },
-  addBtn: { width: '40px', height: '40px', borderRadius: '50%', backgroundColor: '#2563eb', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
-  tabs: { display: 'flex', gap: '8px', marginBottom: '14px' },
-  tab: { flex: 1, padding: '11px', borderRadius: '12px', border: '1px solid #d1d5db', fontSize: '13px', fontWeight: '700', color: '#374151', backgroundColor: '#fff', cursor: 'pointer' },
-  activeTab: { backgroundColor: '#2563eb', color: '#fff', borderColor: '#2563eb' },
-  form: { backgroundColor: '#fff', borderRadius: '14px', padding: '16px', marginBottom: '16px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  formTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 14px' },
-  field: { display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', fontWeight: '600', color: '#374151', marginBottom: '12px' },
-  input: { width: '100%', boxSizing: 'border-box', padding: '11px 12px', border: '1.5px solid #e5e7eb', borderRadius: '9px', fontSize: '13px', color: '#0f1419', backgroundColor: '#fff' },
-  textarea: { width: '100%', minHeight: '90px', boxSizing: 'border-box', padding: '11px 12px', border: '1.5px solid #e5e7eb', borderRadius: '9px', fontSize: '13px', color: '#0f1419', resize: 'vertical' },
-  fileNote: { fontSize: '11px', fontWeight: '400', color: '#6b7280' },
-  formActions: { display: 'flex', gap: '8px', marginTop: '4px' },
-  primaryBtn: { flex: 1, padding: '12px', border: 'none', borderRadius: '10px', backgroundColor: '#2563eb', color: '#fff', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
-  cancelBtn: { padding: '12px 16px', border: 'none', borderRadius: '10px', backgroundColor: '#f3f4f6', color: '#374151', fontSize: '13px', fontWeight: '600', cursor: 'pointer' },
-  sectionHeading: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' },
-  sectionTitle: { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: 0 },
-  count: { fontSize: '12px', fontWeight: '700', color: '#2563eb' },
-  list: { display: 'flex', flexDirection: 'column', gap: '10px' },
-  recordCard: { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
-  recordHeading: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' },
-  recordInfo: { minWidth: 0, flex: 1 },
-  recordTitle: { fontSize: '13px', fontWeight: '700', color: '#0f1419', margin: '0 0 4px' },
-  recordMeta: { fontSize: '11px', lineHeight: '1.45', color: '#6b7280', margin: '0 0 3px', overflowWrap: 'anywhere' },
-  recordDetails: { fontSize: '12px', lineHeight: '1.5', color: '#374151', margin: '8px 0 0', whiteSpace: 'pre-wrap' },
-  deleteBtn: { border: 'none', borderRadius: '8px', padding: '7px 10px', backgroundColor: '#fef2f2', color: '#dc2626', fontSize: '11px', fontWeight: '700', cursor: 'pointer', flexShrink: 0 },
-  submissionsBtn: { border: 'none', background: 'none', padding: '10px 0 0', color: '#2563eb', fontSize: '12px', fontWeight: '700', cursor: 'pointer' },
-  submissionsList: { borderTop: '1px solid #e5e7eb', marginTop: '10px', paddingTop: '8px' },
-  submissionRow: { display: 'flex', alignItems: 'center', gap: '10px', borderTop: '1px solid #f3f4f6', padding: '10px 0' },
-  downloadBtn: { border: '1px solid #dbeafe', borderRadius: '8px', padding: '7px 10px', backgroundColor: '#eff6ff', color: '#2563eb', fontSize: '11px', fontWeight: '700', cursor: 'pointer', flexShrink: 0 },
-  empty: { backgroundColor: '#fff', borderRadius: '14px', padding: '20px 14px', textAlign: 'center', fontSize: '13px', color: '#6b7280' },
-  error: { backgroundColor: '#fef2f2', borderRadius: '10px', padding: '10px 12px', fontSize: '12px', lineHeight: '1.4', color: '#dc2626', overflowWrap: 'anywhere', margin: '0 0 12px' },
-  success: { backgroundColor: '#f0fdf4', borderRadius: '10px', padding: '10px 12px', fontSize: '12px', color: '#15803d', margin: '0 0 12px' },
-};
