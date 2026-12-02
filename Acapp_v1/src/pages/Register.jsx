@@ -36,7 +36,7 @@ export default function Register() {
   const [codeSent, setCodeSent] = useState(Boolean(savedDraft));
 
   const idLabel       = role === 'Faculty' ? 'Faculty ID'  : 'Student ID';
-  const idPlaceholder = role === 'Faculty' ? 'e.g. FAC-2026-0148' : 'e.g. 2026-0892';
+  const idPlaceholder = role === 'Faculty' ? 'e.g. FAC-2026-0148' : 'e.g. 7251321';
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -222,7 +222,7 @@ export default function Register() {
             </div>
 
             {/* Requirements */}
-            <div style={st.requirementsBox}>
+            <div className="auth-register-requirements" style={st.requirementsBox}>
               <p style={st.requirementsTitle}>Password requirements</p>
               <p style={st.requirementItem}>At least 8 characters</p>
               <p style={st.requirementItem}>Uppercase and lowercase letters</p>

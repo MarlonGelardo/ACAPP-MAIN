@@ -8,16 +8,19 @@ const css = `
 
 .welcome {
   position: relative;
+  height: 100vh;
+  height: 100dvh;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center; 
-  padding: 40px 6%;
-  overflow: hidden;
+  justify-content: flex-start;
+  padding: clamp(24px, 5vh, 56px) clamp(16px, 6vw, 80px);
+  overflow-x: hidden;
+  overflow-y: auto;
   font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: #0B1430; 
+  background: #0B1430;
 }
 
 /* ============ BACKGROUND ============ */
@@ -27,7 +30,6 @@ const css = `
   z-index: 0;
   overflow: hidden;
   filter: blur(2.5px);
-  transform: scale(1.02);
 }
 
 .welcome__bg::before {
@@ -70,7 +72,7 @@ const css = `
   left: 0;
   right: 0;
   bottom: 0;
-  height: 380px;
+  height: clamp(140px, 35vh, 380px);
   z-index: 0;
 }
 .welcome__skyline svg {
@@ -85,6 +87,7 @@ const css = `
   z-index: 2;
   width: 100%;
   max-width: 850px;
+  margin-block: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -99,8 +102,8 @@ const css = `
 
 /* ============ LOGO ============ */
 .welcome__logo-wrap {
-  width: 140px;
-  height: 140px;
+  width: clamp(76px, 16vh, 140px);
+  height: clamp(76px, 16vh, 140px);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -109,7 +112,7 @@ const css = `
     0 0 0 8px rgba(31, 53, 112, 0.4),
     0 0 60px rgba(201, 221, 245, 0.6),
     0 0 120px rgba(62, 100, 176, 0.4);
-  margin-bottom: 24px;
+  margin-bottom: clamp(12px, 3vh, 24px);
   transition: transform 0.4s ease, box-shadow 0.4s ease;
 }
 .welcome__logo-wrap:hover {
@@ -119,7 +122,7 @@ const css = `
     0 0 80px rgba(255, 246, 232, 0.7),
     0 0 150px rgba(127, 166, 224, 0.5);
 }
-.welcome__logo { width: 100px; height: 100px; object-fit: contain; }
+.welcome__logo { width: 72%; height: 72%; object-fit: contain; }
 
 /* ============ TEXT BLOCK ============ */
 .welcome__text-content {
@@ -133,7 +136,7 @@ const css = `
 .welcome__heading {
   margin: 0 0 8px;
   font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(60px, 8vw, 90px);
+  font-size: clamp(38px, 8vw, 90px);
   font-weight: 400;
   line-height: 1.05;
   letter-spacing: 0.04em;
@@ -143,9 +146,9 @@ const css = `
 
 /* Display Font: Bebas Neue */
 .welcome__tagline {
-  margin: 0 0 28px;
+  margin: 0 0 clamp(14px, 3vh, 28px);
   font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(24px, 3.5vw, 32px);
+  font-size: clamp(20px, 3.5vw, 32px);
   font-weight: 400;
   letter-spacing: 0.08em;
   color: #C9DDF5; 
@@ -154,10 +157,10 @@ const css = `
 
 /* Text Font: Montserrat - NO BOX/PADDING */
 .welcome__description {
-  margin: 0 0 40px;
+  margin: 0 0 clamp(20px, 4vh, 40px);
   max-width: 650px;
   font-family: 'Montserrat', sans-serif; 
-  font-size: clamp(16px, 1.8vw, 18px);
+  font-size: clamp(14px, 1.8vw, 18px);
   font-weight: 500;
   line-height: 1.7;
   color: #E2EAF8; 
@@ -169,14 +172,15 @@ const css = `
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: clamp(10px, 2vw, 20px);
   flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .welcome__btn {
-  padding: 18px 40px;
+  padding: clamp(12px, 2vh, 18px) clamp(18px, 4vw, 40px);
   border-radius: 8px;
-  font-size: 16px;
+  font-size: clamp(14px, 1.25vw, 16px);
   font-weight: 700;
   font-family: 'Montserrat', sans-serif;
   cursor: pointer;
@@ -242,24 +246,47 @@ const css = `
 /* ============ RESPONSIVE ============ */
 @media (max-width: 768px) {
   .welcome {
-    padding: 40px 24px;
+    padding: clamp(20px, 4vh, 40px) 20px;
     justify-content: flex-start;
-    padding-top: 60px;
   }
   .welcome__logo-wrap {
-    width: 110px;
-    height: 110px;
-    margin-bottom: 20px;
+    width: clamp(76px, 16vh, 110px);
+    height: clamp(76px, 16vh, 110px);
   }
-  .welcome__logo { width: 76px; height: 76px; }
   .welcome__actions {
     flex-direction: column;
     width: 100%;
+    max-width: 360px;
   }
   .welcome__btn {
     width: 100%;
   }
-  .welcome__skyline { height: 220px; }
+  .welcome__skyline { height: clamp(100px, 28vh, 220px); }
+}
+
+@media (max-height: 640px) {
+  .welcome {
+    justify-content: flex-start;
+    padding-top: clamp(16px, 3vh, 24px);
+    padding-bottom: clamp(16px, 3vh, 24px);
+  }
+  .welcome__logo-wrap {
+    width: clamp(64px, 15vh, 96px);
+    height: clamp(64px, 15vh, 96px);
+    margin-bottom: 12px;
+  }
+  .welcome__heading {
+    font-size: clamp(34px, 7vw, 72px);
+  }
+  .welcome__tagline {
+    margin-bottom: 14px;
+  }
+  .welcome__description {
+    margin-bottom: 18px;
+  }
+  .welcome__btn {
+    padding: 12px 20px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

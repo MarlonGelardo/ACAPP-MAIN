@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createChatHubConnection, getChatConversations } from '../services/chatService';
 import { getReadNotificationIds, markNotificationsRead } from '../services/notificationService';
+import './DashboardNotifications.css';
 
 function getUserId() {
   const token = localStorage.getItem('token');
@@ -197,6 +198,7 @@ export default function DashboardNotifications({ role, items = [] }) {
   return (
     <div ref={containerRef} style={s.container}>
       <button
+        className="dashboard-notification-button"
         style={s.bellButton}
         onClick={() => setOpen(value => !value)}
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
@@ -209,7 +211,7 @@ export default function DashboardNotifications({ role, items = [] }) {
         {unreadCount > 0 && <span style={s.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
       {open && (
-        <div style={s.panel} role="dialog" aria-label="Notifications">
+        <div className="dashboard-notification-panel" style={s.panel} role="dialog" aria-label="Notifications">
           <div style={s.panelHeader}>
             <div>
               <p style={s.panelTitle}>Notifications</p>

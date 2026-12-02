@@ -9,7 +9,7 @@ import { getStudentSubjects } from '../../services/subjectService';
 import { getStudentExams } from '../../services/examService';
 import { getStudentAssignments } from '../../services/assignmentService';
 import DashboardNotifications from '../../components/DashboardNotifications';
-import logo from '../../assets/logo.png';
+import './StudentDashboard.css';
 
 function formatDate(value) {
   return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -22,6 +22,8 @@ export default function StudentDashboard() {
   const displayName = `${firstName} ${lastName}`.trim() || localStorage.getItem('name') || '';
   const userEmail = localStorage.getItem('email') || '';
   const userId = localStorage.getItem('username') || '';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const [subjects, setSubjects] = useState(null);
   const [grades, setGrades] = useState(null);
   const [announcements, setAnnouncements] = useState(null);
@@ -194,18 +196,28 @@ export default function StudentDashboard() {
 
   return (
     <PhoneShell nav={<BottomNav />}>
-      <div style={s.page}>
-        <div style={s.topBar}>
-          <div style={s.logoRow}>
-            <img src={logo} alt="ACAPP" style={s.logo} />
-            <p style={s.appName}>ACADEMIC{'\n'}CENTRALIZED APP</p>
+      <div className="student-page student-dashboard-page animate-fade-in">
+        <header className="student-dashboard-hero">
+          <div className="student-dashboard-hero-copy">
+            <p className="student-dashboard-eyebrow">YOUR STUDENT WORKSPACE</p>
+            <h1 className="student-dashboard-title">Dashboard</h1>
+            <p className="student-dashboard-greeting">{greeting}, {displayName || 'Student'}</p>
           </div>
-          <DashboardNotifications role="Student" items={notificationItems} />
-        </div>
-        <p style={s.subtitle}>Student · Your personal academic access</p>
+          <div className="student-dashboard-hero-actions">
+            <span className="student-dashboard-date">
+              {new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
+            </span>
+            <button className="uniform-btn student-dashboard-primary-action" onClick={() => navigate('/student/schedule')}>
+              View class schedule <span aria-hidden="true">→</span>
+            </button>
+            <div className="student-dashboard-notification-wrap">
+              <DashboardNotifications role="Student" items={notificationItems} />
+            </div>
+          </div>
+        </header>
 
-        <div style={s.idCard}>
-          <div style={s.idAvatar}>
+        <div style={s.idCard} className="student-dashboard-profile-card">
+          <div style={s.idAvatar} className="student-dashboard-profile-avatar">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
               <path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
@@ -238,17 +250,17 @@ export default function StudentDashboard() {
             <div>
               <p style={s.pendingTitle}>No subjects assigned yet</p>
               <p style={s.pendingText}>Ask your instructor for the class code to request a place. Your instructor must approve before class materials and records appear.</p>
-              <button style={s.pendingButton} onClick={() => navigate('/student/classes')}>Join a class</button>
+              <button className="uniform-btn" style={s.pendingButton} onClick={() => navigate('/student/classes')}>Join a class</button>
             </div>
           </div>
         ) : null}
 
         {enrolled && (
           <>
-            <p style={s.svcHeader}>MY STUDENT SERVICES</p>
-            <div style={s.serviceGrid}>
+            <p className="student-dashboard-section-kicker" style={s.svcHeader}>YOUR ACADEMIC TOOLS</p>
+            <div style={s.serviceGrid} className="student-dashboard-service-grid">
               {services.map(item => (
-                <button key={item.label} style={s.svcCard} onClick={() => navigate(item.route, item.route === '/student/exams' ? { state: { returnTo: '/student' } } : undefined)}>
+                <button key={item.label} style={s.svcCard} className="student-dashboard-service-card" onClick={() => navigate(item.route, item.route === '/student/exams' ? { state: { returnTo: '/student' } } : undefined)}>
                   <div style={{ ...s.svcIconWrap, backgroundColor: item.bg }}>{item.icon}</div>
                   <p style={s.svcLabel}>{item.label}</p>
                   <p style={s.svcSub}>{item.sub}</p>
@@ -256,12 +268,12 @@ export default function StudentDashboard() {
               ))}
             </div>
 
-            <div style={s.section}>
-              <div style={s.sectionRow}>
-                <span style={s.sectionTitle}>My class schedules</span>
-                <button style={s.viewAll} onClick={() => navigate('/student/schedule')}>View All</button>
+            <div style={s.section} className="student-dashboard-section">
+              <div style={s.sectionRow} className="student-dashboard-section-heading">
+                <span style={s.sectionTitle} className="student-dashboard-section-title">My class schedules</span>
+                <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/schedule')}>View All</button>
               </div>
-              <div style={s.scheduleRecords}>
+              <div style={s.scheduleRecords} className="student-dashboard-record-list">
                 {subjects.map((subject, index) => (
                   <div key={subject.id} style={{ ...s.recordCard, borderTopWidth: index === 0 ? 0 : 1 }}>
                     <p style={s.recordTitle}>{subject.code} · {subject.name}</p>
@@ -271,15 +283,15 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            <div style={s.section}>
-              <div style={s.sectionRow}>
-                <span style={s.sectionTitle}>Recent grades</span>
-                <button style={s.viewAll} onClick={() => navigate('/student/grades')}>View All</button>
+            <div style={s.section} className="student-dashboard-section">
+              <div style={s.sectionRow} className="student-dashboard-section-heading">
+                <span style={s.sectionTitle} className="student-dashboard-section-title">Recent grades</span>
+                <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/grades')}>View All</button>
               </div>
               {grades === null ? (
-                <div style={s.card}><p style={s.empty}>{loading ? 'Loading grades...' : 'Grades are unavailable.'}</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{loading ? 'Loading grades...' : 'Grades are unavailable.'}</p></div>
               ) : grades.length ? (
-                <div style={s.card}>
+                <div style={s.card} className="student-dashboard-record-list">
                   {grades.slice(0, 3).map((grade, index) => (
                     <div key={grade.id} style={{ ...s.recordCard, borderTopWidth: index === 0 ? 0 : 1 }}>
                       <p style={s.recordTitle}>{grade.subjectCode} · {grade.assessmentName}</p>
@@ -288,22 +300,23 @@ export default function StudentDashboard() {
                   ))}
                 </div>
               ) : (
-                <div style={s.card}><p style={s.empty}>No published grades yet.</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>No published grades yet.</p></div>
               )}
             </div>
 
-            <div style={s.section}>
-              <div style={s.sectionRow}>
-                <span style={s.sectionTitle}>Upcoming exams</span>
-                <button style={s.viewAll} onClick={() => navigate('/student/exams', { state: { returnTo: '/student' } })}>View All</button>
+            <div style={s.section} className="student-dashboard-section">
+              <div style={s.sectionRow} className="student-dashboard-section-heading">
+                <span style={s.sectionTitle} className="student-dashboard-section-title">Upcoming exams</span>
+                <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/exams', { state: { returnTo: '/student' } })}>View All</button>
               </div>
               {exams === null ? (
-                <div style={s.card}><p style={s.empty}>{loading ? 'Loading exam schedules...' : 'Exam schedules are unavailable.'}</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{loading ? 'Loading exam schedules...' : 'Exam schedules are unavailable.'}</p></div>
               ) : upcomingExams.length ? (
-                <div style={s.card}>
+                <div style={s.card} className="student-dashboard-record-list">
                   {upcomingExams.slice(0, 3).map((exam, index) => (
                     <button
                       key={exam.id}
+                      className="uniform-btn"
                       style={{ ...s.announcementItem, borderTopWidth: index === 0 ? 0 : 1 }}
                       onClick={() => navigate(`/student/exams/${exam.id}`, { state: { returnTo: '/student' } })}
                     >
@@ -315,22 +328,23 @@ export default function StudentDashboard() {
                   ))}
                 </div>
               ) : (
-                <div style={s.card}><p style={s.empty}>No upcoming exams for your enrolled subjects.</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>No upcoming exams for your enrolled subjects.</p></div>
               )}
             </div>
 
-            <div style={s.section}>
-              <div style={s.sectionRow}>
-                <span style={s.sectionTitle}>Recent announcements</span>
-                <button style={s.viewAll} onClick={() => navigate('/student/announcements')}>View All</button>
+            <div style={s.section} className="student-dashboard-section">
+              <div style={s.sectionRow} className="student-dashboard-section-heading">
+                <span style={s.sectionTitle} className="student-dashboard-section-title">Recent announcements</span>
+                <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/announcements')}>View All</button>
               </div>
               {announcements === null ? (
-                <div style={s.card}><p style={s.empty}>{loading ? 'Loading announcements...' : 'Announcements are unavailable.'}</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{loading ? 'Loading announcements...' : 'Announcements are unavailable.'}</p></div>
               ) : announcements.length ? (
-                <div style={s.card}>
+                <div style={s.card} className="student-dashboard-record-list">
                   {announcements.slice(0, 3).map((announcement, index) => (
                     <button
                       key={announcement.id}
+                      className="uniform-btn"
                       style={{ ...s.announcementItem, borderTopWidth: index === 0 ? 0 : 1 }}
                       onClick={() => navigate('/student/announcements')}
                     >
@@ -343,22 +357,23 @@ export default function StudentDashboard() {
                   ))}
                 </div>
               ) : (
-                <div style={s.card}><p style={s.empty}>No announcements yet.</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>No announcements yet.</p></div>
               )}
             </div>
 
-            <div style={s.section}>
-              <div style={s.sectionRow}>
-                <span style={s.sectionTitle}>Upcoming deadlines</span>
-                <button style={s.viewAll} onClick={() => navigate('/student/deadlines')}>View All</button>
+            <div style={s.section} className="student-dashboard-section">
+              <div style={s.sectionRow} className="student-dashboard-section-heading">
+                <span style={s.sectionTitle} className="student-dashboard-section-title">Upcoming deadlines</span>
+                <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/deadlines')}>View All</button>
               </div>
               {assignments === null ? (
-                <div style={s.card}><p style={s.empty}>{loading ? 'Loading assignments...' : 'Assignments are unavailable.'}</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{loading ? 'Loading assignments...' : 'Assignments are unavailable.'}</p></div>
               ) : upcomingAssignments.length ? (
-                <div style={s.card}>
+                <div style={s.card} className="student-dashboard-record-list">
                   {upcomingAssignments.slice(0, 3).map((assignment, index) => (
                     <button
                       key={assignment.id}
+                      className="uniform-btn"
                       style={{ ...s.announcementItem, borderTopWidth: index === 0 ? 0 : 1 }}
                       onClick={() => navigate('/student/deadlines')}
                     >
@@ -370,19 +385,19 @@ export default function StudentDashboard() {
                   ))}
                 </div>
               ) : (
-                <div style={s.card}><p style={s.empty}>No upcoming deadlines for your enrolled subjects.</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>No upcoming deadlines for your enrolled subjects.</p></div>
               )}
             </div>
 
-            <div style={s.section}>
-              <div style={s.sectionRow}>
-                <span style={s.sectionTitle}>Recently shared materials</span>
-                <button style={s.viewAll} onClick={() => navigate('/student/learning-materials')}>View All</button>
+            <div style={s.section} className="student-dashboard-section">
+              <div style={s.sectionRow} className="student-dashboard-section-heading">
+                <span style={s.sectionTitle} className="student-dashboard-section-title">Recently shared materials</span>
+                <button className="uniform-btn" style={s.viewAll} onClick={() => navigate('/student/learning-materials')}>View All</button>
               </div>
               {materials === null ? (
-                <div style={s.card}><p style={s.empty}>{loading ? 'Loading materials...' : 'Learning materials are unavailable.'}</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{loading ? 'Loading materials...' : 'Learning materials are unavailable.'}</p></div>
               ) : materials.length ? (
-                <div style={s.card}>
+                <div style={s.card} className="student-dashboard-record-list">
                   {materials.slice(0, 3).map((material, index) => (
                     <div key={material.id} style={{ ...s.recordCard, borderTopWidth: index === 0 ? 0 : 1 }}>
                       <p style={s.recordTitle}>{material.title}</p>
@@ -391,26 +406,18 @@ export default function StudentDashboard() {
                   ))}
                 </div>
               ) : (
-                <div style={s.card}><p style={s.empty}>{errors.some(error => error.startsWith('Learning materials could not be loaded')) ? 'Learning materials are unavailable.' : 'No materials have been shared yet.'}</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{errors.some(error => error.startsWith('Learning materials could not be loaded')) ? 'Learning materials are unavailable.' : 'No materials have been shared yet.'}</p></div>
               )}
             </div>
 
           </>
         )}
-
-        <div style={{ height: 16 }} />
       </div>
     </PhoneShell>
   );
 }
 
 const s = {
-  page: { backgroundColor: '#dff2f8', padding: '16px 16px 0' },
-  topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' },
-  logoRow: { display: 'flex', alignItems: 'center', gap: '12px' },
-  logo: { width: '54px', height: '54px', borderRadius: '50%', objectFit: 'contain' },
-  appName: { fontSize: '15px', fontWeight: '800', color: '#2563eb', lineHeight: '1.3', whiteSpace: 'pre-line', letterSpacing: '0.3px' },
-  subtitle: { fontSize: '12px', color: '#6b7280', margin: '0 0 12px' },
   idCard: { backgroundColor: '#fff', borderRadius: '14px', padding: '14px 16px', marginBottom: '14px', display: 'flex', gap: '14px', alignItems: 'center', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   idAvatar: { width: '52px', height: '52px', borderRadius: '50%', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   idInfo: { flex: 1, minWidth: 0 },
