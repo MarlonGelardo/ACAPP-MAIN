@@ -30,7 +30,6 @@ const css = `
   z-index: 0;
   overflow: hidden;
   filter: blur(2.5px);
-  transform: scale(1.02);
 }
 
 .welcome__bg::before {

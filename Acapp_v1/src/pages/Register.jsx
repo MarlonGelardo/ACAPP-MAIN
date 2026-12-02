@@ -36,7 +36,7 @@ export default function Register() {
   const [codeSent, setCodeSent] = useState(Boolean(savedDraft));
 
   const idLabel       = role === 'Faculty' ? 'Faculty ID'  : 'Student ID';
-  const idPlaceholder = role === 'Faculty' ? 'e.g. FAC-2026-0148' : 'e.g. 2026-0892';
+  const idPlaceholder = role === 'Faculty' ? 'e.g. FAC-2026-0148' : 'e.g. 7251321';
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
