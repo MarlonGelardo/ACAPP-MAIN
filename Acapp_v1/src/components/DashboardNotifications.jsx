@@ -212,7 +212,7 @@ export default function DashboardNotifications({ role, items = [] }) {
       </button>
       {open && (
         <div className="dashboard-notification-panel" style={s.panel} role="dialog" aria-label="Notifications">
-          <div style={s.panelHeader}>
+          <div className="dashboard-notification-panel-header" style={s.panelHeader}>
             <div>
               <p style={s.panelTitle}>Notifications</p>
               <p style={s.panelSubtitle}>
@@ -226,7 +226,7 @@ export default function DashboardNotifications({ role, items = [] }) {
           {notificationError && <p role="alert" style={s.error}>{notificationError}</p>}
           {chatError && <p role="alert" style={s.error}>{chatError}</p>}
           {notifications.length ? (
-            <div style={s.list}>
+            <div className="dashboard-notification-list" style={s.list}>
               {notifications.map(item => {
                 const unread = readStateLoaded && !readIds.includes(String(item.id));
                 return (
