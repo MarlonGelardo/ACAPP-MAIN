@@ -14,3 +14,43 @@
     width: min(340px, calc(100vw - 28px)) !important;
   }
 }
+
+.faculty-dashboard-notification-wrap:has(.dashboard-notification-panel) {
+  position: relative;
+  z-index: 100;
+  transform: none !important;
+}
+
+.faculty-dashboard-notification-wrap:has(.dashboard-notification-panel) > div {
+  position: relative;
+  z-index: 100;
+}
+
+.dashboard-notification-panel {
+  z-index: 1200 !important;
+}
+
+.dashboard-notification-panel-header {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  min-height: 68px;
+  gap: 14px !important;
+  padding: 14px 16px !important;
+  background: #fff;
+}
+
+.dashboard-notification-panel-header > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.dashboard-notification-panel-header button {
+  flex: 0 0 auto;
+  padding: 6px 0;
+}
+
+.dashboard-notification-list {
+  min-height: 0;
+  flex: 1 1 auto;
+}
