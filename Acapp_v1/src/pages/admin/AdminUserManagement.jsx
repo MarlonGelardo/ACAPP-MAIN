@@ -52,6 +52,176 @@ const ROLE_CAPABILITIES = {
 const roleColor = { Student: '#2563eb', Faculty: '#16a34a', Admin: '#7c3aed' };
 const roleBg    = { Student: '#eff6ff', Faculty: '#f0fdf4', Admin: '#f5f3ff' };
 
+const ADMIN_USER_CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap');
+
+  .admin-user-management-page {
+    --aum-display: 'Bebas Neue', 'Oswald', Impact, sans-serif;
+    --aum-text: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --aum-ink: #0c2347;
+    --aum-muted: #5b6b80;
+    --aum-faint: #94a3b8;
+    --aum-line: #dbe7f3;
+    --aum-blue: #2563eb;
+    --aum-radius: 16px;
+    --aum-shadow: 0 1px 3px rgba(15, 35, 71, 0.05), 0 1px 2px rgba(15, 35, 71, 0.03);
+    --aum-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    min-height: 100%;
+    padding: 16px 16px 0 !important;
+    color: var(--aum-ink);
+    font-family: var(--aum-text) !important;
+    background:
+      radial-gradient(circle at 96% 2%, rgba(116, 188, 255, 0.22), transparent 24%),
+      radial-gradient(circle at 0% 40%, rgba(29, 94, 171, 0.06), transparent 28%),
+      linear-gradient(180deg, #eaf5ff 0%, #f5f9fd 40%, #edf6fa 100%) !important;
+  }
+  .admin-user-management-page *,
+  .admin-user-management-page *::before,
+  .admin-user-management-page *::after { box-sizing: border-box; }
+  .admin-user-management-page button,
+  .admin-user-management-page input,
+  .admin-user-management-page select,
+  .adm-user-modal-sheet button,
+  .adm-user-modal-sheet input,
+  .adm-user-modal-sheet select { font-family: var(--aum-text); }
+  .admin-user-management-page .admin-page-header {
+    position: relative;
+    isolation: isolate;
+    align-items: center !important;
+    gap: 12px;
+    min-height: 148px;
+    margin: 0 0 16px !important;
+    padding: 18px;
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 22px !important;
+    background: linear-gradient(128deg, #081f48 0%, #123b77 38%, #1d5eab 70%, #2f86cd 100%) !important;
+    box-shadow: 0 22px 40px -16px rgba(10, 42, 94, 0.55);
+    color: #fff;
+  }
+  .admin-user-management-page .admin-page-header::after {
+    position: absolute;
+    top: -50px;
+    right: -25px;
+    width: 185px;
+    height: 185px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    box-shadow: 0 0 0 22px rgba(255, 255, 255, 0.045), 0 0 0 46px rgba(255, 255, 255, 0.035);
+    content: '';
+    pointer-events: none;
+  }
+  .admin-user-management-page .admin-page-header > div:first-child { position: relative; z-index: 1; align-items: center; gap: 11px; }
+  .admin-user-management-page .admin-page-header button:first-child {
+    position: relative;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    align-items: center !important;
+    justify-content: center;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.13) !important;
+    color: #fff !important;
+  }
+  .admin-user-management-page .admin-page-header button:first-child svg { stroke: #fff !important; }
+  .admin-user-management-page .admin-page-header > div:first-child > div { position: relative; z-index: 1; }
+  .admin-user-management-page .admin-page-header p:first-child { color: #c9e2ff !important; font-size: 9px !important; font-weight: 800 !important; letter-spacing: 0.12em !important; margin-bottom: 7px !important; }
+  .admin-user-management-page .admin-page-header h1 { color: #fff !important; font-family: var(--aum-display) !important; font-size: clamp(36px, 10vw, 56px) !important; font-weight: 400 !important; letter-spacing: 0.025em !important; line-height: 0.92; }
+  .admin-user-management-page .admin-page-header p:last-child { margin-top: 7px !important; color: rgba(255, 255, 255, 0.78) !important; font-size: 10px !important; }
+  .admin-user-management-page .admin-page-header > div:last-child { position: relative; z-index: 1; width: 46px !important; height: 46px !important; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.13) !important; }
+  .admin-user-management-page .admin-page-header > div:last-child svg { stroke: #fff !important; }
+
+  .adm-user-search-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .adm-user-search-box { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--aum-line); border-radius: 12px; background: rgba(255, 255, 255, 0.96); box-shadow: var(--aum-shadow); }
+  .adm-user-search-box svg { flex: 0 0 auto; stroke: #8294aa !important; }
+  .adm-user-search-input { width: 100%; min-width: 0; padding: 2px 0; border: 0 !important; outline: 0; background: transparent !important; color: var(--aum-ink) !important; font-size: 11px !important; }
+  .adm-user-search-input:focus { box-shadow: none !important; }
+  .adm-user-add { flex: 0 0 auto; border: 0 !important; border-radius: 12px !important; background: linear-gradient(118deg, #123b77, #2563eb) !important; box-shadow: 0 8px 18px -8px rgba(29, 94, 171, 0.55); color: #fff !important; font-size: 10px !important; font-weight: 800 !important; transition: transform 180ms var(--aum-ease), filter 180ms ease; }
+  .adm-user-add:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+  .admin-user-management-page .adm-user-card { margin-bottom: 14px !important; padding: 15px !important; border: 1px solid var(--aum-line) !important; border-radius: var(--aum-radius) !important; background: rgba(255, 255, 255, 0.97) !important; box-shadow: var(--aum-shadow) !important; }
+  .adm-user-card-title { margin: 0 0 12px !important; color: var(--aum-ink) !important; font-family: var(--aum-display); font-size: 23px !important; font-weight: 400 !important; letter-spacing: 0.04em; }
+  .adm-user-role-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+  .adm-user-role-filter { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 3px; border: 1px solid #dbe7f3 !important; border-radius: 10px !important; background: #fbfdff !important; color: var(--aum-muted) !important; font-size: 9px !important; font-weight: 700 !important; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease; }
+  .adm-user-role-filter.is-active { border-color: #2563eb !important; background: #e4efff !important; color: #1d4ed8 !important; }
+  .adm-user-role-count { color: inherit; font-size: 10px; font-weight: 800; }
+  .adm-user-row { display: flex; width: 100%; align-items: center; gap: 9px; padding: 10px 5px; border: 0 !important; border-top: 1px solid #edf2f8 !important; border-radius: 10px !important; background: #fff !important; text-align: left; cursor: pointer; transition: background-color 160ms ease, transform 180ms var(--aum-ease); }
+  .adm-user-row.is-first { border-top: 0 !important; }
+  .adm-user-row.is-selected { background: #f0f6ff !important; }
+  .adm-user-row:hover { transform: translateX(2px); background: #f7faff !important; }
+  .adm-user-avatar { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: linear-gradient(135deg, #1d5eab, #3187cc) !important; box-shadow: 0 0 0 1px #dbe7f3; color: #fff; }
+  .adm-user-avatar span { color: #fff !important; font-family: var(--aum-display); font-size: 16px !important; font-weight: 400 !important; }
+  .adm-user-info { min-width: 0; flex: 1; }
+  .adm-user-name { overflow: hidden; color: var(--aum-ink) !important; font-size: 10px !important; font-weight: 800 !important; text-overflow: ellipsis; white-space: nowrap; }
+  .adm-user-email { overflow: hidden; color: var(--aum-muted) !important; font-size: 8px !important; text-overflow: ellipsis; white-space: nowrap; }
+  .adm-user-role-badge { flex: 0 0 auto; padding: 4px 7px !important; border: 1px solid rgba(37, 99, 235, 0.1); border-radius: 999px !important; font-size: 8px !important; font-weight: 800 !important; }
+  .adm-user-status-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1); }
+  .adm-user-selected-row { display: flex; align-items: center; gap: 11px; margin-bottom: 13px; padding: 11px; border: 1px solid #e6edf6; border-radius: 13px; background: #f7faff; }
+  .adm-user-selected-avatar { display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #1d5eab, #3187cc); color: #fff; }
+  .adm-user-selected-avatar span { color: #fff !important; font-family: var(--aum-display); font-size: 22px !important; font-weight: 400 !important; }
+  .adm-user-selected-name { color: var(--aum-ink) !important; font-family: var(--aum-display); font-size: 23px !important; font-weight: 400 !important; letter-spacing: 0.03em; line-height: 1; }
+  .adm-user-selected-id { margin-top: 3px !important; color: var(--aum-muted) !important; font-size: 9px !important; }
+  .adm-user-detail-label { margin: 11px 0 3px !important; color: #718198 !important; font-size: 8px !important; font-weight: 800 !important; letter-spacing: 0.09em; }
+  .adm-user-detail-value { margin: 0 !important; color: var(--aum-ink) !important; font-size: 10px !important; font-weight: 600; overflow-wrap: anywhere; }
+  .adm-user-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; margin-bottom: 8px; }
+  .adm-user-action { min-height: 40px; border: 1px solid #dbe7f3 !important; border-radius: 11px !important; background: #f7faff !important; color: #2867ad !important; font-size: 9px !important; font-weight: 800 !important; cursor: pointer; transition: transform 180ms var(--aum-ease), background-color 160ms ease; }
+  .adm-user-action:hover { transform: translateY(-1px); background: #edf5ff !important; }
+  .adm-user-action.is-primary { border: 0 !important; background: linear-gradient(118deg, #123b77, #2563eb) !important; color: #fff !important; }
+  .adm-user-action.is-danger { grid-column: 1 / -1; border-color: #fecaca !important; background: #fff5f5 !important; color: #dc2626 !important; }
+  .adm-user-empty { padding: 14px 0 !important; color: var(--aum-muted) !important; font-size: 10px !important; text-align: center; }
+
+  .adm-user-modal-overlay { background: rgba(7, 26, 58, 0.62) !important; backdrop-filter: blur(4px); }
+  .adm-user-modal-sheet { --aum-display: 'Bebas Neue', 'Oswald', Impact, sans-serif; --aum-text: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif; --aum-ink: #0c2347; --aum-muted: #5b6b80; --aum-line: #dbe7f3; --aum-shadow: 0 1px 3px rgba(15, 35, 71, 0.05), 0 1px 2px rgba(15, 35, 71, 0.03); --aum-ease: cubic-bezier(0.16, 1, 0.3, 1); max-width: 620px; margin: 0 auto; border: 1px solid #dbe7f3; border-bottom: 0; border-radius: 24px 24px 0 0 !important; background: #f5f9fd !important; box-shadow: 0 -12px 40px rgba(8, 31, 72, 0.22); color: var(--aum-ink); font-family: var(--aum-text); }
+  .adm-user-modal-header { align-items: center !important; gap: 10px !important; margin-bottom: 16px !important; }
+  .adm-user-modal-header > div:nth-child(2) { min-width: 0; }
+  .adm-user-modal-header button { display: grid !important; width: 36px !important; height: 36px !important; flex: 0 0 36px !important; place-items: center !important; margin: 0 !important; padding: 0 !important; border: 1px solid #dbe7f3 !important; border-radius: 11px !important; background: #fff !important; }
+  .adm-user-modal-header button svg { stroke: #0c2347 !important; }
+  .adm-user-modal-header h2 { color: var(--aum-ink) !important; font-family: var(--aum-display) !important; font-size: 28px !important; font-weight: 400 !important; letter-spacing: 0.03em; line-height: 1; }
+  .adm-user-modal-header p { color: var(--aum-muted) !important; font-family: var(--aum-text) !important; font-size: 9px !important; }
+  .adm-user-modal-header p:first-child { color: #2867ad !important; font-weight: 800 !important; letter-spacing: 0.1em !important; }
+  .adm-user-modal-card { border: 1px solid #dbe7f3; border-radius: 15px !important; background: #fff !important; box-shadow: var(--aum-shadow); }
+  .adm-user-modal-sheet input,
+  .adm-user-modal-sheet select,
+  .adm-user-modal-sheet textarea { min-height: 42px; border: 1px solid #dce6f1 !important; border-radius: 11px !important; background: #fbfdff !important; color: var(--aum-ink) !important; font-size: 11px !important; }
+  .adm-user-modal-sheet input:focus,
+  .adm-user-modal-sheet select:focus { border-color: #74a8f5 !important; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.13) !important; outline: 0; }
+  .adm-user-modal-sheet button { min-height: 40px; border-radius: 12px !important; font-family: var(--aum-text) !important; font-size: 10px !important; font-weight: 800 !important; transition: transform 180ms var(--aum-ease), filter 180ms ease, background-color 180ms ease; }
+  .adm-user-modal-sheet button:hover:not(:disabled) { transform: translateY(-1px); }
+  .adm-user-modal-sheet button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .adm-user-modal-sheet [role="alert"] { border: 1px solid #fecaca !important; border-radius: 11px !important; background: #fef2f2 !important; color: #991b1b !important; font-size: 10px !important; }
+  .admin-user-management-page button:focus-visible,
+  .adm-user-modal-sheet button:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.45); outline-offset: 2px; }
+  @keyframes user-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 390px) {
+    .admin-user-management-page { padding-right: 12px !important; padding-left: 12px !important; }
+    .admin-user-management-page .admin-page-header { min-height: 136px; padding: 15px; }
+    .admin-user-management-page .admin-page-header > div:last-child { display: none !important; }
+    .admin-user-management-page .adm-user-card { padding: 12px !important; }
+    .adm-user-role-filters { gap: 4px; }
+    .adm-user-role-filter { font-size: 8px !important; }
+    .adm-user-role-badge { padding: 3px 5px !important; }
+    .adm-user-modal-sheet { padding-right: 14px !important; padding-left: 14px !important; }
+  }
+  @media (min-width: 820px) {
+    .admin-user-management-page { padding: 24px 28px 0 !important; }
+    .admin-user-management-page > .admin-page-card:last-of-type { max-width: 900px; }
+  }
+  @media (min-width: 760px) {
+    .adm-user-modal-overlay { align-items: center !important; padding: 24px; }
+    .adm-user-modal-sheet { border-bottom: 1px solid #dbe7f3; border-radius: 24px !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .admin-user-management-page *,
+    .admin-user-management-page *::before,
+    .admin-user-management-page *::after,
+    .adm-user-modal-sheet * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+  }
+`;
+
 function mkInitials(name) {
   return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 }
@@ -76,8 +246,8 @@ function mapUser(user) {
 /* ── modal overlay — stays inside the phone shell ── */
 function Modal({ children, onClose }) {
   return (
-    <div style={m.overlay} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <div style={m.sheet} onClick={e => e.stopPropagation()}>
+    <div className="adm-user-modal-overlay" style={m.overlay} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="adm-user-modal-sheet" style={m.sheet} onClick={e => e.stopPropagation()}>
         {children}
       </div>
     </div>
@@ -366,6 +536,7 @@ export default function AdminUserManagement() {
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
+      <style>{ADMIN_USER_CSS}</style>
       <div style={s.page} className="admin-page admin-user-management-page">
 
         {/* ── Header ── */}
@@ -386,18 +557,18 @@ export default function AdminUserManagement() {
         </div>
 
         {/* ── Search + Add ── */}
-        <div style={s.searchRow}>
-          <div style={s.searchBox}>
+        <div style={s.searchRow} className="adm-user-search-row">
+          <div style={s.searchBox} className="adm-user-search-box">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input style={s.searchInput} placeholder="Search users..." value={search} onChange={e => setSearch(e.target.value)} />
+            <input className="adm-user-search-input" style={s.searchInput} placeholder="Search users..." value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <button style={s.addBtn} onClick={() => { setUserActionError(''); setModal('add'); }}>+ Add User</button>
+          <button type="button" className="adm-user-add" style={s.addBtn} onClick={() => { setUserActionError(''); setModal('add'); }}>+ Add User</button>
         </div>
 
         {/* ── Directory ── */}
-        <div className="admin-page-card" style={s.card}>
-          <p style={s.cardTitle}>User Directory</p>
-          <div style={s.roleFilters} role="group" aria-label="Filter users by role">
+        <div className="admin-page-card adm-user-card" style={s.card}>
+          <p className="adm-user-card-title" style={s.cardTitle}>User Directory</p>
+          <div className="adm-user-role-filters" style={s.roleFilters} role="group" aria-label="Filter users by role">
             {ROLE_FILTERS.map(filter => {
               const count = filter.value === 'All'
                 ? users.length
@@ -407,66 +578,71 @@ export default function AdminUserManagement() {
                 <button
                   key={filter.value}
                   type="button"
+                  className={`adm-user-role-filter${active ? ' is-active' : ''}`}
                   style={{ ...s.roleFilter, ...(active ? s.roleFilterActive : {}) }}
                   onClick={() => setRoleFilter(filter.value)}
                   aria-pressed={active}
                 >
                   <span>{filter.label}</span>
-                  <span style={s.roleFilterCount}>{count}</span>
+                  <span className="adm-user-role-count" style={s.roleFilterCount}>{count}</span>
                 </button>
               );
             })}
           </div>
-          {loading && <p style={s.empty}>Loading users...</p>}
-          {apiError !== '' && <p style={{ ...s.empty, color: '#dc2626' }}>{apiError}</p>}
+          {loading && <p className="adm-user-empty" style={s.empty}>Loading users...</p>}
+          {apiError !== '' && <p className="adm-user-empty" style={{ ...s.empty, color: '#dc2626' }}>{apiError}</p>}
           {!loading && filtered.map((u, i) => (
             <button
               key={u.dbId}
+              type="button"
+              className={`adm-user-row${i === 0 ? ' is-first' : ''}${selected?.dbId === u.dbId ? ' is-selected' : ''}${u.active ? '' : ' is-inactive'}`}
               style={{ ...s.userRow, backgroundColor: selected?.dbId === u.dbId ? '#eff6ff' : '#fff', borderTopWidth: i === 0 ? 0 : 1, opacity: u.active ? 1 : 0.5 }}
               onClick={() => setSelected(u)}
             >
-              <div style={s.avatar}><span style={s.avatarText}>{u.initials}</span></div>
-              <div style={s.userInfo}>
-                <p style={s.userName}>{u.name}</p>
-                <p style={s.userEmail}>{u.email}</p>
+              <div className="adm-user-avatar" style={s.avatar}><span style={s.avatarText}>{u.initials}</span></div>
+              <div className="adm-user-info" style={s.userInfo}>
+                <p className="adm-user-name" style={s.userName}>{u.name}</p>
+                <p className="adm-user-email" style={s.userEmail}>{u.email}</p>
               </div>
-              <span style={{ ...s.roleBadge, color: roleColor[u.role] ?? '#6b7280', backgroundColor: roleBg[u.role] ?? '#f3f4f6' }}>{u.role}</span>
-              <div style={{ ...s.dot, backgroundColor: u.active ? '#22c55e' : '#d1d5db' }} />
+              <span className="adm-user-role-badge" style={{ ...s.roleBadge, color: roleColor[u.role] ?? '#6b7280', backgroundColor: roleBg[u.role] ?? '#f3f4f6' }}>{u.role}</span>
+              <div className="adm-user-status-dot" style={{ ...s.dot, backgroundColor: u.active ? '#22c55e' : '#d1d5db' }} />
             </button>
           ))}
-          {filtered.length === 0 && <p style={s.empty}>No users found.</p>}
+          {filtered.length === 0 && <p className="adm-user-empty" style={s.empty}>No users found.</p>}
         </div>
 
         {/* ── Selected User Detail ── */}
         {selectedMatchesFilter && (
-          <div className="admin-page-card" style={s.card}>
-            <p style={s.cardTitle}>Selected User</p>
-            <div style={s.selectedRow}>
-              <div style={s.avatarLg}><span style={s.avatarLgText}>{selected.initials}</span></div>
+          <div className="admin-page-card adm-user-card" style={s.card}>
+            <p className="adm-user-card-title" style={s.cardTitle}>Selected User</p>
+            <div className="adm-user-selected-row" style={s.selectedRow}>
+              <div className="adm-user-selected-avatar" style={s.avatarLg}><span style={s.avatarLgText}>{selected.initials}</span></div>
               <div>
-                <p style={s.selectedName}>{selected.name}</p>
-                <p style={s.selectedId}>Username: {selected.id}</p>
+                <p className="adm-user-selected-name" style={s.selectedName}>{selected.name}</p>
+                <p className="adm-user-selected-id" style={s.selectedId}>Username: {selected.id}</p>
               </div>
             </div>
-            <p style={s.detailLabel}>FIRST NAME</p>
-            <p style={s.detailValue}>{selected.firstName}</p>
-            <p style={s.detailLabel}>LAST NAME</p>
-            <p style={s.detailValue}>{selected.lastName}</p>
-            <p style={s.detailLabel}>CONTACT NUMBER</p>
-            <p style={s.detailValue}>{selected.phoneNumber || '—'}</p>
-            <p style={s.detailLabel}>EMAIL ADDRESS</p>
-            <p style={s.detailValue}>{selected.email}</p>
-            <p style={s.detailLabel}>STATUS</p>
-            <p style={{ ...s.detailValue, color: selected.active ? '#16a34a' : '#dc2626', fontWeight: '700' }}>{selected.active ? 'Active' : 'Inactive'}</p>
+            <p className="adm-user-detail-label" style={s.detailLabel}>FIRST NAME</p>
+            <p className="adm-user-detail-value" style={s.detailValue}>{selected.firstName}</p>
+            <p className="adm-user-detail-label" style={s.detailLabel}>LAST NAME</p>
+            <p className="adm-user-detail-value" style={s.detailValue}>{selected.lastName}</p>
+            <p className="adm-user-detail-label" style={s.detailLabel}>CONTACT NUMBER</p>
+            <p className="adm-user-detail-value" style={s.detailValue}>{selected.phoneNumber || '—'}</p>
+            <p className="adm-user-detail-label" style={s.detailLabel}>EMAIL ADDRESS</p>
+            <p className="adm-user-detail-value" style={s.detailValue}>{selected.email}</p>
+            <p className="adm-user-detail-label" style={s.detailLabel}>STATUS</p>
+            <p className="adm-user-detail-value" style={{ ...s.detailValue, color: selected.active ? '#16a34a' : '#dc2626', fontWeight: '700' }}>{selected.active ? 'Active' : 'Inactive'}</p>
 
-            <div style={s.actionRow}>
-              <button style={s.editBtn}    onClick={() => openEdit(selected)}>Edit User</button>
-              <button style={s.modifyBtn}  onClick={() => openModify(selected)}>Modify Role</button>
+            <div className="adm-user-actions" style={s.actionRow}>
+              <button type="button" className="adm-user-action" style={s.editBtn} onClick={() => openEdit(selected)}>Edit User</button>
+              <button type="button" className="adm-user-action is-primary" style={s.modifyBtn} onClick={() => openModify(selected)}>Modify Role</button>
             </div>
             {selected.email !== localStorage.getItem('email') && (
               <>
                 {selected.active && (
                   <button
+                    type="button"
+                    className="adm-user-action is-danger"
                     style={s.deactivateBtn}
                     onClick={openDeactivate}
                   >
@@ -474,6 +650,8 @@ export default function AdminUserManagement() {
                   </button>
                 )}
                 <button
+                  type="button"
+                  className="adm-user-action is-danger"
                   style={s.deleteBtn}
                   onClick={() => { setUserActionError(''); setModal('delete'); }}
                 >
@@ -492,7 +670,7 @@ export default function AdminUserManagement() {
       ══════════════════════════════ */}
       {modal === 'add' && (
         <Modal onClose={closeAddModal}>
-          <div style={sh.headerRow}>
+          <div className="adm-user-modal-header" style={sh.headerRow}>
             <button style={sh.closeBtn} onClick={closeAddModal}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
@@ -506,7 +684,7 @@ export default function AdminUserManagement() {
             </div>
           </div>
 
-          <div style={sh.card}>
+          <div className="adm-user-modal-card" style={sh.card}>
             <p style={sh.cardTitle}>New Account Details</p>
 
             {[
@@ -560,7 +738,7 @@ export default function AdminUserManagement() {
       ══════════════════════════════ */}
       {modal === 'edit' && (
         <Modal onClose={closeEditModal}>
-          <div style={sh.headerRow}>
+          <div className="adm-user-modal-header" style={sh.headerRow}>
             <button style={sh.closeBtn} onClick={closeEditModal}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
@@ -570,7 +748,7 @@ export default function AdminUserManagement() {
             </div>
           </div>
 
-          <div style={sh.card}>
+          <div className="adm-user-modal-card" style={sh.card}>
             {[
               { label: 'First name', key: 'firstName', type: 'text', placeholder: 'e.g. Marlon' },
               { label: 'Last name', key: 'lastName', type: 'text', placeholder: 'e.g. Gelardo' },
@@ -621,7 +799,7 @@ export default function AdminUserManagement() {
           {/* ── Confirmation screen (after Apply) ── */}
           {showRoleConfirm ? (
             <>
-              <div style={sh.headerRow}>
+              <div className="adm-user-modal-header" style={sh.headerRow}>
                 <button style={sh.closeBtn} onClick={closeModifyModal}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
                 </button>
@@ -636,7 +814,7 @@ export default function AdminUserManagement() {
               </div>
 
               {/* Summary card */}
-              <div style={sh.card}>
+              <div className="adm-user-modal-card" style={sh.card}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
                   <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -664,7 +842,7 @@ export default function AdminUserManagement() {
               </div>
 
               {/* Capabilities detail */}
-              <div style={sh.card}>
+              <div className="adm-user-modal-card" style={sh.card}>
                 <p style={sh.cardTitle}>
                   {newRole === 'Faculty' ? 'Teaching capabilities' : newRole === 'Admin' ? 'Admin capabilities' : 'Student capabilities'}
                 </p>
@@ -694,7 +872,7 @@ export default function AdminUserManagement() {
 
           /* ── Role picker screen ── */
           <>
-            <div style={sh.headerRow}>
+            <div className="adm-user-modal-header" style={sh.headerRow}>
               <button style={sh.closeBtn} onClick={closeModifyModal}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
               </button>
@@ -719,7 +897,7 @@ export default function AdminUserManagement() {
             </div>
 
             {/* System role picker */}
-            <div style={sh.card}>
+            <div className="adm-user-modal-card" style={sh.card}>
               <p style={{ fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 14px' }}>Select system role</p>
               {ROLES.map(r => {
                 const isChosen = r === newRole;
