@@ -209,6 +209,10 @@
 }
 
 .chat-inbox-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
   width: 46px !important;
   height: 46px !important;
   border: 2px solid #fff;

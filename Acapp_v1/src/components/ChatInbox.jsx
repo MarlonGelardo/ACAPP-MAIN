@@ -19,6 +19,133 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ACCEPTED_FILES = '.png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
 const PAGE_SIZE = 50;
 
+const CHAT_INBOX_THEME_CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap');
+
+  .chat-inbox-page {
+    --chat-display: 'Bebas Neue', 'Oswald', Impact, sans-serif;
+    --chat-text: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --chat-ink: #0c2347;
+    --chat-muted: #5b6b80;
+    --chat-line: #dbe7f3;
+    color: var(--chat-ink) !important;
+    font-family: var(--chat-text) !important;
+    background:
+      radial-gradient(circle at 96% 2%, rgba(116, 188, 255, 0.2), transparent 24%),
+      radial-gradient(circle at 0% 40%, rgba(29, 94, 171, 0.06), transparent 28%),
+      linear-gradient(180deg, #eaf5ff 0%, #f5f9fd 45%, #edf6fa 100%) !important;
+  }
+  .chat-inbox-page *,
+  .chat-inbox-page *::before,
+  .chat-inbox-page *::after { box-sizing: border-box; }
+  .chat-inbox-page button,
+  .chat-inbox-page input,
+  .chat-inbox-page textarea { font-family: var(--chat-text) !important; }
+  .chat-inbox-header {
+    position: relative;
+    isolation: isolate;
+    min-height: 82px;
+    padding: 14px 16px !important;
+    overflow: hidden;
+    border-radius: 20px;
+    background: linear-gradient(128deg, #081f48 0%, #123b77 38%, #1d5eab 70%, #2f86cd 100%);
+    box-shadow: 0 18px 34px -18px rgba(10, 42, 94, 0.58);
+  }
+  .chat-inbox-header::after {
+    position: absolute;
+    z-index: 0;
+    top: -54px;
+    right: -24px;
+    width: 164px;
+    height: 164px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    box-shadow: 0 0 0 22px rgba(255, 255, 255, 0.045), 0 0 0 46px rgba(255, 255, 255, 0.035);
+    content: '';
+    pointer-events: none;
+  }
+  .chat-inbox-header > button:first-child {
+    position: relative;
+    z-index: 1;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.13) !important;
+    box-shadow: none !important;
+  }
+  .chat-inbox-header > button:first-child svg { stroke: #fff !important; }
+  .chat-inbox-header > * { position: relative; z-index: 1; }
+  .chat-inbox-mobile-title,
+  .chat-inbox-desktop-title {
+    color: #fff !important;
+    font-family: var(--chat-display) !important;
+    font-size: 32px !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.035em !important;
+    line-height: 0.98 !important;
+  }
+  .chat-inbox-page.is-thread .chat-inbox-mobile-title { font-size: 25px !important; }
+  .chat-inbox-subtitle { color: rgba(255, 255, 255, 0.78) !important; font-size: 10px !important; }
+  .chat-inbox-header > button:last-child {
+    position: relative;
+    z-index: 1;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    border-radius: 13px !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: none !important;
+  }
+  .chat-inbox-live-badge { border-color: rgba(255, 255, 255, 0.24) !important; background: rgba(255, 255, 255, 0.12) !important; color: #fff !important; }
+  .chat-inbox-live-badge.is-live { border-color: rgba(187, 247, 208, 0.45) !important; background: rgba(22, 101, 52, 0.28) !important; }
+  .chat-inbox-controls {
+    border-color: var(--chat-line) !important;
+    background: rgba(255, 255, 255, 0.78) !important;
+    box-shadow: 0 5px 16px rgba(29, 68, 96, 0.045) !important;
+  }
+  .chat-inbox-search { border-color: var(--chat-line) !important; }
+  .chat-inbox-tab.is-active { border-color: #2563eb !important; background: #e4efff !important; color: #1d4ed8 !important; }
+  .chat-inbox-workspace { border-color: var(--chat-line) !important; }
+  .chat-inbox-people,
+  .chat-inbox-conversation-list,
+  .chat-inbox-new-chat-list { border-color: var(--chat-line) !important; }
+  .chat-inbox-conversation-row.is-active { background: linear-gradient(90deg, #edf5ff 0%, #f6faff 100%) !important; }
+  .chat-inbox-conversation-row.is-active::before { background: #2563eb; }
+  .chat-inbox-avatar { font-family: var(--chat-display) !important; font-weight: 400 !important; letter-spacing: 0.03em; }
+  .chat-inbox-conversation-title,
+  .chat-inbox-thread-copy h2,
+  .chat-inbox-empty-card > p:first-child,
+  .chat-inbox-empty-thread > p:first-of-type,
+  .chat-inbox-thread-empty h2 {
+    color: var(--chat-ink) !important;
+    font-family: var(--chat-display) !important;
+    font-size: 21px !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.035em;
+    line-height: 1.05 !important;
+  }
+  .chat-inbox-thread-pane { background-color: #f5f9fd !important; }
+  .chat-inbox-message-bubble { border-color: #e2eaf3 !important; }
+  .chat-inbox-message-bubble.is-outgoing { border-color: #1d5eab !important; background: linear-gradient(128deg, #123b77, #2563eb) !important; }
+  .chat-inbox-composer { border-color: var(--chat-line) !important; }
+  .chat-inbox-send-button { background: linear-gradient(128deg, #123b77, #2563eb) !important; }
+  .chat-inbox-page button:focus-visible { outline-color: rgba(37, 99, 235, 0.48) !important; }
+
+  @media (max-width: 800px) {
+    .chat-inbox-page { background:
+      radial-gradient(circle at 96% 2%, rgba(116, 188, 255, 0.16), transparent 24%),
+      linear-gradient(180deg, #edf6ff 0%, #f5f9fd 45%, #edf6fa 100%) !important; }
+    .chat-inbox-header { min-height: 76px; padding: 12px !important; border-radius: 17px; }
+    .chat-inbox-mobile-title { font-size: 29px !important; }
+    .chat-inbox-page.is-thread .chat-inbox-mobile-title { font-size: 23px !important; }
+    .chat-inbox-subtitle,
+    .chat-inbox-live-badge { display: none !important; }
+    .chat-inbox-tab.is-active { background: linear-gradient(128deg, #123b77, #2563eb) !important; color: #fff !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chat-inbox-page *,
+    .chat-inbox-page *::before,
+    .chat-inbox-page *::after { transition-duration: 0.01ms !important; }
+  }
+`;
+
 function getTokenUserId() {
   const token = localStorage.getItem('token');
   if (!token) return null;
@@ -414,6 +541,7 @@ export default function ChatInbox({ role, nav }) {
 
   return (
     <PhoneShell nav={nav}>
+      <style>{CHAT_INBOX_THEME_CSS}</style>
       <div style={s.page} className={`chat-inbox-page is-${view}`}>
         <div style={s.header} className="chat-inbox-header">
           <button style={s.backButton} onClick={goBack} aria-label={view === 'thread' || view === 'new' ? 'Back to inbox' : 'Back to dashboard'}>
