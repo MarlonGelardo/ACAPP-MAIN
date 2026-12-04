@@ -83,6 +83,11 @@ const CHAT_INBOX_THEME_CSS = `
     letter-spacing: 0.035em !important;
     line-height: 0.98 !important;
   }
+  .chat-inbox-page.is-conversations .chat-inbox-mobile-title,
+  .chat-inbox-page.is-conversations .chat-inbox-desktop-title {
+    font-family: var(--chat-text) !important;
+    text-transform: none !important;
+  }
   .chat-inbox-page.is-thread .chat-inbox-mobile-title { font-size: 25px !important; }
   .chat-inbox-subtitle { color: rgba(255, 255, 255, 0.78) !important; font-size: 10px !important; }
   .chat-inbox-header > button:last-child {

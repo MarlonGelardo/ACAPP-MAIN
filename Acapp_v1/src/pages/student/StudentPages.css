@@ -318,6 +318,15 @@
   letter-spacing: -0.025em !important;
 }
 
+.phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page):not(.fac-prof-page) .student-workspace-hero h1 {
+  color: #fff !important;
+}
+
+.phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page):not(.fac-prof-page) .chat-inbox-header .chat-inbox-mobile-title,
+.phone-shell:has(.student-role-navigation) .phone-content > :not(.student-dashboard-page):not(.fac-prof-page) .chat-inbox-header .chat-inbox-desktop-title {
+  color: #fff !important;
+}
+
 .phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.fac-prof-page) h2 {
   color: #172b45 !important;
   letter-spacing: -0.025em;

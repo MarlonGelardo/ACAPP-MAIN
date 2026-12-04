@@ -239,7 +239,7 @@ const s = {
   card: { backgroundColor: '#fff', borderRadius: 18, padding: '20px', marginBottom: 16, boxShadow: '0 4px 18px rgba(15,20,25,0.06)' },
   cardHeaderRow: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 },
   cardIconBubble: { width: 32, height: 32, borderRadius: 10, background: 'linear-gradient(135deg, #ecfeff, #e0f2fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  cardTitle: { fontSize: 15, fontWeight: 700, color: '#eef3f8', margin: 0, flex: 1 },
+  cardTitle: { fontSize: 15, fontWeight: 700, color: '#172b45', margin: 0, flex: 1 },
   viewAllBtn: { background: 'none', border: '1px solid #dbeafe', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 700, color: '#2563eb', cursor: 'pointer' },
 
   /* ROW ITEMS */
