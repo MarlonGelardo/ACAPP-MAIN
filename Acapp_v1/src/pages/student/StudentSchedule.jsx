@@ -114,8 +114,8 @@ export default function StudentSchedule() {
 
   return (
     <PhoneShell nav={<BottomNav />}>
-      <main className="faculty-schedule-page">
-        <header className="faculty-schedule-hero">
+      <main className="faculty-schedule-page student-workspace-page">
+        <header className="faculty-schedule-hero student-workspace-hero">
           <div className="faculty-schedule-hero-bg" aria-hidden="true">
             <span className="faculty-schedule-paper" />
             <span className="faculty-schedule-blob" />

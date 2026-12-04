@@ -233,7 +233,7 @@ export default function Profile() {
 
     return (
       <PhoneShell nav={<BottomNav />}>
-        <div className="fac-prof-page">
+        <div className="fac-prof-page student-workspace-profile">
           <div className="fac-prof-shell">
             <ProfileTopBar title="Edit Profile" onBack={cancelEditProfile} />
 
@@ -279,7 +279,7 @@ export default function Profile() {
 
     return (
       <PhoneShell nav={<BottomNav />}>
-        <div className="fac-prof-page">
+        <div className="fac-prof-page student-workspace-profile">
           <div className="fac-prof-shell">
             <ProfileTopBar title="Notifications" onBack={closeNotifications} />
             <div className="fac-prof-summary" role="status">
@@ -318,7 +318,7 @@ export default function Profile() {
   if (view === 'password') {
     return (
       <PhoneShell nav={<BottomNav />}>
-        <div className="fac-prof-page">
+        <div className="fac-prof-page student-workspace-profile">
           <div className="fac-prof-shell">
             <ProfileTopBar title="Change Password" onBack={closePasswordForm} />
             <div className="fac-prof-card is-form">
@@ -348,7 +348,7 @@ export default function Profile() {
   /* ── Main profile view ── */
   return (
     <PhoneShell nav={<BottomNav />}>
-      <div className="fac-prof-page">
+      <div className="fac-prof-page student-workspace-profile">
         {toast !== '' && (
           <div className="fac-prof-toast" role="status">
             <span className="fac-prof-toast-icon"><Icon name="check" size={14} strokeWidth={3} /></span>

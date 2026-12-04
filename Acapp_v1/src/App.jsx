@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Welcome from './pages/Welcome';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -49,8 +49,11 @@ import AdminSubjectApprovals from './pages/admin/AdminSubjectApprovals';
 import AdminActivity from './pages/admin/AdminActivity';
 
 function App() {
+  const location = useLocation();
+
   return (
-    <Routes>
+    <main key={location.pathname} className="acapp-route-transition">
+      <Routes location={location}>
       <Route path="/" element={<Welcome />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -101,7 +104,8 @@ function App() {
       <Route path="/admin/logs"          element={<AdminLogsReports />} />
       <Route path="/admin/activity"      element={<AdminActivity />} />
       <Route path="/admin/subjects"      element={<AdminSubjectApprovals />} />
-    </Routes>
+      </Routes>
+    </main>
   );
 }
 

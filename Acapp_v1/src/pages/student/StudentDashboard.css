@@ -875,8 +875,33 @@ button:focus-visible, a:focus-visible {
   box-shadow: 0 6px 18px rgba(10, 42, 94, 0.14);
 }
 
+.student-dashboard-hero::before,
 .student-dashboard-hero::after {
-  content: none;
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.student-dashboard-hero::before {
+  top: -76px;
+  right: -34px;
+  width: 210px;
+  height: 210px;
+  background: rgba(116, 188, 255, 0.34);
+  filter: blur(32px);
+}
+
+.student-dashboard-hero::after {
+  right: 7%;
+  bottom: -82px;
+  width: 170px;
+  height: 170px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 0 0 24px rgba(255, 255, 255, 0.035),
+    0 0 0 48px rgba(255, 255, 255, 0.02);
 }
 
 .student-dashboard-hero-copy,
@@ -891,6 +916,27 @@ button:focus-visible, a:focus-visible {
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.13em;
+}
+
+.student-dashboard-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #d4e8ff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+}
+
+.student-dashboard-badge svg {
+  color: #f2b544;
 }
 
 .student-dashboard-title {
@@ -912,6 +958,30 @@ button:focus-visible, a:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.student-dashboard-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.student-dashboard-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #61d0b1;
+  box-shadow: 0 0 0 4px rgba(97, 208, 177, 0.14);
 }
 
 .student-dashboard-date {
@@ -1098,6 +1168,16 @@ button:focus-visible, a:focus-visible {
     padding: 16px;
   }
 
+  .student-dashboard-badge {
+    margin-bottom: 8px;
+    padding: 5px 9px;
+    font-size: 8px;
+  }
+
+  .student-dashboard-live-pill {
+    min-height: 36px;
+  }
+
   .student-dashboard-title {
     font-size: 24px !important;
   }
@@ -1142,6 +1222,10 @@ button:focus-visible, a:focus-visible {
 }
 
 @media (max-width: 380px) {
+  .student-dashboard-live-pill {
+    display: none;
+  }
+
   .student-dashboard-hero-actions {
     gap: 8px;
   }

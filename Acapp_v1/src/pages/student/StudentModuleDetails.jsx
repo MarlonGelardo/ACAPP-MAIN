@@ -7,10 +7,10 @@ export default function StudentModuleDetails() {
 
   return (
     <PhoneShell nav={<BottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="student-workspace-page">
         
         {/* Full-Width Hero */}
-        <div style={s.heroHeader}>
+        <div style={s.heroHeader} className="student-workspace-hero">
           <div style={s.heroBlobA} />
           <div style={s.heroBlobB} />
           <button className="uniform-btn" style={s.backOnHero} onClick={() => navigate('/student/learning-materials', { replace: true })} aria-label="Go back">

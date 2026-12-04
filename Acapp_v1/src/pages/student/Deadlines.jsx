@@ -191,9 +191,9 @@ export default function Deadlines() {
 
   return (
     <PhoneShell nav={<BottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="student-workspace-page">
         {/* Hero */}
-        <div style={s.heroHeader}>
+        <div style={s.heroHeader} className="student-workspace-hero">
           <div style={s.heroBlobA} />
           <div style={s.heroBlobB} />
           <button

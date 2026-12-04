@@ -87,10 +87,10 @@ export default function StudentPulse() {
 
   return (
     <PhoneShell nav={<BottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="student-workspace-page">
         
         {/* Full-Width Hero */}
-        <div className="student-pulse-hero" style={s.heroHeader}>
+        <div className="student-pulse-hero student-workspace-hero" style={s.heroHeader}>
           <div style={s.heroBlobA} />
           <div style={s.heroBlobB} />
           <button className="uniform-btn student-pulse-back" style={s.backOnHero} onClick={() => navigate(-1)} aria-label="Go back">
@@ -224,9 +224,9 @@ const s = {
   heroBlobA: { position: 'absolute', width: 250, height: 250, borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,0.22) 0%, rgba(6,182,212,0) 70%)', top: -70, right: -50 },
   heroBlobB: { position: 'absolute', width: 200, height: 200, borderRadius: '50%', background: 'radial-gradient(circle, rgba(37,99,235,0.18) 0%, rgba(37,99,235,0) 70%)', bottom: -60, left: -30 },
   backOnHero: { width: 36, height: 36, borderRadius: 12, border: 'none', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', marginBottom: 16, position: 'relative', zIndex: 1, boxShadow: '0 2px 6px rgba(15,20,25,0.08)' },
-  heroEyebrow: { fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: '#0891b2', textTransform: 'uppercase', margin: '0 0 4px' },
-  heroTitle: { fontSize: 26, fontWeight: 800, color: '#0f1419', margin: '0 0 4px', letterSpacing: -0.5 },
-  heroSub: { fontSize: 13, color: '#4b5563', margin: 0, fontWeight: 500 },
+  heroEyebrow: { fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: '#FFFFFF', textTransform: 'uppercase', margin: '0 0 4px' },
+  heroTitle: { fontSize: 26, fontWeight: 800, color: '#FFFFFF', margin: '0 0 4px', letterSpacing: -0.5 },
+  heroSub: { fontSize: 13, color: '#FFFFFF', margin: 0, fontWeight: 500 },
 
   /* STATS GRID */
   statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 16 },
@@ -239,7 +239,7 @@ const s = {
   card: { backgroundColor: '#fff', borderRadius: 18, padding: '20px', marginBottom: 16, boxShadow: '0 4px 18px rgba(15,20,25,0.06)' },
   cardHeaderRow: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 },
   cardIconBubble: { width: 32, height: 32, borderRadius: 10, background: 'linear-gradient(135deg, #ecfeff, #e0f2fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  cardTitle: { fontSize: 15, fontWeight: 700, color: '#0f1419', margin: 0, flex: 1 },
+  cardTitle: { fontSize: 15, fontWeight: 700, color: '#eef3f8', margin: 0, flex: 1 },
   viewAllBtn: { background: 'none', border: '1px solid #dbeafe', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 700, color: '#2563eb', cursor: 'pointer' },
 
   /* ROW ITEMS */

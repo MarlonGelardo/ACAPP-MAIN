@@ -45,10 +45,10 @@ export default function StudentExamDetails() {
 
   return (
     <PhoneShell nav={<BottomNav />}>
-      <div style={s.page}>
+      <div style={s.page} className="student-workspace-page">
         
         {/* Full-Width Hero */}
-        <div style={s.heroHeader}>
+        <div style={s.heroHeader} className="student-workspace-hero">
           <div style={s.heroBlobA} />
           <div style={s.heroBlobB} />
           <button className="uniform-btn" style={s.backOnHero} onClick={backToSchedule} aria-label="Back to exam schedule">
