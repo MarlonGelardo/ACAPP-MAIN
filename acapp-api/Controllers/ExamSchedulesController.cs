@@ -70,12 +70,62 @@ public class ExamSchedulesController : ControllerBase
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(room) || request.StartsAt == default)
             return BadRequest(new { message = "Title, exam date and time, and room are required." });
 
+        var startsAt = request.StartsAt.ToUniversalTime();
+        var endsAt = startsAt.AddMinutes(request.DurationMinutes);
+        var proposedStudentIds = await _db.SubjectEnrollments
+            .Where(enrollment => enrollment.SubjectId == subject.Id)
+            .Select(enrollment => enrollment.StudentId)
+            .ToListAsync();
+        var possibleOverlaps = await _db.ExamSchedules
+            .AsNoTracking()
+            .Include(existing => existing.Subject)
+                .ThenInclude(existingSubject => existingSubject.Enrollments)
+            .Where(existing => existing.Subject.Status == "Approved" && existing.StartsAt < endsAt)
+            .ToListAsync();
+
+        var conflicts = new List<object>();
+        foreach (var existing in possibleOverlaps.Where(existing =>
+                     existing.StartsAt.AddMinutes(existing.DurationMinutes) > startsAt))
+        {
+            var reasons = new List<string>();
+            if (existing.SubjectId == subject.Id)
+                reasons.Add("same class");
+            if (existing.CreatedByFacultyId == facultyId.Value)
+                reasons.Add("faculty has another exam");
+            if (string.Equals(existing.Room.Trim(), room, StringComparison.OrdinalIgnoreCase))
+                reasons.Add("room is already booked");
+            if (existing.Subject.Enrollments.Any(enrollment => proposedStudentIds.Contains(enrollment.StudentId)))
+                reasons.Add("students share both classes");
+
+            if (reasons.Count > 0)
+            {
+                conflicts.Add(new
+                {
+                    existing.Title,
+                    SubjectCode = existing.Subject.Code,
+                    Section = existing.Subject.Section,
+                    existing.StartsAt,
+                    existing.DurationMinutes,
+                    existing.Room,
+                    Reasons = reasons,
+                });
+            }
+        }
+
+        if (conflicts.Count > 0)
+            return Conflict(new
+            {
+                message = "This exam overlaps with another scheduled exam. Change the time or room before publishing.",
+                conflicts,
+            });
+
         var exam = new ExamSchedule
         {
             SubjectId = subject.Id,
             CreatedByFacultyId = facultyId.Value,
             Title = title,
-            StartsAt = request.StartsAt.ToUniversalTime(),
+            StartsAt = startsAt,
+            DurationMinutes = request.DurationMinutes,
             Room = room,
             Details = request.Details.Trim(),
             CreatedAt = DateTimeOffset.UtcNow,
@@ -116,6 +166,7 @@ public class ExamSchedulesController : ControllerBase
             FacultyName = exam.CreatedByFaculty.FirstName + " " + exam.CreatedByFaculty.LastName,
             Title = exam.Title,
             StartsAt = exam.StartsAt,
+            DurationMinutes = exam.DurationMinutes,
             CreatedAt = exam.CreatedAt,
             Room = exam.Room,
             Details = exam.Details,

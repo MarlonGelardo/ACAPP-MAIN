@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
 import { getStudentAnnouncements } from '../../services/announcementService';
-import { getStudentGrades } from '../../services/gradeService';
+import { getStudentSubjectGrades } from '../../services/gradeService';
 import { getStudentMaterials } from '../../services/materialService';
 import { getStudentSubjects } from '../../services/subjectService';
 import { getStudentExams } from '../../services/examService';
@@ -31,7 +31,7 @@ export default function StudentClassDetail() {
         const results = await Promise.allSettled([
           getStudentSubjects(),
           getStudentAnnouncements(),
-          getStudentGrades(),
+          getStudentSubjectGrades(),
           getStudentMaterials(),
           getStudentExams(),
           getStudentAssignments(),
@@ -44,7 +44,7 @@ export default function StudentClassDetail() {
         if (results[1].status === 'fulfilled') setAnnouncements(results[1].value);
         else nextErrors.push(`Announcements could not be loaded: ${results[1].reason?.message || String(results[1].reason)}`);
         if (results[2].status === 'fulfilled') setGrades(results[2].value);
-        else nextErrors.push(`Grades could not be loaded: ${results[2].reason?.message || String(results[2].reason)}`);
+        else nextErrors.push(`Subject grades could not be loaded: ${results[2].reason?.message || String(results[2].reason)}`);
         if (results[3].status === 'fulfilled') setMaterials(results[3].value);
         else nextErrors.push(`Learning materials could not be loaded: ${results[3].reason?.message || String(results[3].reason)}`);
         if (results[4].status === 'fulfilled') setExams(results[4].value);
@@ -79,7 +79,7 @@ export default function StudentClassDetail() {
   const cards = subject ? [
     { label: 'Class announcements', sub: relatedCount(announcements, 'announcements', 'Announcements could not be loaded'), route: '/student/announcements' },
     { label: 'Learning materials', sub: relatedCount(materials, 'shared files', 'Learning materials could not be loaded'), route: '/student/learning-materials' },
-    { label: 'Published grades', sub: relatedCount(grades, 'published records', 'Grades could not be loaded'), route: '/student/grades' },
+    { label: 'Submitted subject grade', sub: relatedCount(grades, 'published grades', 'Subject grades could not be loaded'), route: '/student/grades' },
     { label: 'Exam schedules', sub: relatedCount(exams, 'exam schedules', 'Exams could not be loaded'), route: '/student/exams' },
     { label: 'Assignments & deadlines', sub: relatedCount(assignments, 'assignments', 'Assignments could not be loaded'), route: '/student/deadlines' },
   ] : [];

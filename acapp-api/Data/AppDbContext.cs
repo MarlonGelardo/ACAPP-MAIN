@@ -17,6 +17,7 @@ namespace acapp_api.Data
                 public DbSet<SubjectJoinRequest> SubjectJoinRequests { get; set; }
                 public DbSet<Announcement> Announcements { get; set; }
                 public DbSet<GradeRecord> GradeRecords { get; set; }
+                public DbSet<SubjectGrade> SubjectGrades { get; set; }
                 public DbSet<LearningMaterial> LearningMaterials { get; set; }
                 public DbSet<ExamSchedule> ExamSchedules { get; set; }
                 public DbSet<CourseAssignment> CourseAssignments { get; set; }
@@ -139,7 +140,7 @@ namespace acapp_api.Data
                     modelBuilder.Entity<GradeRecord>(entity =>
                     {
                         entity.HasKey(grade => grade.Id);
-                        entity.Property(grade => grade.AssessmentName).IsRequired().HasMaxLength(120);
+                        entity.Property(grade => grade.AssessmentName).IsRequired().HasMaxLength(150);
                         entity.Property(grade => grade.Semester).IsRequired().HasMaxLength(10);
                         entity.Property(grade => grade.Score).HasPrecision(9, 2);
                         entity.Property(grade => grade.MaxScore).HasPrecision(9, 2);
@@ -152,6 +153,31 @@ namespace acapp_api.Data
                         entity.HasOne(grade => grade.Student)
                             .WithMany()
                             .HasForeignKey(grade => grade.StudentId)
+                            .OnDelete(DeleteBehavior.Restrict);
+                        entity.HasOne(grade => grade.CourseAssignment)
+                            .WithMany()
+                            .HasForeignKey(grade => grade.CourseAssignmentId)
+                            .OnDelete(DeleteBehavior.NoAction);
+                    });
+
+                    modelBuilder.Entity<SubjectGrade>(entity =>
+                    {
+                        entity.HasKey(grade => grade.Id);
+                        entity.Property(grade => grade.Semester).IsRequired().HasMaxLength(10);
+                        entity.Property(grade => grade.GradePeriod).IsRequired().HasMaxLength(10).HasDefaultValue("Midterm");
+                        entity.Property(grade => grade.CollegeGrade).HasPrecision(4, 2);
+                        entity.HasIndex(grade => new { grade.SubjectId, grade.StudentId, grade.Semester, grade.GradePeriod }).IsUnique();
+                        entity.HasOne(grade => grade.Subject)
+                            .WithMany()
+                            .HasForeignKey(grade => grade.SubjectId)
+                            .OnDelete(DeleteBehavior.Cascade);
+                        entity.HasOne(grade => grade.Student)
+                            .WithMany()
+                            .HasForeignKey(grade => grade.StudentId)
+                            .OnDelete(DeleteBehavior.Restrict);
+                        entity.HasOne(grade => grade.SubmittedByFaculty)
+                            .WithMany()
+                            .HasForeignKey(grade => grade.SubmittedByFacultyId)
                             .OnDelete(DeleteBehavior.Restrict);
                     });
 
@@ -181,6 +207,7 @@ namespace acapp_api.Data
                         entity.Property(exam => exam.Title).IsRequired().HasMaxLength(150);
                         entity.Property(exam => exam.Room).IsRequired().HasMaxLength(50);
                         entity.Property(exam => exam.Details).IsRequired().HasMaxLength(3000);
+                        entity.Property(exam => exam.DurationMinutes).HasDefaultValue(120);
                         entity.HasIndex(exam => new { exam.SubjectId, exam.StartsAt });
                         entity.HasOne(exam => exam.Subject)
                             .WithMany()
@@ -197,6 +224,8 @@ namespace acapp_api.Data
                         entity.HasKey(assignment => assignment.Id);
                         entity.Property(assignment => assignment.Title).IsRequired().HasMaxLength(150);
                         entity.Property(assignment => assignment.Instructions).IsRequired().HasMaxLength(3000);
+                        entity.Property(assignment => assignment.Semester).IsRequired().HasMaxLength(10);
+                        entity.Property(assignment => assignment.MaxScore).HasPrecision(9, 2);
                         entity.Property(assignment => assignment.AttachmentFileName).HasMaxLength(255);
                         entity.Property(assignment => assignment.AttachmentContentType).HasMaxLength(100);
                         entity.Property(assignment => assignment.AttachmentContent).HasColumnType("varbinary(max)");
@@ -217,6 +246,8 @@ namespace acapp_api.Data
                         entity.Property(submission => submission.FileName).IsRequired().HasMaxLength(255);
                         entity.Property(submission => submission.ContentType).IsRequired().HasMaxLength(100);
                         entity.Property(submission => submission.FileContent).IsRequired().HasColumnType("varbinary(max)");
+                        entity.Property(submission => submission.Score).HasPrecision(9, 2);
+                        entity.Property(submission => submission.IsScorePublished).HasDefaultValue(false);
                         entity.HasIndex(submission => new { submission.AssignmentId, submission.StudentId }).IsUnique();
                         entity.HasIndex(submission => new { submission.StudentId, submission.UploadedAt });
                         entity.HasOne(submission => submission.Assignment)

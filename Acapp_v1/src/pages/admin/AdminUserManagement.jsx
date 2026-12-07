@@ -12,6 +12,7 @@ import {
   updateUserRole,
 } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
+import { formatDisplayName } from '../../utils/displayName';
 
 const ROLES  = ['Student', 'Faculty', 'Admin'];
 const ROLE_LABELS = { Student: 'University Student', Faculty: 'Faculty Instructor', Admin: 'System Admin' };
@@ -208,7 +209,7 @@ const ADMIN_USER_CSS = `
   }
   @media (min-width: 820px) {
     .admin-user-management-page { padding: 24px 28px 0 !important; }
-    .admin-user-management-page > .admin-page-card:last-of-type { max-width: 900px; }
+    .admin-user-management-page > .admin-page-card:last-of-type { max-width: none; }
   }
   @media (min-width: 760px) {
     .adm-user-modal-overlay { align-items: center !important; padding: 24px; }
@@ -227,7 +228,7 @@ function mkInitials(name) {
 }
 
 function mapUser(user) {
-  const name = `${user.firstName} ${user.lastName}`.trim();
+  const name = formatDisplayName(user);
   return {
     dbId: user.id,
     initials: mkInitials(name),
@@ -525,13 +526,15 @@ export default function AdminUserManagement() {
     }
   }
 
-  const filtered = users.filter(u =>
-    (roleFilter === 'All' || u.role === roleFilter) &&
-    (
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase())
+  const filtered = users
+    .filter(u =>
+      (roleFilter === 'All' || u.role === roleFilter) &&
+      (
+        u.name.toLowerCase().includes(search.toLowerCase()) ||
+        u.email.toLowerCase().includes(search.toLowerCase())
+      )
     )
-  );
+    .sort((left, right) => `${left.lastName || ''} ${left.firstName || ''}`.localeCompare(`${right.lastName || ''} ${right.firstName || ''}`, undefined, { sensitivity: 'base' }));
   const selectedMatchesFilter = selected && (roleFilter === 'All' || selected.role === roleFilter);
 
   return (

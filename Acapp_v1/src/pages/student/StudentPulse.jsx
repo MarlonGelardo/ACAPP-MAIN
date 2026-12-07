@@ -8,6 +8,7 @@ import { getStudentMaterials } from '../../services/materialService';
 import { getStudentSubjects } from '../../services/subjectService';
 import { getStudentExams } from '../../services/examService';
 import { getStudentAssignments } from '../../services/assignmentService';
+import { getGradeHealth, getWeightedPercentage } from '../../utils/gradeHealth';
 
 function formatDate(value) {
   return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -47,7 +48,7 @@ export default function StudentPulse() {
         const nextErrors = [];
         [
           ['subjects', 'Enrolled subjects'],
-          ['grades', 'Published grades'],
+          ['grades', 'Published scores'],
           ['announcements', 'Announcements'],
           ['materials', 'Learning materials'],
           ['exams', 'Exam schedules'],
@@ -76,9 +77,40 @@ export default function StudentPulse() {
 
   const upcomingExams = records.exams?.filter(exam => new Date(exam.startsAt) >= new Date()) || [];
   const upcomingAssignments = records.assignments?.filter(assignment => new Date(assignment.dueAt) >= new Date()) || [];
+  const overdueAssignments = records.assignments?.filter(assignment => !assignment.isSubmitted && new Date(assignment.dueAt) < new Date()) || [];
+  const weekStart = new Date();
+  weekStart.setHours(0, 0, 0, 0);
+  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+  const activityDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(weekStart);
+    date.setDate(date.getDate() + index);
+    const submissions = (records.assignments || []).filter(assignment => {
+      const submittedAt = assignment.submissionUploadedAt;
+      return assignment.isSubmitted && submittedAt && new Date(submittedAt).toDateString() === date.toDateString();
+    }).length;
+    const assessments = [...(records.assignments || []), ...(records.exams || [])].filter(assessment => {
+      const scheduledAt = assessment.dueAt || assessment.startsAt;
+      return scheduledAt && new Date(scheduledAt).toDateString() === date.toDateString();
+    });
+    const classes = new Set(assessments.map(assessment => assessment.subjectCode || assessment.subjectId)).size;
+    return { date, day: date.toLocaleDateString([], { weekday: 'short' }), submissions, classes };
+  });
+  const busiestSubmissionDay = activityDays.reduce((busy, day) => day.submissions > busy.submissions ? day : busy, activityDays[0]);
+  const busiestClassDay = activityDays.reduce((busy, day) => day.classes > busy.classes ? day : busy, activityDays[0]);
+  const maxActivity = Math.max(...activityDays.flatMap(day => [day.submissions, day.classes]), 1);
+  const gradeHealthBySubject = [...(records.grades || []).reduce((groups, grade) => {
+    const key = `${grade.subjectId}:${grade.semester}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(grade);
+    return groups;
+  }, new Map()).entries()].map(([key, grades]) => {
+    const percentage = getWeightedPercentage(grades);
+    return { key, grades, percentage, status: getGradeHealth(percentage) };
+  }).sort((left, right) => (left.status.key === 'priority' ? 0 : left.status.key === 'support' ? 1 : 2) - (right.status.key === 'priority' ? 0 : right.status.key === 'support' ? 1 : 2) || (left.percentage ?? 101) - (right.percentage ?? 101));
+  const supportSubjects = gradeHealthBySubject.filter(group => group.status.key === 'priority' || group.status.key === 'support');
   const counts = [
     { label: 'Enrolled subjects', value: records.subjects?.length, color: '#2563eb' },
-    { label: 'Published grades', value: records.grades?.length, color: '#16a34a' },
+    { label: 'Published scores', value: records.grades?.length, color: '#16a34a' },
     { label: 'Shared materials', value: records.materials?.length, color: '#0891b2' },
     { label: 'Announcements', value: records.announcements?.length, color: '#ea580c' },
     { label: 'Upcoming exams', value: records.exams === null ? undefined : upcomingExams.length, color: '#7c3aed' },
@@ -109,6 +141,98 @@ export default function StudentPulse() {
               <p style={s.errorText}>{error}</p>
             </div>
           ))}
+
+          <div className="animate-fade-in" style={{ ...s.card, borderLeft: `4px solid ${overdueAssignments.length ? '#dc2626' : '#16a34a'}` }}>
+            <div style={s.cardHeaderRow}>
+              <div style={{ ...s.cardIconBubble, background: overdueAssignments.length ? '#fef2f2' : '#f0fdf4' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={overdueAssignments.length ? '#dc2626' : '#16a34a'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="10"/></svg>
+              </div>
+              <p style={s.cardTitle}>Needs your attention</p>
+            </div>
+            {loading && records.assignments === null ? <p style={s.empty}>Checking your assignment status...</p> : overdueAssignments.length ? (
+              overdueAssignments.slice(0, 3).map((assignment, index) => (
+                <button key={assignment.id} className="uniform-btn" style={{ ...s.rowItem, borderTopWidth: index === 0 ? 0 : 1 }} onClick={() => navigate('/student/deadlines')}>
+                  <span style={s.rowInfo}><span style={s.rowTitle}>{assignment.title} · {assignment.subjectCode}</span><span style={{ ...s.rowMeta, color: '#b91c1c' }}>Overdue · {formatDate(assignment.dueAt)}</span></span>
+                  <span style={{ ...s.actionPill, color: '#b91c1c', backgroundColor: '#fef2f2', borderColor: '#fecaca' }}>Submit</span>
+                </button>
+              ))
+            ) : <p style={s.empty}>You’re up to date. No overdue assignments.</p>}
+            <button className="uniform-btn" style={{ ...s.viewAllBtn, marginTop: 8 }} onClick={() => navigate('/student/pulse')}>View performance tracker</button>
+          </div>
+
+          <div className="animate-fade-in" style={{ ...s.card, borderLeft: `4px solid ${supportSubjects.length ? '#d97706' : '#16a34a'}` }}>
+            <div style={s.cardHeaderRow}>
+              <div style={{ ...s.cardIconBubble, background: supportSubjects.length ? '#fff7ed' : '#f0fdf4' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={supportSubjects.length ? '#d97706' : '#16a34a'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 2.7 20h18.6L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg>
+              </div>
+              <p style={s.cardTitle}>Performance tracker</p>
+            </div>
+            {loading && records.grades === null ? <p style={s.empty}>Loading published scores...</p> : gradeHealthBySubject.length === 0 ? (
+              <p style={s.empty}>Your performance status will appear when faculty publish assessment scores.</p>
+            ) : (
+              <>
+                <p style={s.activitySubtitle}>{supportSubjects.length ? `${supportSubjects.length} subject${supportSubjects.length === 1 ? '' : 's'} may need attention` : 'Your published scores are at or above the passing threshold.'} · Performance indicator based on points earned</p>
+                {gradeHealthBySubject.slice(0, 5).map(group => {
+                  const sample = group.grades[0];
+                  return (
+                    <div key={group.key} style={s.healthRow}>
+                      <span style={s.rowInfo}><span style={s.rowTitle}>{sample.subjectCode} · {sample.subjectName}</span><span style={s.rowMeta}>{group.grades[0].semester} semester · {group.percentage.toFixed(1)}%</span></span>
+                      <span style={{ ...s.healthPill, color: group.status.color, backgroundColor: group.status.background }}>{group.status.label}</span>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+            <button className="uniform-btn" style={{ ...s.viewAllBtn, marginTop: 8 }} onClick={() => navigate('/student/grades')}>View submitted grades</button>
+          </div>
+
+          <div className="animate-fade-in" style={s.card}>
+            <div style={s.cardHeaderRow}>
+              <div style={{ ...s.cardIconBubble, background: '#eff6ff' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18M7 14l4-4 4 4 6-7" /></svg>
+              </div>
+              <p style={s.cardTitle}>Published performance scores</p>
+            </div>
+            {records.grades === null ? <p style={s.empty}>Loading scores...</p> : records.grades.length === 0 ? (
+              <p style={s.empty}>Scores published by your teachers will appear here.</p>
+            ) : [...records.grades].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 10).map((score, index) => (
+              <div key={`${score.id}-${score.updatedAt}`} style={{ ...s.healthRow, borderTopWidth: index === 0 ? 0 : 1 }}>
+                <span style={s.rowInfo}><span style={s.rowTitle}>{score.assessmentName}</span><span style={s.rowMeta}>{score.subjectCode} · {score.subjectName} · {score.semester} semester</span></span>
+                <strong style={{ ...s.rowTitle, whiteSpace: 'nowrap' }}>{score.score} / {score.maxScore}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="animate-fade-in" style={s.card}>
+            <div style={s.cardHeaderRow}>
+              <div style={{ ...s.cardIconBubble, background: '#eff6ff' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18M7 14l4-4 4 4 6-7" /></svg>
+              </div>
+              <p style={s.cardTitle}>Submission and class activity</p>
+            </div>
+            <p style={s.activitySubtitle}>Your submissions and classes with assessments · {weekStart.toLocaleDateString([], { month: 'short', day: 'numeric' })}–{activityDays[6].date.toLocaleDateString([], { month: 'short', day: 'numeric' })}</p>
+            <div role="img" aria-label={`Daily submissions and class assessments. Busiest submission day: ${busiestSubmissionDay.day}, ${busiestSubmissionDay.submissions}. Busiest class day: ${busiestClassDay.day}, ${busiestClassDay.classes} classes.`} style={s.activityChart}>
+              {activityDays.map(day => {
+                const submissionHeight = day.submissions ? Math.max(8, day.submissions / maxActivity * 76) : 4;
+                const classHeight = day.classes ? Math.max(8, day.classes / maxActivity * 76) : 4;
+                return (
+                  <div key={day.date.toISOString()} style={s.activityColumn}>
+                    <span style={s.activityCount}>{day.submissions}/{day.classes}</span>
+                    <div style={s.activityBars}>
+                      <span style={{ ...s.activityBar, height: submissionHeight, backgroundColor: day.submissions && day.submissions === busiestSubmissionDay.submissions ? '#e8871e' : '#79b4e8' }} />
+                      <span style={{ ...s.activityBar, height: classHeight, backgroundColor: day.classes && day.classes === busiestClassDay.classes ? '#16896d' : '#8bd2bd' }} />
+                    </div>
+                    <span style={s.activityDay}>{day.day}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={s.activitySummary}>
+              <span style={{ ...s.activityPill, color: '#9a570d', background: '#fff4e5' }}>{busiestSubmissionDay.submissions ? `${busiestSubmissionDay.day} busiest for your submissions · ${busiestSubmissionDay.submissions}` : 'No submissions recorded this week'}</span>
+              <span style={{ ...s.activityPill, color: '#0c7a68', background: '#e6f7f3' }}>{records.assignments === null || records.exams === null ? 'Loading class schedule...' : busiestClassDay.classes ? `${busiestClassDay.day} busiest for classes · ${busiestClassDay.classes}` : 'No class assessments this week'}</span>
+            </div>
+            <div style={s.activityLegend}><span><i style={{ ...s.legendDot, background: '#e8871e' }} /> Submissions</span><span><i style={{ ...s.legendDot, background: '#16896d' }} /> Classes with assessments</span></div>
+          </div>
 
           {/* Stats Grid */}
           <div className="animate-fade-in student-pulse-stats" style={s.statsGrid}>
@@ -241,6 +365,19 @@ const s = {
   cardIconBubble: { width: 32, height: 32, borderRadius: 10, background: 'linear-gradient(135deg, #ecfeff, #e0f2fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   cardTitle: { fontSize: 15, fontWeight: 700, color: '#172b45', margin: 0, flex: 1 },
   viewAllBtn: { background: 'none', border: '1px solid #dbeafe', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 700, color: '#2563eb', cursor: 'pointer' },
+  activitySubtitle: { fontSize: 11, color: '#6b7280', margin: '-8px 0 14px' },
+  activityChart: { display: 'flex', alignItems: 'stretch', justifyContent: 'space-between', gap: 4, height: 124, padding: '0 0 8px', borderBottom: '1px solid #e5e7eb' },
+  healthRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, borderTop: '1px solid #f1f5f9', padding: '12px 0' },
+  healthPill: { flexShrink: 0, maxWidth: '45%', textAlign: 'center', borderRadius: 999, padding: '5px 8px', fontSize: 10, fontWeight: 700 },
+  activityColumn: { display: 'flex', flex: 1, minWidth: 0, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
+  activityCount: { minHeight: 14, fontSize: 9, fontWeight: 700, color: '#64748b' },
+  activityBars: { display: 'flex', height: 82, width: '100%', alignItems: 'flex-end', justifyContent: 'center', gap: 2 },
+  activityBar: { display: 'block', width: 'min(56px, 44%)', minHeight: 4, borderRadius: '5px 5px 0 0' },
+  activityDay: { fontSize: 10, fontWeight: 700, color: '#334155' },
+  activitySummary: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  activityPill: { fontSize: 10, fontWeight: 700, borderRadius: 999, padding: '5px 9px' },
+  activityLegend: { display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 10, fontSize: 10, color: '#64748b' },
+  legendDot: { display: 'inline-block', width: 8, height: 8, borderRadius: 2, marginRight: 5 },
 
   /* ROW ITEMS */
   rowItem: { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderTop: '1px solid #f1f5f9', padding: '14px 0', background: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: 'none', textAlign: 'left', cursor: 'pointer' },

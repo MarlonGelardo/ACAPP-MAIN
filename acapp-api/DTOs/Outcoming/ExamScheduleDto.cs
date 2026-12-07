@@ -10,6 +10,7 @@ public class ExamScheduleDto
     public string FacultyName { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public DateTimeOffset StartsAt { get; set; }
+    public int DurationMinutes { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string Room { get; set; } = string.Empty;
     public string Details { get; set; } = string.Empty;

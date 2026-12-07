@@ -9,6 +9,7 @@ import { getStudentSubjects } from '../../services/subjectService';
 import { getStudentExams } from '../../services/examService';
 import { getStudentAssignments } from '../../services/assignmentService';
 import DashboardNotifications from '../../components/DashboardNotifications';
+import { formatDisplayName } from '../../utils/displayName';
 import './StudentDashboard.css';
 
 function formatDate(value) {
@@ -19,7 +20,7 @@ export default function StudentDashboard() {
   const navigate = useNavigate();
   const firstName = localStorage.getItem('firstName') || '';
   const lastName = localStorage.getItem('lastName') || '';
-  const displayName = `${firstName} ${lastName}`.trim() || localStorage.getItem('name') || '';
+  const displayName = formatDisplayName({ firstName, lastName, middleName: localStorage.getItem('middleName'), department: localStorage.getItem('department') }) || localStorage.getItem('name') || '';
   const userEmail = localStorage.getItem('email') || '';
   const userId = localStorage.getItem('username') || '';
   const hour = new Date().getHours();
@@ -118,12 +119,12 @@ export default function StudentDashboard() {
       icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>,
     },
     {
-      label: 'Grades',
+      label: 'Scores',
       value: recordCount(grades),
-      description: 'Grade records',
+      description: 'Published performance scores',
       accent: '#0d9488',
       background: '#f0fdfa',
-      route: '/student/grades',
+      route: '/student/pulse',
       icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d9488" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>,
     },
     {
@@ -157,11 +158,11 @@ export default function StudentDashboard() {
     })),
     ...(grades || []).map(grade => ({
       id: `grade-${grade.id}-${grade.updatedAt}`,
-      kind: 'Grade',
-      title: `Grade updated · ${grade.assessmentName}`,
-      description: `${grade.subjectCode} · ${grade.score} / ${grade.maxScore}`,
+      kind: 'Score',
+      title: `Score published · ${grade.assessmentName}`,
+      description: `${grade.subjectCode} · Published assessment score`,
       at: grade.updatedAt,
-      route: '/student/grades',
+      route: '/student/pulse',
       state: { subjectId: grade.subjectId },
     })),
     ...(exams || []).map(exam => ({
@@ -188,32 +189,31 @@ export default function StudentDashboard() {
     <PhoneShell nav={<BottomNav />}>
       <div className="student-page student-dashboard-page student-workspace-page animate-fade-in">
         <header className="student-dashboard-hero">
-          <div className="student-dashboard-hero-copy">
+          <div className="student-dashboard-hero-top">
             <span className="student-dashboard-badge">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M22 10 12 5 2 10l10 5z"/>
-                <path d="M6 12v5c3 2 9 2 12 0v-5"/>
-                <path d="M22 10v6"/>
+                <path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/><path d="M22 10v6"/>
               </svg>
               Student workspace
             </span>
-            <p className="student-dashboard-eyebrow">ACADEMIC OVERVIEW</p>
-            <h1 className="student-dashboard-title">Dashboard</h1>
-            <p className="student-dashboard-greeting">{greeting}, {displayName || 'Student'}</p>
-          </div>
-          <div className="student-dashboard-hero-actions">
-            <span className="student-dashboard-live-pill" aria-live="polite">
-              <span className="student-dashboard-live-dot" aria-hidden="true" />
-              Live academic records
-            </span>
-            <span className="student-dashboard-date">
-              {new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
-            </span>
-            <button className="uniform-btn student-dashboard-primary-action" onClick={() => navigate('/student/schedule')}>
-              View class schedule <span aria-hidden="true">→</span>
-            </button>
             <div className="student-dashboard-notification-wrap">
               <DashboardNotifications role="Student" items={notificationItems} />
+            </div>
+          </div>
+          <div className="student-dashboard-hero-body">
+            <div className="student-dashboard-hero-copy">
+              <h1 className="student-dashboard-title">Dashboard</h1>
+              <p className="student-dashboard-greeting">{greeting}, <strong>{displayName || 'Student'}</strong></p>
+              <p className="student-dashboard-tagline">Stay up to date with your classes and coursework.</p>
+            </div>
+            <div className="student-dashboard-hero-actions">
+              <span className="student-dashboard-date">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                {new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
+              </span>
+              <button className="uniform-btn student-dashboard-primary-action" onClick={() => navigate('/student/schedule')}>
+                <span className="student-dashboard-action-icon" aria-hidden="true">+</span> View class schedule
+              </button>
             </div>
           </div>
         </header>
@@ -306,22 +306,17 @@ export default function StudentDashboard() {
 
               <div style={s.section} className="student-dashboard-section is-grades">
               <div style={s.sectionRow} className="student-dashboard-section-heading">
-                <span style={s.sectionTitle} className="student-dashboard-section-title">Recent grades</span>
-                <button className="uniform-btn student-dashboard-view-all" style={s.viewAll} onClick={() => navigate('/student/grades')}>View All</button>
+                <span style={s.sectionTitle} className="student-dashboard-section-title">Recent scores</span>
+                <button className="uniform-btn student-dashboard-view-all" style={s.viewAll} onClick={() => navigate('/student/pulse')}>View All</button>
               </div>
               {grades === null ? (
-                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{loading ? 'Loading grades...' : 'Grades are unavailable.'}</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>{loading ? 'Loading scores...' : 'Scores are unavailable.'}</p></div>
               ) : grades.length ? (
                 <div style={s.card} className="student-dashboard-record-list">
-                  {grades.slice(0, 3).map((grade, index) => (
-                    <div key={grade.id} style={{ ...s.recordCard, borderTopWidth: index === 0 ? 0 : 1 }}>
-                      <p style={s.recordTitle}>{grade.subjectCode} · {grade.assessmentName}</p>
-                      <p style={s.recordMeta}>{grade.score} / {grade.maxScore} · {grade.semester} · Updated {formatDate(grade.updatedAt)}</p>
-                    </div>
-                  ))}
+                  <p style={s.empty}>{grades.length} published score{grades.length === 1 ? '' : 's'} in your performance tracker.</p>
                 </div>
               ) : (
-                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>No published grades yet.</p></div>
+                <div style={s.card} className="student-dashboard-record-list"><p style={s.empty}>No published scores yet.</p></div>
               )}
             </div>
 

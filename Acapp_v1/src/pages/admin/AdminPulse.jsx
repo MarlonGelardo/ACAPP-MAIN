@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
-import { getAllUsers } from '../../services/authService';
+import { getAllUsers, getUserActivity } from '../../services/authService';
 import { getPendingSubjects } from '../../services/subjectService';
+import { formatDisplayName } from '../../utils/displayName';
 
 const ADMIN_PULSE_CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap');
@@ -40,7 +41,7 @@ const ADMIN_PULSE_CSS = `
   .adm-pulse-page h3,
   .adm-pulse-page p { margin: 0; }
   .adm-pulse-page button { font-family: inherit; }
-  .adm-pulse-shell { max-width: 1180px; margin: 0 auto; }
+  .adm-pulse-shell { max-width: none; margin: 0 auto; }
 
   .adm-pulse-hero {
     position: relative;
@@ -141,12 +142,22 @@ const ADMIN_PULSE_CSS = `
   }
   @media (min-width: 820px) {
     .adm-pulse-page { padding: 24px 28px 0; }
-    .adm-pulse-shell { max-width: 960px; }
+    .adm-pulse-shell { max-width: none; }
     .adm-pulse-hero { padding: 26px 30px 30px; }
     .adm-pulse-main { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 18px; }
     .adm-pulse-main .adm-pulse-section { min-width: 0; }
     .adm-pulse-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
+  .adm-pulse-hero { padding: 14px 14px 16px; border-radius: 18px; box-shadow: 0 6px 18px rgba(10, 42, 94, 0.14); }
+  .adm-pulse-hero-top { margin-bottom: 12px; }
+  .adm-pulse-title { font-family: inherit; font-size: clamp(24px, 2vw, 28px); font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
+  .adm-pulse-subtitle { margin-top: 6px !important; font-size: 12.5px; }
+  .adm-pulse-hero-note { margin-top: 8px; }
+  @media (max-width: 760px) {
+    .adm-pulse-hero { padding: 16px; }
+    .adm-pulse-hero-top { margin-bottom: 10px; }
+  }
+  @media (max-width: 360px) { .adm-pulse-hero { padding: 14px; } }
   @media (prefers-reduced-motion: reduce) {
     .adm-pulse-page *,
     .adm-pulse-page *::before,
@@ -158,6 +169,7 @@ function AdminPulse() {
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [pendingSubjects, setPendingSubjects] = useState([]);
+  const [recentActivity, setRecentActivity] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -168,11 +180,16 @@ function AdminPulse() {
       if (refreshing) return;
       refreshing = true;
       try {
-        const [accounts, proposals] = await Promise.all([getAllUsers(), getPendingSubjects()]);
+        const results = await Promise.allSettled([getAllUsers(), getPendingSubjects(), getUserActivity(8)]);
+        if (results[0].status === 'rejected') throw results[0].reason;
+        if (results[1].status === 'rejected') throw results[1].reason;
+        const accounts = results[0].value;
+        const proposals = results[1].value;
         if (active) {
           setUsers(accounts);
           setPendingSubjects(proposals);
-          setError('');
+          setRecentActivity(results[2].status === 'fulfilled' ? results[2].value : []);
+          setError(results[2].status === 'rejected' ? `Platform activity could not be loaded: ${results[2].reason?.message || String(results[2].reason)}` : '');
         }
       } catch (requestError) {
         if (active) setError(requestError.message);
@@ -323,7 +340,7 @@ function AdminPulse() {
                 ) : (
                   <div className="adm-pulse-list">
                     {recentUsers.map(user => {
-                      const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+                      const fullName = formatDisplayName(user);
                       const initials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}` || '?';
                       return (
                         <div className="adm-pulse-user" key={user.id}>
@@ -347,6 +364,36 @@ function AdminPulse() {
           <section className="adm-pulse-section">
             <div className="adm-pulse-section-heading">
               <span className="adm-pulse-section-icon is-violet" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/></svg>
+              </span>
+              <h2>Recent platform activity</h2>
+            </div>
+            <div className="adm-pulse-card">
+              <p className="adm-pulse-card-note">Latest account and access events</p>
+              {loading ? <p className="adm-pulse-empty" role="status">Loading activity...</p> : recentActivity.length === 0 ? <p className="adm-pulse-empty">No recent activity recorded.</p> : (
+                <div className="adm-pulse-list">
+                  {recentActivity.slice(0, 6).map(event => (
+                    <div className="adm-pulse-user" key={event.id}>
+                      <span className="adm-pulse-avatar" aria-hidden="true">{(event.actorUsername || '?').slice(0, 1).toUpperCase()}</span>
+                      <span className="adm-pulse-user-info">
+                        <span className="adm-pulse-user-name">{String(event.action || 'Activity').replace(/([A-Z])/g, ' $1').trim()}</span>
+                        <span className="adm-pulse-user-email">{event.actorRole || 'User'} · {event.actorUsername || 'Unknown account'}{event.details ? ` · ${event.details}` : ''}</span>
+                      </span>
+                      <time className="adm-pulse-user-date" dateTime={event.occurredAtUtc || undefined}>{event.occurredAtUtc ? new Date(event.occurredAtUtc).toLocaleString() : 'Time unavailable'}</time>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <button type="button" className="adm-pulse-action" style={{ marginTop: 10 }} onClick={() => navigate('/admin/activity')}>
+                <span className="adm-pulse-action-label">Open activity log</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </section>
+
+          <section className="adm-pulse-section">
+            <div className="adm-pulse-section-heading">
+              <span className="adm-pulse-section-icon is-violet" aria-hidden="true">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" /><circle cx="12" cy="12" r="4" /></svg>
               </span>
               <h2>Quick actions</h2>
@@ -354,6 +401,7 @@ function AdminPulse() {
             <div className="adm-pulse-card">
               <div className="adm-pulse-actions">
                 {[
+                  { label: 'Review pending subjects', route: '/admin/subjects' },
                   { label: 'User reports', route: '/admin/logs' },
                   { label: 'Export report', route: '/admin/logs' },
                   { label: 'Config alerts', route: '/admin/settings' },

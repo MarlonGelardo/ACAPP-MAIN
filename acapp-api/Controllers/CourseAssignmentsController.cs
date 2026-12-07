@@ -90,6 +90,8 @@ public class CourseAssignmentsController : ControllerBase
             CreatedByFacultyId = facultyId.Value,
             Title = title,
             Instructions = instructions,
+            Semester = request.Semester,
+            MaxScore = request.MaxScore,
             DueAt = request.DueAt.ToUniversalTime(),
             CreatedAt = DateTimeOffset.UtcNow,
         };
@@ -190,6 +192,8 @@ public class CourseAssignmentsController : ControllerBase
         submission.FileSize = request.File.Length;
         submission.FileContent = memoryStream.ToArray();
         submission.UploadedAt = DateTimeOffset.UtcNow;
+        submission.Score = null;
+        submission.IsScorePublished = false;
         await _db.SaveChangesAsync();
 
         return Ok(new
@@ -225,9 +229,86 @@ public class CourseAssignmentsController : ControllerBase
                 FileSize = submission.FileSize,
                 UploadedAt = submission.UploadedAt,
                 IsLate = submission.UploadedAt > assignment.DueAt,
+                Score = submission.Score,
+                IsScorePublished = submission.IsScorePublished,
             })
             .ToListAsync();
         return Ok(submissions);
+    }
+
+    [HttpPut("{assignmentId:int}/submissions/{studentId:int}/score")]
+    [Authorize(Roles = "Faculty")]
+    public async Task<IActionResult> SaveSubmissionScore(int assignmentId, int studentId, [FromBody] SaveCourseAssignmentScoreRequest request)
+    {
+        var facultyId = await GetCurrentUserIdAsync("Faculty");
+        if (facultyId == null) return Forbid();
+
+        var assignment = await _db.CourseAssignments.SingleOrDefaultAsync(item =>
+            item.Id == assignmentId && item.CreatedByFacultyId == facultyId.Value);
+        if (assignment == null) return NotFound(new { message = "Assignment not found." });
+        if (request.Score > assignment.MaxScore)
+            return BadRequest(new { message = "A score cannot exceed the assignment maximum score." });
+
+        var submission = await _db.CourseAssignmentSubmissions.SingleOrDefaultAsync(item =>
+            item.AssignmentId == assignmentId && item.StudentId == studentId);
+        if (submission == null) return NotFound(new { message = "Student submission not found." });
+
+        submission.Score = request.Score;
+        submission.IsScorePublished = false;
+        await _db.SaveChangesAsync();
+
+        return Ok(new CourseAssignmentSubmissionDto
+        {
+            StudentId = submission.StudentId,
+            StudentName = await _db.Users.Where(user => user.Id == submission.StudentId)
+                .Select(user => user.FirstName + " " + user.LastName).SingleAsync(),
+            StudentUsername = await _db.Users.Where(user => user.Id == submission.StudentId)
+                .Select(user => user.Username).SingleAsync(),
+            FileName = submission.FileName,
+            FileSize = submission.FileSize,
+            UploadedAt = submission.UploadedAt,
+            IsLate = submission.UploadedAt > assignment.DueAt,
+            Score = submission.Score,
+            IsScorePublished = submission.IsScorePublished,
+        });
+    }
+
+    [HttpPut("{assignmentId:int}/submissions/{studentId:int}/publish-score")]
+    [Authorize(Roles = "Faculty")]
+    public async Task<IActionResult> PublishSubmissionScore(int assignmentId, int studentId)
+    {
+        var facultyId = await GetCurrentUserIdAsync("Faculty");
+        if (facultyId == null) return Forbid();
+
+        var assignment = await _db.CourseAssignments.SingleOrDefaultAsync(item =>
+            item.Id == assignmentId && item.CreatedByFacultyId == facultyId.Value);
+        if (assignment == null) return NotFound(new { message = "Assignment not found." });
+
+        var submission = await _db.CourseAssignmentSubmissions.SingleOrDefaultAsync(item =>
+            item.AssignmentId == assignmentId && item.StudentId == studentId);
+        if (submission == null) return NotFound(new { message = "Student submission not found." });
+        if (!submission.Score.HasValue)
+            return BadRequest(new { message = "Save a score before publishing it." });
+
+        submission.IsScorePublished = true;
+        await _db.SaveChangesAsync();
+
+        var student = await _db.Users
+            .Where(user => user.Id == submission.StudentId)
+            .Select(user => new { user.FirstName, user.LastName, user.Username })
+            .SingleAsync();
+        return Ok(new CourseAssignmentSubmissionDto
+        {
+            StudentId = submission.StudentId,
+            StudentName = student.FirstName + " " + student.LastName,
+            StudentUsername = student.Username,
+            FileName = submission.FileName,
+            FileSize = submission.FileSize,
+            UploadedAt = submission.UploadedAt,
+            IsLate = submission.UploadedAt > assignment.DueAt,
+            Score = submission.Score,
+            IsScorePublished = submission.IsScorePublished,
+        });
     }
 
     [HttpGet("{assignmentId:int}/submissions/{studentId:int}/download")]
@@ -282,6 +363,8 @@ public class CourseAssignmentsController : ControllerBase
             FacultyName = assignment.CreatedByFaculty.FirstName + " " + assignment.CreatedByFaculty.LastName,
             Title = assignment.Title,
             Instructions = assignment.Instructions,
+            Semester = assignment.Semester,
+            MaxScore = assignment.MaxScore,
             DueAt = assignment.DueAt,
             CreatedAt = assignment.CreatedAt,
             HasAttachment = assignment.AttachmentContent != null,
@@ -307,6 +390,8 @@ public class CourseAssignmentsController : ControllerBase
             FacultyName = assignment.CreatedByFaculty.FirstName + " " + assignment.CreatedByFaculty.LastName,
             Title = assignment.Title,
             Instructions = assignment.Instructions,
+            Semester = assignment.Semester,
+            MaxScore = assignment.MaxScore,
             DueAt = assignment.DueAt,
             CreatedAt = assignment.CreatedAt,
             HasAttachment = assignment.AttachmentContent != null,
@@ -319,6 +404,10 @@ public class CourseAssignmentsController : ControllerBase
             SubmissionUploadedAt = assignment.Submissions
                 .Where(submission => submission.StudentId == studentId)
                 .Select(submission => (DateTimeOffset?)submission.UploadedAt)
+                .FirstOrDefault(),
+            Score = assignment.Submissions
+                .Where(submission => submission.StudentId == studentId)
+                .Select(submission => submission.IsScorePublished ? submission.Score : null)
                 .FirstOrDefault(),
             IsLate = assignment.Submissions.Any(submission =>
                 submission.StudentId == studentId && submission.UploadedAt > assignment.DueAt),

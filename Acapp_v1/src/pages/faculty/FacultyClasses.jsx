@@ -5,6 +5,7 @@ import FacultyBottomNav from '../../components/FacultyBottomNav';
 import { useConfirm } from '../../components/useConfirm';
 import { createChatHubConnection } from '../../services/chatService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
+import { formatDisplayName } from '../../utils/displayName';
 import {
   createSubject,
   enrollStudent,
@@ -155,7 +156,9 @@ export default function FacultyClasses() {
         getSubjectJoinRequests(subject.id),
       ]);
       if (requestId === rosterRequestId.current) {
-        setStudents(roster);
+        setStudents([...roster].sort((left, right) =>
+          `${left.lastName || ''} ${left.firstName || ''}`.localeCompare(`${right.lastName || ''} ${right.firstName || ''}`, undefined, { sensitivity: 'base' })
+        ));
         setAvailableStudents(available);
         setJoinRequests(requests);
       }
@@ -429,7 +432,7 @@ export default function FacultyClasses() {
                   {joinRequest.firstName[0]}{joinRequest.lastName[0]}
                 </div>
                 <div className="fac-class-row-info">
-                  <p className="fac-class-row-name">{joinRequest.firstName} {joinRequest.lastName}</p>
+                  <p className="fac-class-row-name">{formatDisplayName(joinRequest)}</p>
                   <p className="fac-class-row-meta">{joinRequest.username}</p>
                   <p className="fac-class-row-submeta">Requested {new Date(joinRequest.requestedAt).toLocaleDateString()}</p>
                 </div>
@@ -476,7 +479,7 @@ export default function FacultyClasses() {
                     >
                       <option value="">Select an active student to enroll...</option>
                       {availableStudents.map(student => (
-                        <option key={student.id} value={student.id}>{student.firstName} {student.lastName} ({student.username})</option>
+                        <option key={student.id} value={student.id}>{formatDisplayName(student)} ({student.username})</option>
                       ))}
                     </select>
                     <svg className="fac-class-select-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -500,7 +503,7 @@ export default function FacultyClasses() {
                           {student.firstName[0]}{student.lastName[0]}
                         </div>
                         <div className="fac-class-row-info">
-                          <p className="fac-class-row-name">{student.firstName} {student.lastName}</p>
+                          <p className="fac-class-row-name">{formatDisplayName(student)}</p>
                           <p className="fac-class-row-meta">{student.username}</p>
                         </div>
                         <button
@@ -525,6 +528,22 @@ export default function FacultyClasses() {
         <button className="fac-class-btn-secondary" onClick={() => navigate('/faculty/grades')}>Grade Entry</button>
         <button className="fac-class-btn-secondary" onClick={() => navigate('/faculty/announcements')}>Announcements</button>
       </div>
+      {selected.status === 'Approved' && (
+        <div className="fac-class-assessment-actions">
+          <button
+            className="fac-class-btn-primary"
+            onClick={() => navigate('/faculty/assignments', { state: { createForSubjectId: selected.id } })}
+          >
+            Create assignment or activity
+          </button>
+          <button
+            className="fac-class-btn-secondary"
+            onClick={() => navigate('/faculty/exams', { state: { createForSubjectId: selected.id } })}
+          >
+            Create exam
+          </button>
+        </div>
+      )}
       <button className="fac-class-btn-ghost" onClick={closeSubject}>Back to subjects</button>
       <div style={{ height: '24px' }} />
     </div>
@@ -1596,6 +1615,17 @@ export default function FacultyClasses() {
           display: flex;
           gap: 12px;
           margin-bottom: 12px;
+        }
+
+        .fac-class-assessment-actions {
+          display: flex;
+          gap: 12px;
+          margin-bottom: 12px;
+        }
+        .fac-class-assessment-actions > button {
+          flex: 1;
+          width: auto;
+          min-width: 0;
         }
 
         /* ===============================

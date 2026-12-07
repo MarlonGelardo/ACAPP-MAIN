@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
 import { getAllUsers } from '../../services/authService';
+import { formatDisplayName } from '../../utils/displayName';
 
 const TIME_FRAMES = ['Last 7 Days', 'Last 30 Days', 'Last 90 Days', 'All Records'];
 
@@ -34,7 +35,7 @@ const ADMIN_LOGS_CSS = `
   .adm-reports-page h1,
   .adm-reports-page h2,
   .adm-reports-page p { margin: 0; }
-  .adm-reports-shell { max-width: 1180px; margin: 0 auto; }
+  .adm-reports-shell { max-width: none; margin: 0 auto; }
   .adm-reports-page button,
   .adm-reports-page select { font-family: inherit; }
 
@@ -326,7 +327,7 @@ function AdminLogsReports() {
               ) : (
                 <div className="adm-reports-list">
                   {recentUsers.map((user, i) => {
-                    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+                    const fullName = formatDisplayName(user);
                     const initials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}` || '?';
                     return (
                       <div key={user.id || i} className="adm-reports-row" style={{ '--row-index': i }}>

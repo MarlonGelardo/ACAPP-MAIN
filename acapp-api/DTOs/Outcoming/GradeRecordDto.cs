@@ -4,6 +4,7 @@ public class GradeRecordDto
 {
     public int Id { get; set; }
     public int SubjectId { get; set; }
+    public int? CourseAssignmentId { get; set; }
     public int StudentId { get; set; }
     public string StudentFirstName { get; set; } = string.Empty;
     public string StudentLastName { get; set; } = string.Empty;

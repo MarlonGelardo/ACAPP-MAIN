@@ -10,6 +10,7 @@ import { getFacultySubjects } from '../../services/subjectService';
 import { getFacultyExams } from '../../services/examService';
 import { getFacultyAssignments } from '../../services/assignmentService';
 import DashboardNotifications from '../../components/DashboardNotifications';
+import { formatDisplayName } from '../../utils/displayName';
 import './FacultyDashboard.css';
 
 /* =====================================================
@@ -352,7 +353,7 @@ export default function FacultyDashboard() {
 
   const firstName = localStorage.getItem('firstName') || '';
   const lastName = localStorage.getItem('lastName') || '';
-  const displayName = `${firstName} ${lastName}`.trim() || localStorage.getItem('name') || 'Faculty';
+  const displayName = formatDisplayName({ firstName, lastName, middleName: localStorage.getItem('middleName'), department: localStorage.getItem('department') }) || localStorage.getItem('name') || 'Faculty';
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const tagline =
@@ -461,35 +462,21 @@ export default function FacultyDashboard() {
     { label: 'My Classes', value: subjects === null ? '—' : approvedSubjects.length, color: '#4f46e5', bg: '#eef2ff', description: 'Approved schedules', route: '/faculty/classes', icon: 'book' },
     { label: 'Announcements', value: announcements === null ? '—' : announcements.length, color: '#059669', bg: '#ecfdf5', description: 'Updates shared', route: '/faculty/announcements', icon: 'megaphone' },
     { label: 'Modules', value: materials === null ? '—' : materials.length, color: '#2563eb', bg: '#eff6ff', description: 'Learning resources', route: '/faculty/materials', icon: 'fileOnly' },
-    { label: 'Grades', value: grades === null ? '—' : grades.length, color: '#0d9488', bg: '#f0fdfa', description: 'Grade records', route: '/faculty/grades', icon: 'checkSquare' },
+    { label: 'Assessment scores', value: grades === null ? '—' : grades.length, color: '#0d9488', bg: '#f0fdfa', description: 'Published and draft scores', route: '/faculty/grades', icon: 'checkSquare' },
     { label: 'Exams', value: exams === null ? '—' : exams.length, color: '#d97706', bg: '#fffbeb', description: 'Assessments', route: '/faculty/exams', icon: 'calendar' },
     { label: 'Assignments', value: assignments === null ? '—' : assignments.length, color: '#7c3aed', bg: '#f5f3ff', description: 'Coursework', route: '/faculty/assignments', icon: 'file' },
   ];
 
   const notificationItems = useMemo(() => [
-    ...(announcements || []).map((a) => ({
-      id: `a-${a.id}`, kind: 'Announcement', title: `Announcement · ${a.title}`,
-      description: `${a.subjectCode} · ${a.section}`, at: a.createdAt, route: '/faculty/announcements',
-    })),
-    ...(grades || []).map((g) => ({
-      id: `g-${g.id}`, kind: 'Grade', title: `Grade updated · ${g.assessmentName}`,
-      description: `${g.subjectCode} · ${g.studentName || g.studentUsername || ''}`, at: g.updatedAt, route: '/faculty/grades',
-    })),
-    ...(exams || []).map((e) => ({
-      id: `e-${e.id}`, kind: 'Exam', title: `Exam scheduled · ${e.title}`,
-      description: `${e.subjectCode} · ${formatDate(e.startsAt)} · Room ${e.room}`, at: e.createdAt || e.startsAt, route: '/faculty/exams',
-    })),
-    ...(assignments || []).flatMap((a) => [
-      {
-        id: `as-${a.id}`, kind: 'Assignment', title: `Assignment posted · ${a.title}`,
-        description: `${a.subjectCode} · Due ${formatDate(a.dueAt)}`, at: a.createdAt, route: '/faculty/assignments',
-      },
-      ...(a.latestSubmissionAt ? [{
-        id: `sub-${a.id}`, kind: 'Submission', title: `New submission · ${a.title}`,
-        description: `${a.latestSubmissionStudentName || 'Student'} submitted work.`, at: a.latestSubmissionAt, route: '/faculty/assignments',
-      }] : []),
-    ]),
-  ], [announcements, grades, exams, assignments]);
+    ...(assignments || []).flatMap((assignment) => assignment.latestSubmissionAt ? [{
+      id: `sub-${assignment.id}`,
+      kind: 'Submission',
+      title: `New submission · ${assignment.title}`,
+      description: `${assignment.latestSubmissionStudentName || 'Student'} submitted work.`,
+      at: assignment.latestSubmissionAt,
+      route: '/faculty/assignments',
+    }] : []),
+  ], [assignments]);
 
   /* ---------- upcoming academic activity ---------- */
   const upcoming = useMemo(() => {
@@ -548,7 +535,7 @@ export default function FacultyDashboard() {
     { label: 'Post assignment', route: '/faculty/assignments', color: '#7c3aed', bg: '#f1ecff', icon: 'file' },
     { label: 'Schedule exam', route: '/faculty/exams', color: '#d97706', bg: '#fff1d6', icon: 'calendar' },
     { label: 'Upload module', route: '/faculty/materials', color: '#2563eb', bg: '#e1ecff', icon: 'upload' },
-    { label: 'Enter grades', route: '/faculty/grades', color: '#0d9488', bg: '#d9f5f0', icon: 'pencil' },
+    { label: 'Record scores / submit grades', route: '/faculty/grades', color: '#0d9488', bg: '#d9f5f0', icon: 'pencil' },
   ];
 
   /* ---------- overlay handlers ---------- */

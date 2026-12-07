@@ -13,6 +13,9 @@ public class CreateExamScheduleRequest
 
     public DateTimeOffset StartsAt { get; set; }
 
+    [Range(15, 480)]
+    public int DurationMinutes { get; set; } = 120;
+
     [Required]
     [StringLength(50)]
     public string Room { get; set; } = string.Empty;

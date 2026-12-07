@@ -255,6 +255,119 @@
   line-height: 1.45;
 }
 
+.faculty-pulse-grade-health-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.faculty-pulse-semester-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--fp-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.faculty-pulse-semester-label select {
+  min-width: 82px;
+  padding: 7px 9px;
+  border: 1px solid var(--fp-line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--fp-ink);
+  font: inherit;
+}
+
+.faculty-pulse-health-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0 14px;
+}
+
+.faculty-pulse-health-summary span,
+.faculty-pulse-health-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.faculty-pulse-health-summary .is-priority,
+.faculty-pulse-health-badge.is-priority {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.faculty-pulse-health-summary .is-support,
+.faculty-pulse-health-badge.is-support {
+  background: #fff7ed;
+  color: #b45309;
+}
+
+.faculty-pulse-health-summary .is-on-track {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.faculty-pulse-health-summary .is-ungraded {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.faculty-pulse-health-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.faculty-pulse-health-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--fp-line);
+}
+
+.faculty-pulse-health-student,
+.faculty-pulse-health-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.faculty-pulse-health-student strong,
+.faculty-pulse-health-result strong {
+  color: var(--fp-ink);
+  font-size: 12px;
+}
+
+.faculty-pulse-health-student span {
+  overflow: hidden;
+  color: var(--fp-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.faculty-pulse-health-result {
+  align-items: flex-end;
+  flex: 0 0 auto;
+}
+
+.faculty-pulse-health-note {
+  margin-top: 10px !important;
+  color: var(--fp-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 /* ---------- Chart ---------- */
 .faculty-pulse-chart {
   display: flex;
@@ -289,8 +402,25 @@
   font-size: 30px;
 }
 
+.faculty-pulse-chart-count-pair {
+  min-height: 14px;
+  color: var(--fp-muted);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.faculty-pulse-bar-pair {
+  display: flex;
+  height: 108px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
 .faculty-pulse-bar {
-  width: min(26px, 70%);
+  width: min(56px, 44%);
   height: var(--bar-h, 4px);
   border-radius: 6px 6px 0 0;
   background: linear-gradient(180deg, #bddcf8, #79b4e8);
@@ -304,6 +434,15 @@
 .faculty-pulse-bar.is-highlight {
   background: linear-gradient(180deg, #f6b25e, var(--fp-crowded));
   box-shadow: 0 6px 14px rgba(232, 135, 30, 0.28);
+}
+
+.faculty-pulse-bar.is-class {
+  background: linear-gradient(180deg, #b9eee1, #55b99e);
+}
+
+.faculty-pulse-bar.is-class-highlight {
+  background: linear-gradient(180deg, #77d6b9, #16896d);
+  box-shadow: 0 6px 14px rgba(22, 137, 109, 0.22);
 }
 
 .faculty-pulse-bar.is-empty {
@@ -348,6 +487,31 @@
   gap: 6px;
   margin-top: 14px !important;
 }
+
+.faculty-pulse-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px !important;
+  color: var(--fp-muted);
+  font-size: 10px;
+}
+
+.faculty-pulse-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.faculty-pulse-chart-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.faculty-pulse-chart-legend i.is-submission { background: #e8871e; }
+.faculty-pulse-chart-legend i.is-class { background: #16896d; }
 
 .faculty-pulse-pill {
   display: inline-flex;

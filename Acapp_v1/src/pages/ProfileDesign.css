@@ -30,7 +30,7 @@
   animation: profFade 0.4s ease-out both;
 }
 
-.fac-prof-shell { max-width: 760px; margin: 0 auto; }
+.fac-prof-shell { width: 100%; max-width: none; margin: 0 auto; }
 
 .fac-prof-page h1,
 .fac-prof-page h2,
@@ -656,7 +656,7 @@
 
 @media (min-width: 820px) {
   .fac-prof-page { padding: 24px 28px 0; }
-  .fac-prof-shell { max-width: 960px; }
+  .fac-prof-shell { max-width: none; }
   .fac-prof-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: start; }
   .fac-prof-hero { padding: 34px 32px 20px; }
   .fac-prof-name { font-size: 46px; }

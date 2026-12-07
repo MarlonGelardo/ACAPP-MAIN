@@ -18,7 +18,7 @@
 .student-workspace-page {
   width: 100%;
   min-height: 100%;
-  max-width: 1180px;
+  max-width: none;
   margin: 0 auto;
   padding: 24px 28px 28px !important;
   color: #0c2347;
@@ -108,9 +108,14 @@
 
 .student-workspace-content {
   width: 100%;
-  max-width: 1180px;
+  max-width: none;
   margin: 0 auto;
   padding: 0 !important;
+}
+
+.student-workspace-profile .fac-prof-shell {
+  width: 100%;
+  max-width: none;
 }
 
 .student-workspace-card,
@@ -293,7 +298,7 @@
 }
 
 .phone-shell:has(.student-role-navigation) .phone-content > :first-child:not(.student-dashboard-page):not(.fac-prof-page) {
-  max-width: 1180px;
+  max-width: none;
   margin-right: auto;
   margin-left: auto;
 }

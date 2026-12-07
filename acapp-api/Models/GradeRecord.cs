@@ -5,6 +5,8 @@ public class GradeRecord
     public int Id { get; set; }
     public int SubjectId { get; set; }
     public Subject Subject { get; set; } = null!;
+    public int? CourseAssignmentId { get; set; }
+    public CourseAssignment? CourseAssignment { get; set; }
     public int StudentId { get; set; }
     public User Student { get; set; } = null!;
     public string AssessmentName { get; set; } = string.Empty;

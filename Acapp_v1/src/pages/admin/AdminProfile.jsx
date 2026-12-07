@@ -6,13 +6,14 @@ import PasswordInput from '../../components/PasswordInput';
 import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
+import { formatDisplayName } from '../../utils/displayName';
+import { getAdminNotificationPreferences, saveAdminNotificationPreferences } from '../../utils/adminNotificationPreferences';
 import { ProfileIcon as Icon, ProfileLogoutButton, ProfileTopBar } from '../ProfileDesign';
 
 const NOTIFICATION_META = {
   'System alerts': { icon: 'alert', description: 'Maintenance and account notices' },
   'User activity reports': { icon: 'clipboard', description: 'Updates to account activity' },
   'Backup notifications': { icon: 'inbox', description: 'Status of platform backups' },
-  'Community review alerts': { icon: 'megaphone', description: 'Reports awaiting review' },
   'Login anomalies': { icon: 'shield', description: 'Unusual account sign-in activity' },
 };
 
@@ -56,7 +57,7 @@ const ADMIN_PROFILE_CSS = `
   .admin-prof-page p { margin: 0; }
   .admin-prof-page button,
   .admin-prof-page input { font-family: inherit; }
-  .admin-prof-page .fac-prof-shell { max-width: 760px; margin: 0 auto; }
+  .admin-prof-page .fac-prof-shell { width: 100%; max-width: none; margin: 0 auto; }
   .admin-prof-page .fac-prof-header-title,
   .admin-prof-page .fac-prof-name,
   .admin-prof-page .fac-prof-section-title,
@@ -177,7 +178,7 @@ const ADMIN_PROFILE_CSS = `
   }
   @media (min-width: 820px) {
     .admin-prof-page { padding: 24px 28px 0; }
-    .admin-prof-page .fac-prof-shell { max-width: 960px; }
+    .admin-prof-page .fac-prof-shell { max-width: none; }
     .admin-prof-page .fac-prof-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: start; }
     .admin-prof-page .fac-prof-hero { padding: 34px 32px 20px; }
     .admin-prof-page .fac-prof-name { font-size: 46px; }
@@ -212,12 +213,10 @@ export default function AdminProfile() {
   const editBaseline = useRef(null);
 
   // Notification prefs — lifted here so hooks never run conditionally
-  const [notifPrefs, setNotifPrefs] = useState({
-    'System alerts': true,
-    'User activity reports': true,
-    'Backup notifications': true,
-    'Community review alerts': false,
-    'Login anomalies': true,
+  const [notifPrefs, setNotifPrefs] = useState(() => {
+    const preferences = getAdminNotificationPreferences();
+    delete preferences['Community review alerts'];
+    return preferences;
   });
   const [notifBaseline, setNotifBaseline] = useState(notifPrefs);
   const [passwordFields, setPasswordFields] = useState({ current: '', next: '', confirm: '' });
@@ -309,6 +308,7 @@ export default function AdminProfile() {
   }
 
   function saveNotifications() {
+    saveAdminNotificationPreferences(notifPrefs);
     setNotifBaseline({ ...notifPrefs });
     setView('profile');
     showToast('Notification preferences saved.');
@@ -398,7 +398,7 @@ export default function AdminProfile() {
               <div className="fac-prof-edit-head">
                 <div className="fac-prof-avatar" aria-hidden="true">{initials}</div>
                 <div>
-                  <strong>{`${firstName} ${lastName}`.trim() || 'Your name'}</strong>
+                  <strong>{formatDisplayName({ firstName, lastName, middleName: localStorage.getItem('middleName'), department: localStorage.getItem('department') }) || 'Your name'}</strong>
                   <small>Update your administrator account details.</small>
                 </div>
               </div>
@@ -543,7 +543,7 @@ export default function AdminProfile() {
               <div className="fac-prof-avatar"><span>{initials}</span></div>
               <div className="fac-prof-hero-copy">
                 <p className="fac-prof-kicker"><Icon name="cap" size={14} /> ADMIN WORKSPACE</p>
-                <h2 className="fac-prof-name">{`${firstName} ${lastName}`.trim() || (profileLoading ? 'Loading...' : 'Administrator')}</h2>
+                <h2 className="fac-prof-name">{formatDisplayName({ firstName, lastName, middleName: localStorage.getItem('middleName'), department: localStorage.getItem('department') }) || (profileLoading ? 'Loading...' : 'Administrator')}</h2>
                 <p className="fac-prof-email">{profileLoading ? 'Fetching...' : email || 'Email not available'}</p>
               </div>
             </div>

@@ -9,6 +9,8 @@ public class CourseAssignment
     public User CreatedByFaculty { get; set; } = null!;
     public string Title { get; set; } = string.Empty;
     public string Instructions { get; set; } = string.Empty;
+    public string Semester { get; set; } = "1st";
+    public decimal MaxScore { get; set; } = 100;
     public DateTimeOffset DueAt { get; set; }
     public string? AttachmentFileName { get; set; }
     public string? AttachmentContentType { get; set; }

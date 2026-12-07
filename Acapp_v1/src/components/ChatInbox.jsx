@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PhoneShell from './PhoneShell';
+import DocumentPreviewModal from './DocumentPreviewModal';
 import './ChatInbox.css';
 import {
   createChatHubConnection,
   downloadChatAttachment,
+  getChatAttachmentPreview,
   getChatContacts,
   getChatConversations,
   getChatMessages,
@@ -44,8 +46,9 @@ const CHAT_INBOX_THEME_CSS = `
   .chat-inbox-header {
     position: relative;
     isolation: isolate;
-    min-height: 82px;
-    padding: 14px 16px !important;
+    min-height: 58px;
+    padding: 8px 12px !important;
+    margin-bottom: 10px !important;
     overflow: hidden;
     border-radius: 20px;
     background: linear-gradient(128deg, #081f48 0%, #123b77 38%, #1d5eab 70%, #2f86cd 100%);
@@ -78,7 +81,7 @@ const CHAT_INBOX_THEME_CSS = `
   .chat-inbox-desktop-title {
     color: #fff !important;
     font-family: var(--chat-display) !important;
-    font-size: 32px !important;
+    font-size: 24px !important;
     font-weight: 400 !important;
     letter-spacing: 0.035em !important;
     line-height: 0.98 !important;
@@ -98,12 +101,25 @@ const CHAT_INBOX_THEME_CSS = `
     background: rgba(255, 255, 255, 0.14) !important;
     box-shadow: none !important;
   }
+  .chat-inbox-header > button.chat-inbox-compose-button {
+    width: auto !important;
+    min-width: 38px;
+    height: 38px !important;
+    padding: 0 12px !important;
+    gap: 8px;
+    border-radius: 12px !important;
+    color: #fff !important;
+    font-size: 12px !important;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .chat-inbox-compose-button svg { flex: 0 0 auto; }
   .chat-inbox-live-badge { border-color: rgba(255, 255, 255, 0.24) !important; background: rgba(255, 255, 255, 0.12) !important; color: #fff !important; }
   .chat-inbox-live-badge.is-live { border-color: rgba(187, 247, 208, 0.45) !important; background: rgba(22, 101, 52, 0.28) !important; }
   .chat-inbox-controls {
-    border-color: var(--chat-line) !important;
-    background: rgba(255, 255, 255, 0.78) !important;
-    box-shadow: 0 5px 16px rgba(29, 68, 96, 0.045) !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
   .chat-inbox-search { border-color: var(--chat-line) !important; }
   .chat-inbox-tab.is-active { border-color: #2563eb !important; background: #e4efff !important; color: #1d4ed8 !important; }
@@ -137,7 +153,7 @@ const CHAT_INBOX_THEME_CSS = `
     .chat-inbox-page { background:
       radial-gradient(circle at 96% 2%, rgba(116, 188, 255, 0.16), transparent 24%),
       linear-gradient(180deg, #edf6ff 0%, #f5f9fd 45%, #edf6fa 100%) !important; }
-    .chat-inbox-header { min-height: 76px; padding: 12px !important; border-radius: 17px; }
+    .chat-inbox-header { min-height: 52px; padding: 6px 10px !important; margin-bottom: 8px !important; border-radius: 15px; }
     .chat-inbox-mobile-title { font-size: 29px !important; }
     .chat-inbox-page.is-thread .chat-inbox-mobile-title { font-size: 23px !important; }
     .chat-inbox-subtitle,
@@ -207,6 +223,8 @@ export default function ChatInbox({ role, nav }) {
   const [sending, setSending] = useState(false);
   const [messageText, setMessageText] = useState('');
   const [attachment, setAttachment] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [previewingFileId, setPreviewingFileId] = useState(null);
   const [error, setError] = useState('');
   const [connectionState, setConnectionState] = useState('Connecting');
   const [hasOlderMessages, setHasOlderMessages] = useState(false);
@@ -475,6 +493,19 @@ export default function ChatInbox({ role, nav }) {
     }
   }
 
+  async function handlePreview(file) {
+    setError('');
+    setPreviewingFileId(file.id);
+    try {
+      const blob = await getChatAttachmentPreview(file);
+      setPreview({ fileName: file.fileName, blob });
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setPreviewingFileId(null);
+    }
+  }
+
   function goBack() {
     if (view === 'thread') {
       setView('conversations');
@@ -568,40 +599,14 @@ export default function ChatInbox({ role, nav }) {
             </span>
           )}
           {view === 'conversations' && (
-            <button style={s.composeButton} onClick={() => { setView('new'); setSearch(''); refreshContacts(); }} aria-label="Start a new chat">
+            <button className="chat-inbox-compose-button" style={s.composeButton} onClick={() => { setView('new'); setSearch(''); refreshContacts(); }} aria-label="Start a chat">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L8 18l-4 1 1-4Z"/></svg>
+              <span>Start a chat</span>
             </button>
           )}
         </div>
 
         {error && <p role="alert" className="chat-inbox-error" style={s.error}>{error}</p>}
-
-        {view !== 'new' && (
-          <div className={`chat-inbox-controls${view === 'thread' ? ' is-thread-open' : ''}`}>
-            <div style={s.searchBox} className="chat-inbox-search">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input
-                style={s.searchInput}
-                placeholder="Search messages"
-                value={search}
-                onChange={event => setSearch(event.target.value)}
-              />
-            </div>
-            <div style={s.tabs} className="chat-inbox-tabs">
-              {(role === 'Admin' ? ['All', 'Direct'] : ['All', 'Direct', 'Groups']).map(value => (
-                <button
-                  key={value}
-                  className={`chat-inbox-tab${filter === value ? ' is-active' : ''}`}
-                  style={{ ...s.tab, ...(filter === value ? s.activeTab : {}) }}
-                  onClick={() => setFilter(value)}
-                  aria-pressed={filter === value}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         {view === 'new' && (
           <>
@@ -655,6 +660,30 @@ export default function ChatInbox({ role, nav }) {
         {view !== 'new' && (
           <div className={`chat-inbox-workspace${view === 'thread' ? ' is-thread-open' : ''}`}>
             <section className="chat-inbox-people" aria-label="Conversations">
+              <div className={`chat-inbox-controls${view === 'thread' ? ' is-thread-open' : ''}`}>
+                <div style={s.searchBox} className="chat-inbox-search">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input
+                    style={s.searchInput}
+                    placeholder="Search messages"
+                    value={search}
+                    onChange={event => setSearch(event.target.value)}
+                  />
+                </div>
+                <div style={s.tabs} className="chat-inbox-tabs">
+                  {(role === 'Admin' ? ['All', 'Direct'] : ['All', 'Direct', 'Groups']).map(value => (
+                    <button
+                      key={value}
+                      className={`chat-inbox-tab${filter === value ? ' is-active' : ''}`}
+                      style={{ ...s.tab, ...(filter === value ? s.activeTab : {}) }}
+                      onClick={() => setFilter(value)}
+                      aria-pressed={filter === value}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {loadingConversations ? <p style={s.empty}>Loading conversations...</p> : visibleConversations.length ? (
                 <div style={s.conversationList} className="chat-inbox-conversation-list">
                   {visibleConversations.map(conversation => {
@@ -749,15 +778,21 @@ export default function ChatInbox({ role, nav }) {
                               {!outgoing && activeConversation.type === 'Group' && <p style={s.senderName}>{message.senderName}</p>}
                               {message.text && <p className="chat-inbox-message-body" style={{ ...s.messageBody, ...(outgoing ? s.outgoingText : {}) }}>{message.text}</p>}
                               {message.attachments?.map(file => (
-                                <button key={file.id} style={{ ...s.fileButton, ...(outgoing ? s.outgoingFileButton : {}) }} onClick={() => handleDownload(file)}>
+                                <div key={file.id} style={{ ...s.fileButton, ...(outgoing ? s.outgoingFileButton : {}) }}>
                                   <span style={s.fileIcon}>
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                                   </span>
                                   <span style={s.fileText}>
                                     <span style={s.fileName}>{file.fileName}</span>
-                                    <span style={s.fileSize}>{Math.max(1, Math.round(file.fileSize / 1024))} KB · Download</span>
+                                    <span style={s.fileSize}>{Math.max(1, Math.round(file.fileSize / 1024))} KB</span>
                                   </span>
-                                </button>
+                                  <span style={s.fileActions}>
+                                    <button type="button" style={{ ...s.fileAction, color: outgoing ? '#fff' : '#1d4ed8' }} disabled={previewingFileId === file.id} onClick={() => handlePreview(file)}>
+                                      {previewingFileId === file.id ? 'Opening…' : 'Preview'}
+                                    </button>
+                                    <button type="button" style={{ ...s.fileAction, color: outgoing ? '#fff' : '#1d4ed8' }} onClick={() => handleDownload(file)}>Download</button>
+                                  </span>
+                                </div>
                               ))}
                               <p className="chat-inbox-message-meta" style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
                             </div>
@@ -784,6 +819,7 @@ export default function ChatInbox({ role, nav }) {
           </div>
         )}
       </div>
+      {preview && <DocumentPreviewModal fileName={preview.fileName} blob={preview.blob} onClose={() => setPreview(null)} />}
     </PhoneShell>
   );
 }
@@ -832,17 +868,19 @@ const s = {
   outgoingRow: { justifyContent: 'flex-end' },
   messageBubble: { maxWidth: '82%', minWidth: '64px', padding: '9px 11px 6px', borderRadius: '14px 14px 14px 4px', backgroundColor: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', overflowWrap: 'anywhere' },
   outgoingBubble: { backgroundColor: '#2563eb', color: '#fff', borderRadius: '14px 14px 4px 14px' },
-  senderName: { fontSize: '10px', fontWeight: '700', color: '#2563eb', margin: '0 0 4px' },
+  senderName: { fontSize: '13px', fontWeight: '700', color: '#2563eb', margin: '0 0 5px' },
   messageBody: { fontSize: '13px', lineHeight: '1.45', color: '#0f1419', margin: 0, whiteSpace: 'pre-wrap' },
   outgoingText: { color: '#fff' },
   messageMeta: { fontSize: '9px', color: '#94a3b8', textAlign: 'right', margin: '5px 0 0' },
   outgoingMeta: { color: '#dbeafe' },
-  fileButton: { width: '100%', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px', margin: '2px 0', border: '1px solid #e2e8f0', borderRadius: '9px', backgroundColor: '#f8fafc', color: '#2563eb', textAlign: 'left', cursor: 'pointer' },
+  fileButton: { width: '100%', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px', margin: '2px 0', border: '1px solid #e2e8f0', borderRadius: '9px', backgroundColor: '#f8fafc', color: '#2563eb', textAlign: 'left' },
   outgoingFileButton: { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.35)', color: '#fff' },
   fileIcon: { display: 'flex', flexShrink: 0 },
   fileText: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' },
   fileName: { fontSize: '10px', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   fileSize: { fontSize: '9px', opacity: 0.8 },
+  fileActions: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '4px', marginLeft: 'auto', flexShrink: 0 },
+  fileAction: { padding: '5px 7px', border: '1px solid currentColor', borderRadius: '7px', background: 'transparent', fontSize: '9px', fontWeight: '700', cursor: 'pointer' },
   emptyThread: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', textAlign: 'center', padding: '30px 18px' },
   emptyAvatar: { width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px' },
   empty: { backgroundColor: '#fff', borderRadius: '14px', padding: '20px 14px', textAlign: 'center', fontSize: '12px', color: '#64748b' },

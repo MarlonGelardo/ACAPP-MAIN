@@ -132,7 +132,7 @@ export default function StudentExamSchedule() {
                     </div>
                     <div style={s.examInfo}>
                       <p style={s.examName}>{exam.title}</p>
-                      <p style={s.examMeta}>{exam.subjectCode} · {exam.section} · Room {exam.room}</p>
+                      <p style={s.examMeta}>{exam.subjectCode} · {exam.section} · Room {exam.room} · {exam.durationMinutes ?? 120} min</p>
                       <p style={s.examDate}>{formatDate(exam.startsAt)}</p>
                     </div>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c7cdd4" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>

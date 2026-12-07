@@ -6,6 +6,7 @@ import PasswordInput from '../../components/PasswordInput';
 import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
+import { formatDisplayName } from '../../utils/displayName';
 import { ProfileIcon as Icon, ProfileLogoutButton, ProfileTopBar } from '../ProfileDesign';
 
 const NOTIFICATION_META = {
@@ -27,7 +28,7 @@ export default function Profile() {
   const cachedName = localStorage.getItem('name') || '';
   const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || cachedName.split(' ')[0] || '');
   const [lastName, setLastName] = useState(localStorage.getItem('lastName') || cachedName.split(' ').slice(1).join(' '));
-  const name = `${firstName} ${lastName}`.trim() || 'Student';
+  const name = formatDisplayName({ firstName, lastName, middleName: localStorage.getItem('middleName'), department: localStorage.getItem('department') }) || 'Student';
   const [email, setEmail] = useState(localStorage.getItem('email') || '—');
   const [phoneNumber, setPhoneNumber] = useState(localStorage.getItem('phoneNumber') || '');
   const [userId, setUserId] = useState(localStorage.getItem('username') || '');

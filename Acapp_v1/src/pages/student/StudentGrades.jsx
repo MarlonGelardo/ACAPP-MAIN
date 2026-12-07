@@ -2,17 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import BottomNav from '../../components/BottomNav';
-import { getStudentGrades } from '../../services/gradeService';
-
-function formatPoints(value) {
-  return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
-}
+import { getStudentSubjectGrades } from '../../services/gradeService';
 
 export default function StudentGrades() {
   const navigate = useNavigate();
   const location = useLocation();
   const subjectId = location.state?.subjectId;
   const [semester, setSemester] = useState('1st');
+  const [gradePeriod, setGradePeriod] = useState('Midterm');
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -21,7 +18,7 @@ export default function StudentGrades() {
     let active = true;
     const refresh = async () => {
       try {
-        const grades = await getStudentGrades();
+        const grades = await getStudentSubjectGrades();
         if (active) {
           setRecords(grades);
           setError('');
@@ -44,13 +41,11 @@ export default function StudentGrades() {
   }, []);
 
   const semesterRecords = useMemo(
-    () => records.filter(record => record.semester === semester && (!subjectId || record.subjectId === subjectId)),
-    [records, semester, subjectId],
+    () => records
+      .filter(record => record.semester === semester && record.gradePeriod === gradePeriod && (!subjectId || record.subjectId === subjectId))
+      .sort((left, right) => `${left.subjectCode || ''} ${left.subjectName || ''}`.localeCompare(`${right.subjectCode || ''} ${right.subjectName || ''}`, undefined, { sensitivity: 'base' })),
+    [records, semester, gradePeriod, subjectId],
   );
-  const earned = semesterRecords.reduce((sum, record) => sum + Number(record.score), 0);
-  const total = semesterRecords.reduce((sum, record) => sum + Number(record.maxScore), 0);
-  const overall = total > 0 ? (earned / total) * 100 : null;
-
   return (
     <PhoneShell nav={<BottomNav />}>
       <div style={s.page} className="student-workspace-page">
@@ -67,7 +62,7 @@ export default function StudentGrades() {
           <div style={{ position: 'relative', zIndex: 1 }}>
             <p style={s.heroEyebrow}>Academic Record</p>
             <h1 style={s.heroTitle}>My grades</h1>
-            <p style={s.heroSub}>Published assessment results · Read-only</p>
+            <p style={s.heroSub}>Subject grades submitted by your teachers · Read-only</p>
           </div>
         </div>
 
@@ -98,23 +93,22 @@ export default function StudentGrades() {
             })}
           </div>
 
-          {/* Overall Grade Card */}
-          <div className="animate-fade-in" style={s.overallCard}>
-            <p style={s.overallLabel}>CURRENT OVERALL GRADE</p>
-            <div style={s.overallRow}>
-              <p style={s.overallPct}>{overall !== null ? `${overall.toFixed(1)}%` : '—'}</p>
-              <div style={s.overallRight}>
-                <p style={s.overallPoints}>{formatPoints(earned)} / {formatPoints(total)} points</p>
-                <p style={s.overallNote}>Published results only</p>
-              </div>
-            </div>
+          <div style={s.tabs}>
+            {['Midterm', 'Finals'].map(value => {
+              const isActive = gradePeriod === value;
+              return (
+                <button key={value} className="uniform-btn" style={{ ...s.tab, ...(isActive ? s.tabActive : {}) }} onClick={() => setGradePeriod(value)}>
+                  {value}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Grades List */}
+          {/* Subject grades are separate records submitted by faculty. */}
           <div className="animate-fade-in" style={s.tableCard}>
             <div style={s.tableHeader}>
-              <span style={s.colHeader}>Assessment</span>
-              <span style={s.colHeader}>Score</span>
+              <span style={s.colHeader}>Subject</span>
+              <span style={s.colHeader}>College grade</span>
             </div>
             
             {loading && (
@@ -132,29 +126,23 @@ export default function StudentGrades() {
             )}
 
             {!loading && semesterRecords.length === 0 && (
-              <p style={s.empty}>{error ? 'Grades could not be loaded.' : 'No grades published for this semester yet.'}</p>
+              <p style={s.empty}>{error ? 'Grades could not be loaded.' : `No ${gradePeriod.toLowerCase()} grades submitted for this semester yet.`}</p>
             )}
 
-            {semesterRecords.map((record, index) => (
-              <div key={record.id} style={{ ...s.tableRow, borderTopWidth: index === 0 ? 0 : 1 }}>
+            {semesterRecords.map((subject, index) => (
+              <div key={`${subject.subjectId}-${subject.semester}`} style={{ ...s.tableRow, borderTopWidth: index === 0 ? 0 : 1 }}>
                 <div style={s.assessmentInfo}>
-                  <span style={s.assessName}>{record.assessmentName}</span>
-                  <span style={s.subjectName}>{record.subjectCode} · {record.subjectName}</span>
+                  <span style={s.assessName}>{subject.subjectCode}</span>
+                  <span style={s.subjectName}>{subject.subjectName}</span>
                 </div>
-                <span style={s.assessScore}>{formatPoints(record.score)} / {formatPoints(record.maxScore)}</span>
+                <span style={s.assessScore}>{Number(subject.collegeGrade).toFixed(1)}</span>
               </div>
             ))}
           </div>
 
-          {/* Formula Card */}
           <div className="animate-fade-in" style={s.formulaCard}>
             <p style={s.formulaTitle}>How your grade is calculated</p>
-            <p style={s.formulaText}>Total earned ÷ total possible × 100.</p>
-            <p style={s.formulaText}>
-              {overall !== null
-                ? `${formatPoints(earned)} ÷ ${formatPoints(total)} × 100 = ${overall.toFixed(1)}%. No weighting.`
-                : 'No published grades are available for this semester.'}
-            </p>
+            <p style={s.formulaText}>Faculty enter and submit a grade for each subject. Published activity, assignment, project, and exam scores are tracked separately in Academic Pulse.</p>
           </div>
 
           <p style={s.footNote}>Grades appear here after faculty publish them.</p>

@@ -36,7 +36,7 @@ const ADMIN_ACTIVITY_CSS = `
       linear-gradient(180deg, #eaf5ff 0%, #f5f9fd 40%, #edf6fa 100%);
   }
 
-  .adm-act-shell { max-width: 900px; margin: 0 auto; }
+  .adm-act-shell { width: 100%; max-width: none; margin: 0 auto; }
 
   .adm-act-page h1,
   .adm-act-page h2,
@@ -369,6 +369,14 @@ const ADMIN_ACTIVITY_CSS = `
     .adm-act-stat-value { font-size: 60px; }
     .adm-act-card { padding: 22px; }
   }
+
+  .adm-act-hero { padding: 14px 14px 16px; border-radius: 18px; box-shadow: 0 6px 18px rgba(10, 42, 94, 0.14); }
+  .adm-act-back, .adm-act-refresh { width: 38px; height: 38px; flex-basis: 38px; }
+  .adm-act-title { margin-top: 10px !important; font-family: inherit; font-size: clamp(24px, 2vw, 28px); font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
+  .adm-act-subtitle { margin-top: 6px !important; font-size: 12.5px; }
+  .adm-act-updated { margin-top: 8px; }
+  @media (max-width: 760px) { .adm-act-hero { padding: 16px; } }
+  @media (max-width: 360px) { .adm-act-hero { padding: 14px; } }
 
   @media (prefers-reduced-motion: reduce) {
     .adm-act-page *,

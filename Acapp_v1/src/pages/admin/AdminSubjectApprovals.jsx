@@ -39,7 +39,7 @@ const ADMIN_SUBJECT_APPROVALS_CSS = `
   .adm-approvals-page p { margin: 0; }
   .adm-approvals-page button,
   .adm-approvals-page textarea { font-family: inherit; }
-  .adm-approvals-shell { max-width: 1180px; margin: 0 auto; }
+  .adm-approvals-shell { max-width: none; margin: 0 auto; }
 
   .adm-approvals-hero {
     position: relative;
@@ -137,7 +137,7 @@ const ADMIN_SUBJECT_APPROVALS_CSS = `
   }
   @media (min-width: 820px) {
     .adm-approvals-page { padding: 24px 28px 0; }
-    .adm-approvals-shell { max-width: 1040px; }
+    .adm-approvals-shell { max-width: none; }
     .adm-approvals-hero { padding: 26px 30px 30px; }
     .adm-approvals-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }

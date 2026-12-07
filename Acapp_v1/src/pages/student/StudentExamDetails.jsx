@@ -88,6 +88,10 @@ export default function StudentExamDetails() {
                   <span style={s.value}>{formatDate(exam.startsAt)}</span>
                 </div>
                 <div style={s.metaItem}>
+                  <span style={s.label}>Duration</span>
+                  <span style={s.value}>{exam.durationMinutes ?? 120} minutes</span>
+                </div>
+                <div style={s.metaItem}>
                   <span style={s.label}>Room</span>
                   <span style={s.value}>{exam.room}</span>
                 </div>

@@ -1034,6 +1034,87 @@ button:focus-visible, a:focus-visible {
   background: #fff;
 }
 
+/* Keep the student hero aligned with the faculty workspace header. */
+.student-dashboard-hero {
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px 14px 18px;
+}
+
+.student-dashboard-hero-top,
+.student-dashboard-hero-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.student-dashboard-hero-body { align-items: flex-end; }
+.student-dashboard-hero-copy { position: relative; z-index: 1; }
+.student-dashboard-badge { margin-bottom: 0; font-size: 11px; font-weight: 700; text-transform: none; }
+.student-dashboard-title { font-size: clamp(24px, 2vw, 28px) !important; }
+.student-dashboard-greeting { margin-top: 10px; font-size: 15px; font-weight: 500; }
+.student-dashboard-greeting strong { color: #fff; font-weight: 800; }
+.student-dashboard-tagline {
+  max-width: 420px;
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.student-dashboard-hero-actions { align-items: flex-end; flex-direction: column; gap: 10px; }
+.student-dashboard-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(8, 31, 72, 0.4);
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+}
+.student-dashboard-date svg { color: #f2b544; }
+.student-dashboard-primary-action { padding: 0 16px 0 12px; border: 0; border-radius: 12px; background: #fff; color: #123b77; }
+.student-dashboard-action-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 10px;
+  background: #f2b544;
+  color: #182b46;
+  font-size: 22px;
+  line-height: 1;
+}
+.student-dashboard-notification-wrap {
+  position: relative;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-color: rgba(255, 255, 255, 0.24);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+}
+.student-dashboard-notification-wrap,
+.student-dashboard-notification-wrap * { color: #fff; }
+
+@media (max-width: 760px) {
+  .student-dashboard-hero { gap: 12px; padding: 16px; }
+  .student-dashboard-hero-body { align-items: flex-start; flex-direction: column; }
+  .student-dashboard-hero-actions { align-items: center; flex-direction: row; flex-wrap: wrap; justify-content: space-between; width: 100%; }
+  .student-dashboard-date { display: inline-flex; }
+  .student-dashboard-notification-wrap { width: 36px; height: 36px; flex-basis: 36px; }
+}
+
 .student-dashboard-profile-card {
   display: flex;
   min-width: 0;

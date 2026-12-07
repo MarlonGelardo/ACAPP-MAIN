@@ -7,7 +7,7 @@ public class SaveAssessmentGradesRequest
     [Range(1, int.MaxValue)]
     public int SubjectId { get; set; }
 
-    [Required, StringLength(120)]
+    [Required, StringLength(150)]
     public string AssessmentName { get; set; } = string.Empty;
 
     [Required, RegularExpression("^(1st|2nd)$")]

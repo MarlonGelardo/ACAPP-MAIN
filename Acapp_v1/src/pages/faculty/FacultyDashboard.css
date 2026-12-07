@@ -41,7 +41,7 @@
 }
 
 .faculty-dashboard-shell {
-  width: min(1440px, 100%);
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -1868,6 +1868,44 @@
 
 @media (min-width: 1200px) {
   .faculty-dashboard-page { padding: 28px 32px 0; }
+}
+
+/* Keep faculty dashboard zoom breakpoints and page gutters aligned with the student dashboard. */
+.faculty-dashboard-page { padding: 24px 28px 28px; }
+.faculty-dashboard-hero {
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px 14px 18px;
+}
+.faculty-dashboard-hero-inner { gap: 14px; }
+.faculty-dashboard-hero-body { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.faculty-dashboard-title { font-size: clamp(24px, 2vw, 28px); }
+.faculty-dashboard-greeting { margin-top: 10px !important; }
+.faculty-dashboard-hero-side { align-items: flex-end; }
+.faculty-dashboard-date { align-self: flex-end; }
+
+@media (max-width: 760px) {
+  .faculty-dashboard-page { padding: 17px 14px 24px; }
+  .faculty-dashboard-hero { gap: 12px; padding: 16px; }
+  .faculty-dashboard-hero-body { align-items: flex-start; flex-direction: column; }
+  .faculty-dashboard-hero-side {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .faculty-dashboard-date { display: inline-flex; align-self: auto; }
+  .faculty-dashboard-primary-action { width: auto; min-width: 0; }
+  .faculty-dashboard-notification-wrap { width: 36px; height: 36px; }
+}
+
+@media (max-width: 360px) {
+  .faculty-dashboard-page { padding-right: 11px; padding-left: 11px; }
+  .faculty-dashboard-hero { gap: 10px; padding: 14px; }
 }
 
 /* =====================================================

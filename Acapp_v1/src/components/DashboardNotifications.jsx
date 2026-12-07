@@ -36,6 +36,7 @@ function formatTime(value) {
 
 export default function DashboardNotifications({ role, items = [] }) {
   const navigate = useNavigate();
+  const currentUserId = getUserId();
   const [open, setOpen] = useState(false);
   const [chatConversations, setChatConversations] = useState([]);
   const [chatError, setChatError] = useState('');
@@ -140,7 +141,9 @@ export default function DashboardNotifications({ role, items = [] }) {
 
   const notifications = useMemo(() => {
     const unreadChats = chatConversations
-      .filter(conversation => conversation.unreadCount > 0 && conversation.lastMessage)
+      .filter(conversation => conversation.unreadCount > 0
+        && conversation.lastMessage
+        && String(conversation.lastMessage.senderId) !== String(currentUserId))
       .map(conversation => {
         const message = conversation.lastMessage;
         const senderName = message.senderName || conversation.contact?.displayName || conversation.title;
@@ -150,7 +153,7 @@ export default function DashboardNotifications({ role, items = [] }) {
           title: conversation.type === 'Group' ? `${senderName} · ${conversation.title}` : senderName,
           description: message.text || 'Sent an attachment',
           at: message.sentAt,
-          route: role === 'Faculty' ? '/faculty/inbox' : '/student/inbox',
+          route: role === 'Faculty' ? '/faculty/inbox' : role === 'Admin' ? '/admin/inbox' : '/student/inbox',
           state: { conversationId: conversation.id },
           unreadCount: conversation.unreadCount,
         };
@@ -158,9 +161,13 @@ export default function DashboardNotifications({ role, items = [] }) {
 
     return [...items, ...unreadChats]
       .filter(item => item && item.id && item.title)
+      .filter(item => {
+        const actorId = item.actorId ?? item.senderId ?? item.createdByUserId ?? item.createdById;
+        return actorId == null || String(actorId) !== String(currentUserId);
+      })
       .sort((first, second) => new Date(second.at || 0) - new Date(first.at || 0))
       .slice(0, 30);
-  }, [chatConversations, items, role]);
+  }, [chatConversations, currentUserId, items, role]);
 
   const unreadCount = readStateLoaded
     ? notifications.filter(item => !readIds.includes(String(item.id))).length

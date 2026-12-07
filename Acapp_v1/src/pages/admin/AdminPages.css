@@ -90,6 +90,60 @@
   background: #fff8e9 !important;
 }
 
+/* Keep every admin workspace on the same zoom-responsive gutters as the student workspace. */
+.phone-shell:has(.role-navigation) .phone-content :is(
+  .adm-dash-page,
+  .adm-pulse-page,
+  .adm-roles-page,
+  .adm-settings-page,
+  .adm-approvals-page,
+  .adm-tools-page,
+  .adm-reports-page,
+  .adm-act-page,
+  .adm-db-page,
+  .admin-user-management-page,
+  .admin-prof-page
+) {
+  padding: 24px 28px 28px !important;
+}
+
+@media (max-width: 760px) {
+  .phone-shell:has(.role-navigation) .phone-content :is(
+    .adm-dash-page,
+    .adm-pulse-page,
+    .adm-roles-page,
+    .adm-settings-page,
+    .adm-approvals-page,
+    .adm-tools-page,
+    .adm-reports-page,
+    .adm-act-page,
+    .adm-db-page,
+    .admin-user-management-page,
+    .admin-prof-page
+  ) {
+    padding: 17px 14px 24px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .phone-shell:has(.role-navigation) .phone-content :is(
+    .adm-dash-page,
+    .adm-pulse-page,
+    .adm-roles-page,
+    .adm-settings-page,
+    .adm-approvals-page,
+    .adm-tools-page,
+    .adm-reports-page,
+    .adm-act-page,
+    .adm-db-page,
+    .admin-user-management-page,
+    .admin-prof-page
+  ) {
+    padding-right: 11px !important;
+    padding-left: 11px !important;
+  }
+}
+
 .admin-dashboard-hero {
   position: relative;
   min-height: 0;

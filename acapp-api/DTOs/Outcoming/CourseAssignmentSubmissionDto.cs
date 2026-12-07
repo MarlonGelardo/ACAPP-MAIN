@@ -9,4 +9,6 @@ public class CourseAssignmentSubmissionDto
     public long FileSize { get; set; }
     public DateTimeOffset UploadedAt { get; set; }
     public bool IsLate { get; set; }
+    public decimal? Score { get; set; }
+    public bool IsScorePublished { get; set; }
 }

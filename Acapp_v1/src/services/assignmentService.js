@@ -51,6 +51,14 @@ export const getStudentAssignments = () => request('/student');
 export const createAssignment = formData => request('', { method: 'POST', body: formData });
 export const deleteAssignment = assignmentId => request(`/${assignmentId}`, { method: 'DELETE' });
 export const getAssignmentSubmissions = assignmentId => request(`/${assignmentId}/submissions`);
+export const saveAssignmentSubmissionScore = (assignmentId, studentId, score) => request(
+  `/${assignmentId}/submissions/${studentId}/score`,
+  { method: 'PUT', body: JSON.stringify({ score: Number(score) }) },
+);
+export const publishAssignmentSubmissionScore = (assignmentId, studentId) => request(
+  `/${assignmentId}/submissions/${studentId}/publish-score`,
+  { method: 'PUT' },
+);
 export const submitAssignment = (assignmentId, formData) => request(`/${assignmentId}/submission`, {
   method: 'POST',
   body: formData,
@@ -59,11 +67,38 @@ export const downloadAssignmentAttachment = assignment => download(
   `/${assignment.id}/attachment`,
   assignment.attachmentFileName,
 );
+export async function getAssignmentAttachmentPreview(assignment) {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  const response = await fetch(API_BASE_URL + '/' + assignment.id + '/attachment', {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return response.blob();
+}
 export const downloadAssignmentSubmission = (assignmentId, submission) => download(
   `/${assignmentId}/submissions/${submission.studentId}/download`,
   submission.fileName,
 );
+export async function getAssignmentSubmissionPreview(assignmentId, submission) {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  const response = await fetch(`${API_BASE_URL}/${assignmentId}/submissions/${submission.studentId}/download`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return response.blob();
+}
 export const downloadMySubmission = assignment => download(
   `/${assignment.id}/my-submission`,
   assignment.submissionFileName,
 );
+export async function getMySubmissionPreview(assignment) {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  const response = await fetch(API_BASE_URL + '/' + assignment.id + '/my-submission', {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return response.blob();
+}

@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
 import { useConfirm } from '../../components/useConfirm';
-import { getFacultyGrades, saveAssessmentGrades } from '../../services/gradeService';
+import {
+  getFacultyGrades,
+  getFacultySubjectGrades,
+  saveAssessmentGrades,
+  submitSubjectGrades,
+} from '../../services/gradeService';
 import { getFacultySubjects, getSubjectStudents } from '../../services/subjectService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
+import { formatDisplayName } from '../../utils/displayName';
 
 const EMPTY_FORM = { subjectId: '', assessmentName: '', semester: '1st', maxScore: '100' };
 
@@ -13,12 +19,35 @@ function getGroupKey(grade) {
   return `${grade.subjectId}:${grade.semester}:${grade.assessmentName.toLowerCase()}`;
 }
 
+function sortStudentsAlphabetically(students) {
+  return [...students].sort((left, right) =>
+    `${left.lastName || ''} ${left.firstName || ''}`.localeCompare(`${right.lastName || ''} ${right.firstName || ''}`, undefined, { sensitivity: 'base' })
+  );
+}
+
+function groupAddedDate(group) {
+  return Math.max(0, ...(group.records || []).map(record => {
+    const date = new Date(record.updatedAt || record.createdAt || 0).getTime();
+    return Number.isFinite(date) ? date : 0;
+  }));
+}
+
 export default function FacultyGrades() {
   const navigate = useNavigate();
+  const location = useLocation();
   const confirm = useConfirm();
-  const [tab, setTab] = useState('Pending Upload');
+  const [activeWorkspace, setActiveWorkspace] = useState('grades');
+  const [tab, setTab] = useState('Scores awaiting publish');
   const [subjects, setSubjects] = useState([]);
   const [records, setRecords] = useState([]);
+  const [subjectGradeRecords, setSubjectGradeRecords] = useState([]);
+  const [subjectGradeSubjectId, setSubjectGradeSubjectId] = useState('');
+  const [subjectGradeSemester, setSubjectGradeSemester] = useState('1st');
+  const [subjectGradePeriod, setSubjectGradePeriod] = useState('Midterm');
+  const [subjectGradeRoster, setSubjectGradeRoster] = useState([]);
+  const [subjectGradeRosterLoaded, setSubjectGradeRosterLoaded] = useState(false);
+  const [subjectGradeInputs, setSubjectGradeInputs] = useState({});
+  const [subjectGradeBusy, setSubjectGradeBusy] = useState(false);
   const [roster, setRoster] = useState([]);
   const [scores, setScores] = useState({});
   const [form, setForm] = useState(EMPTY_FORM);
@@ -30,6 +59,7 @@ export default function FacultyGrades() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const gradeBaseline = useRef(null);
+  const handledExamScoreRequest = useRef(false);
 
   const approvedSubjects = useMemo(
     () => subjects.filter(subject => subject.status === 'Approved'),
@@ -48,16 +78,18 @@ export default function FacultyGrades() {
     return [...grouped.values()];
   }, [records]);
   
-  const visibleGroups = groups.filter(group =>
-    tab === 'Pending Upload' ? !group.isPublished : group.isPublished
-  );
+  const visibleGroups = groups
+    .filter(group => tab === 'Scores awaiting publish' ? !group.isPublished : group.isPublished)
+    .sort((left, right) => groupAddedDate(right) - groupAddedDate(left)
+      || left.assessmentName.localeCompare(right.assessmentName, undefined, { sensitivity: 'base' }));
 
   useEffect(() => {
     let active = true;
     const refresh = async () => {
-      const [subjectsResult, gradesResult] = await Promise.allSettled([
+      const [subjectsResult, gradesResult, subjectGradesResult] = await Promise.allSettled([
         getFacultySubjects(),
         getFacultyGrades(),
+        getFacultySubjectGrades(),
       ]);
       if (!active) return;
 
@@ -70,7 +102,12 @@ export default function FacultyGrades() {
       if (gradesResult.status === 'fulfilled') {
         setRecords(gradesResult.value);
       } else {
-        errors.push(`Grades could not be loaded: ${gradesResult.reason.message}`);
+        errors.push(`Scores could not be loaded: ${gradesResult.reason.message}`);
+      }
+      if (subjectGradesResult.status === 'fulfilled') {
+        setSubjectGradeRecords(subjectGradesResult.value);
+      } else {
+        errors.push(`Submitted subject grades could not be loaded: ${subjectGradesResult.reason.message}`);
       }
       setError(errors.join(' '));
       setLoading(false);
@@ -85,11 +122,96 @@ export default function FacultyGrades() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!subjectGradeSubjectId && approvedSubjects.length) setSubjectGradeSubjectId(String(approvedSubjects[0].id));
+  }, [approvedSubjects, subjectGradeSubjectId]);
+
+  useEffect(() => {
+    const requestedExam = location.state?.scoreExam;
+    if (!requestedExam || handledExamScoreRequest.current || !approvedSubjects.length) return;
+    const subject = approvedSubjects.find(item => String(item.id) === String(requestedExam.subjectId));
+    if (!subject) return;
+    handledExamScoreRequest.current = true;
+    setActiveWorkspace('scores');
+    navigate(location.pathname, { replace: true, state: null });
+    openAssessment(null, {
+      subjectId: subject.id,
+      assessmentName: requestedExam.title,
+      semester: requestedExam.semester || '1st',
+      maxScore: requestedExam.maxScore || 100,
+    });
+  }, [approvedSubjects, location.pathname, location.state, navigate]);
+
+  async function handleLoadSubjectGradeRoster() {
+    if (!subjectGradeSubjectId) {
+      setError('Choose a subject before loading its students.');
+      return;
+    }
+    setError('');
+    setFeedback('');
+    setSubjectGradeBusy(true);
+    try {
+      const students = sortStudentsAlphabetically(await getSubjectStudents(Number(subjectGradeSubjectId)));
+      const existingByStudent = new Map(subjectGradeRecords
+        .filter(grade => grade.subjectId === Number(subjectGradeSubjectId) && grade.semester === subjectGradeSemester && grade.gradePeriod === subjectGradePeriod)
+        .map(grade => [grade.studentId, String(grade.collegeGrade)]));
+      setSubjectGradeRoster(students);
+      setSubjectGradeRosterLoaded(true);
+      setSubjectGradeInputs(Object.fromEntries(students.map(student => [student.id, existingByStudent.get(student.id) ?? ''])));
+    } catch (requestError) {
+      setError(requestError.message);
+      setSubjectGradeRoster([]);
+      setSubjectGradeRosterLoaded(false);
+      setSubjectGradeInputs({});
+    } finally {
+      setSubjectGradeBusy(false);
+    }
+  }
+
+  async function handleSubmitSubjectGrade() {
+    if (!subjectGradeRoster.length) return;
+    if (subjectGradeRoster.some(student => subjectGradeInputs[student.id] === '' || subjectGradeInputs[student.id] === undefined)) {
+      setError('Enter a grade for every student in the selected subject before submitting.');
+      return;
+    }
+    const grades = subjectGradeRoster.map(student => ({ studentId: student.id, collegeGrade: Number(subjectGradeInputs[student.id]) }));
+    if (grades.some(grade => !Number.isFinite(grade.collegeGrade) || grade.collegeGrade < 1 || grade.collegeGrade > 5)) {
+      setError('Enter grades between 1.0 and 5.0.');
+      return;
+    }
+    const subject = approvedSubjects.find(item => String(item.id) === subjectGradeSubjectId);
+    const confirmed = await confirm({
+      title: 'Submit subject grades?',
+      message: `Submit ${grades.length} ${subjectGradePeriod} ${subject?.code || 'subject'} grades for ${subjectGradeSemester} semester? Students will see them after submission.`,
+      confirmLabel: 'Submit grades',
+    });
+    if (!confirmed) return;
+
+    setSubjectGradeBusy(true);
+    setError('');
+    setFeedback('');
+    try {
+      const saved = await submitSubjectGrades(Number(subjectGradeSubjectId), subjectGradeSemester, subjectGradePeriod, grades);
+      setSubjectGradeRecords(current => [
+        ...current.filter(item => !(item.subjectId === Number(subjectGradeSubjectId) && item.semester === subjectGradeSemester && item.gradePeriod === subjectGradePeriod)),
+        ...saved,
+      ]);
+      setSubjectGradeRoster([]);
+      setSubjectGradeRosterLoaded(false);
+      setSubjectGradeInputs({});
+      setFeedback(`Subject grades submitted for ${subject?.code || 'the selected subject'}.`);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSubjectGradeBusy(false);
+    }
+  }
+
   async function loadRoster(subjectId, existingRecords = []) {
     setRosterLoading(true);
     setError('');
     try {
-      const students = await getSubjectStudents(Number(subjectId));
+      const students = sortStudentsAlphabetically(await getSubjectStudents(Number(subjectId)));
       setRoster(students);
       const existingByStudent = new Map(existingRecords.map(record => [record.studentId, record]));
       setScores(Object.fromEntries(students.map(student => [
@@ -105,19 +227,27 @@ export default function FacultyGrades() {
     }
   }
 
-  async function openAssessment(group = null) {
+  async function openAssessment(group = null, preset = null) {
     if (!approvedSubjects.length) {
-      setError('An approved subject with enrolled students is required to enter grades.');
+      setError('An approved subject with enrolled students is required to enter assessment scores.');
       return;
     }
 
-    const subjectId = group?.subjectId ?? approvedSubjects[0].id;
+    const subjectId = group?.subjectId ?? preset?.subjectId ?? approvedSubjects[0].id;
     const initialForm = group ? {
       subjectId: String(group.subjectId),
       assessmentName: group.assessmentName,
       semester: group.semester,
       maxScore: String(group.maxScore),
-    } : { ...EMPTY_FORM, subjectId: String(subjectId) };
+    } : {
+      ...EMPTY_FORM,
+      subjectId: String(subjectId),
+      ...(preset ? {
+        assessmentName: preset.assessmentName || '',
+        semester: preset.semester || '1st',
+        maxScore: String(preset.maxScore || 100),
+      } : {}),
+    };
     gradeBaseline.current = {
       form: initialForm,
       scores: Object.fromEntries((group?.records ?? []).map(record => [record.studentId, String(record.score)])),
@@ -176,7 +306,7 @@ export default function FacultyGrades() {
       score: scores[student.id] === '' ? null : Number(scores[student.id]),
     }));
     if (grades.every(grade => grade.score === null)) {
-      setError('Enter at least one student grade before saving.');
+      setError('Enter at least one student score before saving.');
       return;
     }
     if (grades.some(grade =>
@@ -187,15 +317,15 @@ export default function FacultyGrades() {
     }
     if (isPublished) {
       const confirmed = await confirm({
-        title: 'Publish grades?',
-        message: `Publish "${form.assessmentName.trim()}" grades to ${grades.length} enrolled students?`,
-        confirmLabel: 'Publish grades',
+        title: 'Publish assessment scores?',
+        message: `Publish "${form.assessmentName.trim()}" scores to ${grades.length} enrolled students for their performance tracker?`,
+        confirmLabel: 'Publish scores',
       });
       if (!confirmed) return;
     } else {
       const confirmed = await confirm({
-        title: 'Save grade draft?',
-        message: `Save "${form.assessmentName.trim()}" as a draft?`,
+        title: 'Save score draft?',
+        message: `Save "${form.assessmentName.trim()}" scores as a draft?`,
         confirmLabel: 'Save draft',
       });
       if (!confirmed) return;
@@ -220,8 +350,8 @@ export default function FacultyGrades() {
         ...current.filter(record => getGroupKey(record) !== updatedKey),
         ...saved,
       ]);
-      setTab(isPublished ? 'Submitted' : 'Pending Upload');
-      setFeedback(isPublished ? 'Grades published to enrolled students.' : 'Grade draft saved.');
+      setTab(isPublished ? 'Published scores' : 'Scores awaiting publish');
+      setFeedback(isPublished ? 'Scores published to students’ performance trackers.' : 'Score draft saved.');
       setEditing(false);
     } catch (requestError) {
       setError(requestError.message);
@@ -532,7 +662,7 @@ export default function FacultyGrades() {
             <button className="fac-grade-icon-btn" onClick={cancelAssessment} aria-label="Back to grades">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
             </button>
-            <h1 className="fac-grade-header-title">{existingAssessment ? 'Edit Grades' : 'New Assessment'}</h1>
+            <h1 className="fac-grade-header-title">{existingAssessment ? 'Edit Scores' : 'New Score Set'}</h1>
           </div>
           
           {error && <div role="alert" className="fac-grade-alert is-error">{error}</div>}
@@ -603,7 +733,7 @@ export default function FacultyGrades() {
                     <div className="fac-grade-avatar">
                       {student.firstName[0]}{student.lastName[0]}
                     </div>
-                    <span className="fac-grade-student-name">{student.firstName} {student.lastName}</span>
+                    <span className="fac-grade-student-name">{formatDisplayName(student)}</span>
                   </div>
                   <div className="fac-grade-score-wrapper">
                     <input
@@ -615,7 +745,7 @@ export default function FacultyGrades() {
                       value={scores[student.id] ?? ''}
                       onChange={event => setScores(current => ({ ...current, [student.id]: event.target.value }))}
                       placeholder="—"
-                      aria-label={`Score for ${student.firstName} ${student.lastName}`}
+                      aria-label={`Score for ${formatDisplayName(student)}`}
                     />
                     <span className="fac-grade-max-score">/ {form.maxScore}</span>
                   </div>
@@ -628,10 +758,10 @@ export default function FacultyGrades() {
 
           <div className="fac-grade-form-actions">
             <button className="fac-grade-btn-secondary" onClick={() => handleSave(false)} disabled={saving || rosterLoading || !roster.length}>
-              {saving ? 'Saving...' : 'Save as Draft'}
+              {saving ? 'Saving...' : 'Save score draft'}
             </button>
             <button className="fac-grade-btn-primary" onClick={() => handleSave(true)} disabled={saving || rosterLoading || !roster.length}>
-              {saving ? 'Publishing...' : 'Publish Grades'}
+              {saving ? 'Publishing...' : 'Publish scores'}
             </button>
           </div>
           <div style={{ height: '24px' }} />
@@ -800,6 +930,216 @@ export default function FacultyGrades() {
           flex-direction: column;
           gap: 12px;
         }
+        .fac-grade-workspace-tabs {
+          display: flex;
+          gap: 6px;
+          margin: 14px 0 18px;
+          padding: 5px;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          background: #edf2f8;
+        }
+        .fac-grade-workspace-tab {
+          flex: 1;
+          min-height: 42px;
+          padding: 8px 12px;
+          border: 0;
+          border-radius: 9px;
+          background: transparent;
+          color: #64748b;
+          font: 700 12px 'Montserrat', sans-serif;
+          cursor: pointer;
+          transition: all 0.18s ease;
+        }
+        .fac-grade-workspace-tab:hover { color: #1d4ed8; }
+        .fac-grade-workspace-tab.is-active {
+          background: #fff;
+          color: #1d4ed8;
+          box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+        }
+        .fac-subject-grade-card {
+          overflow: hidden;
+          border-top: 3px solid #2563eb;
+        }
+        .fac-subject-grade-heading {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 8px;
+        }
+        .fac-subject-grade-icon {
+          display: grid;
+          place-items: center;
+          width: 40px;
+          height: 40px;
+          flex: 0 0 40px;
+          border-radius: 12px;
+          background: #eff6ff;
+          color: #2563eb;
+        }
+        .fac-subject-grade-heading-copy { min-width: 0; flex: 1; }
+        .fac-subject-grade-heading-copy .fac-grade-section-title { margin: 0; }
+        .fac-subject-grade-heading-copy p {
+          margin: 3px 0 0;
+          color: #64748b;
+          font-size: 12px;
+          line-height: 1.45;
+        }
+        .fac-subject-grade-controls {
+          display: grid;
+          grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr) minmax(120px, 1fr) auto;
+          align-items: end;
+          gap: 12px;
+          margin: 17px 0 12px;
+          padding: 14px;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          background: #f8fafc;
+        }
+        .fac-subject-grade-controls .fac-grade-field { margin: 0; }
+        .fac-subject-grade-controls .fac-grade-input { padding: 11px 12px; background: #fff; }
+        .fac-subject-grade-scale {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
+          margin: 0 0 4px;
+          color: #64748b;
+          font-size: 11px;
+        }
+        .fac-subject-grade-scale strong { color: #1e3a8a; }
+        .fac-subject-grade-roster-title {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin: 18px 0 3px;
+        }
+        .fac-subject-grade-roster-title .fac-grade-section-title { margin: 0; font-size: 21px; }
+        .fac-subject-grade-roster { max-height: 380px; overflow-y: auto; }
+        .fac-subject-grade-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .fac-subject-grade-row .fac-grade-score-input { width: 92px; }
+        .fac-subject-grade-submit { margin-top: 16px; }
+        @media (max-width: 600px) {
+          .fac-grade-workspace-tabs { gap: 4px; }
+          .fac-grade-workspace-tab { padding: 8px 5px; font-size: 11px; }
+          .fac-subject-grade-controls { grid-template-columns: 1fr 1fr; gap: 10px; }
+          .fac-subject-grade-controls .fac-grade-field:first-child { grid-column: 1 / -1; }
+          .fac-subject-grade-controls .fac-grade-edit-btn { grid-column: 1 / -1; }
+        }
+        .fac-grade-field { display: block; margin-bottom: 16px; }
+        .fac-grade-field > span {
+          display: block;
+          margin-bottom: 6px;
+          color: #475569;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+        }
+        .fac-grade-input {
+          width: 100%;
+          min-height: 42px;
+          box-sizing: border-box;
+          padding: 11px 12px;
+          border: 1px solid #cbd5e1;
+          border-radius: 9px;
+          background: #fff;
+          color: #0f172a;
+          font: 500 13px 'Montserrat', sans-serif;
+        }
+        .fac-grade-input:focus {
+          outline: none;
+          border-color: #2563eb;
+          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+        .fac-grade-section-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin: 20px 0 10px;
+        }
+        .fac-grade-section-title {
+          margin: 0;
+          color: #0f172a;
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 23px;
+          font-weight: 400;
+          letter-spacing: 0.04em;
+        }
+        .fac-grade-count-pill {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 5px 10px;
+          border-radius: 999px;
+          background: #eff6ff;
+          color: #2563eb;
+          font-size: 10px;
+          font-weight: 800;
+          white-space: nowrap;
+        }
+        .fac-grade-student-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          padding: 11px 0;
+          border-top: 1px solid #e2e8f0;
+        }
+        .fac-grade-student-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+        .fac-grade-avatar {
+          display: grid;
+          place-items: center;
+          width: 34px;
+          height: 34px;
+          flex: 0 0 34px;
+          border-radius: 50%;
+          background: #eaf2ff;
+          color: #1d4ed8;
+          font-size: 11px;
+          font-weight: 800;
+        }
+        .fac-grade-student-name {
+          overflow: hidden;
+          color: #1e293b;
+          font-size: 12px;
+          font-weight: 650;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .fac-grade-score-input {
+          width: 88px;
+          min-height: 38px;
+          box-sizing: border-box;
+          padding: 7px 9px;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          background: #fff;
+          color: #0f172a;
+          font: 700 14px 'Montserrat', sans-serif;
+          text-align: center;
+        }
+        .fac-grade-score-input:focus {
+          outline: none;
+          border-color: #2563eb;
+          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
+        }
+        .fac-grade-btn-primary {
+          width: 100%;
+          min-height: 44px;
+          padding: 11px 15px;
+          border: 0;
+          border-radius: 9px;
+          background: #2563eb;
+          color: #fff;
+          font: 700 13px 'Montserrat', sans-serif;
+          cursor: pointer;
+        }
+        .fac-grade-btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+        .fac-grade-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .fac-grade-empty-text { color: #64748b; font-size: 13px; text-align: center; }
         .fac-grade-card {
           background: linear-gradient(145deg, #ffffff 0%, #fcfdfe 100%);
           border: 1px solid var(--grd-border);
@@ -968,19 +1308,105 @@ export default function FacultyGrades() {
           <button className="fac-grade-icon-btn" onClick={navigateBack} aria-label="Back">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
-          <h1 className="fac-grade-header-title">Academic Grades</h1>
-          <button className="fac-grade-add-btn" onClick={() => openAssessment()} disabled={!approvedSubjects.length} aria-label="Add assessment">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </button>
+          <h1 className="fac-grade-header-title">{activeWorkspace === 'grades' ? 'Subject Grades' : 'Assessment Scores'}</h1>
+          {activeWorkspace === 'scores' && (
+            <button className="fac-grade-add-btn" onClick={() => openAssessment()} disabled={!approvedSubjects.length} aria-label="Add assessment score">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          )}
         </div>
         
-        <p className="fac-grade-subtitle">Manage and publish student assessment grades.</p>
+        <p className="fac-grade-subtitle">{activeWorkspace === 'grades' ? 'Submit official final grades for each subject.' : 'Publish activity and assessment scores to student performance trackers.'}</p>
         
         {error && <div role="alert" className="fac-grade-alert is-error">{error}</div>}
         {feedback && <div role="status" className="fac-grade-alert is-success">{feedback}</div>}
 
+        <div className="fac-grade-workspace-tabs" role="tablist" aria-label="Scores and grades">
+          <button type="button" role="tab" aria-selected={activeWorkspace === 'grades'} className={`fac-grade-workspace-tab ${activeWorkspace === 'grades' ? 'is-active' : ''}`} onClick={() => setActiveWorkspace('grades')}>Subject grades</button>
+          <button type="button" role="tab" aria-selected={activeWorkspace === 'scores'} className={`fac-grade-workspace-tab ${activeWorkspace === 'scores' ? 'is-active' : ''}`} onClick={() => setActiveWorkspace('scores')}>Assessment scores</button>
+        </div>
+
+        {activeWorkspace === 'grades' && <section className="fac-grade-card fac-subject-grade-card" style={{ marginBottom: 18 }}>
+          <div className="fac-subject-grade-heading">
+            <div className="fac-subject-grade-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>
+              </svg>
+            </div>
+            <div className="fac-subject-grade-heading-copy">
+              <h2 className="fac-grade-section-title">Submit grades by subject</h2>
+              <p>Enter the official college grade for each student.</p>
+            </div>
+            <span className="fac-grade-count-pill">FINAL GRADE</span>
+          </div>
+          <div className="fac-subject-grade-controls">
+            <label className="fac-grade-field">
+              <span>Subject</span>
+              <select className="fac-grade-input" value={subjectGradeSubjectId} onChange={event => { setSubjectGradeSubjectId(event.target.value); setSubjectGradeRoster([]); setSubjectGradeRosterLoaded(false); setSubjectGradeInputs({}); }}>
+                <option value="">Select subject</option>
+                {approvedSubjects.map(subject => <option key={subject.id} value={subject.id}>{subject.code} · {subject.name}</option>)}
+              </select>
+            </label>
+            <label className="fac-grade-field">
+              <span>Semester</span>
+              <select className="fac-grade-input" value={subjectGradeSemester} onChange={event => { setSubjectGradeSemester(event.target.value); setSubjectGradeRoster([]); setSubjectGradeRosterLoaded(false); setSubjectGradeInputs({}); }}>
+                <option value="1st">1st semester</option>
+                <option value="2nd">2nd semester</option>
+              </select>
+            </label>
+            <label className="fac-grade-field">
+              <span>Grade period</span>
+              <select className="fac-grade-input" value={subjectGradePeriod} onChange={event => { setSubjectGradePeriod(event.target.value); setSubjectGradeRoster([]); setSubjectGradeRosterLoaded(false); setSubjectGradeInputs({}); }}>
+                <option value="Midterm">Midterm</option>
+                <option value="Finals">Finals</option>
+              </select>
+            </label>
+            <button className="fac-grade-edit-btn" type="button" onClick={handleLoadSubjectGradeRoster} disabled={subjectGradeBusy || !approvedSubjects.length}>
+              {subjectGradeBusy ? 'Loading…' : 'Load students'}
+            </button>
+          </div>
+
+          <div className="fac-subject-grade-scale">
+            <span>College scale:</span><strong>1.0</strong><span>highest</span><span>·</span><strong>3.0</strong><span>passing</span><span>·</span><strong>5.0</strong><span>lowest</span>
+          </div>
+
+          {subjectGradeRoster.length > 0 && (
+            <>
+              <div className="fac-subject-grade-roster-title">
+                <h3 className="fac-grade-section-title">{subjectGradePeriod} grades · {subjectGradeSemester} semester</h3>
+                <span className="fac-grade-count-pill">{subjectGradeRoster.length} students</span>
+              </div>
+              <div className="fac-subject-grade-roster">
+                {subjectGradeRoster.map(student => (
+                  <div key={student.id} className="fac-grade-student-row fac-subject-grade-row">
+                    <div className="fac-grade-student-info">
+                      <div className="fac-grade-avatar">{student.firstName[0]}{student.lastName[0]}</div>
+                      <span className="fac-grade-student-name">{formatDisplayName(student)}</span>
+                    </div>
+                    <input
+                      className="fac-grade-score-input"
+                      type="number"
+                      min="1"
+                      max="5"
+                      step="0.01"
+                      value={subjectGradeInputs[student.id] ?? ''}
+                      onChange={event => setSubjectGradeInputs(current => ({ ...current, [student.id]: event.target.value }))}
+                      placeholder="1.0 to 5.0"
+                      aria-label={`College grade for ${formatDisplayName(student)}`}
+                    />
+                  </div>
+                ))}
+              </div>
+              <button className="fac-grade-btn-primary fac-subject-grade-submit" type="button" onClick={handleSubmitSubjectGrade} disabled={subjectGradeBusy || subjectGradeRoster.some(student => subjectGradeInputs[student.id] === '' || subjectGradeInputs[student.id] === undefined)}>
+                {subjectGradeBusy ? 'Submitting grades…' : `Submit ${subjectGradeRoster.length} grades`}
+              </button>
+            </>
+          )}
+          {subjectGradeRosterLoaded && subjectGradeRoster.length === 0 && <p className="fac-grade-empty-text">No students are enrolled in this subject yet.</p>}
+        </section>}
+        {activeWorkspace === 'scores' && <>
         <div className="fac-grade-tabs">
-          {['Pending Upload', 'Submitted'].map(value => (
+          {['Scores awaiting publish', 'Published scores'].map(value => (
             <button key={value} className={`fac-grade-tab ${tab === value ? 'is-active' : ''}`} onClick={() => setTab(value)}>
               {value}
             </button>
@@ -998,16 +1424,16 @@ export default function FacultyGrades() {
                 <div className="fac-grade-card-top">
                   <p className="fac-grade-class-code">{group.subjectCode} · {group.subjectName}</p>
                   <span className={`fac-grade-badge ${group.isPublished ? 'is-published' : 'is-draft'}`}>
-                    {group.isPublished ? 'PUBLISHED' : 'DRAFT'}
+                    {group.isPublished ? 'PUBLISHED SCORES' : 'SCORE DRAFT'}
                   </span>
                 </div>
                 <p className="fac-grade-section-text">
-                  {group.section} · {group.semester} Semester · {group.records.length} graded students
+                  {group.section} · {group.semester} Semester · {group.records.length} scored students
                 </p>
                 <p className="fac-grade-assess-text">{group.assessmentName}</p>
                 <button className="fac-grade-edit-btn" onClick={() => openAssessment(group)}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                  Edit Grades
+                  Edit Scores
                 </button>
               </div>
             ))}
@@ -1032,16 +1458,17 @@ export default function FacultyGrades() {
               </svg>
             </div>
             <h3 className="fac-grade-empty-title">
-              {tab === 'Submitted' ? 'No published grades yet' : 'No grade drafts yet'}
+              {tab === 'Published scores' ? 'No published scores yet' : 'No score drafts yet'}
             </h3>
             <p className="fac-grade-empty-desc">
               {approvedSubjects.length 
-                ? 'Add an assessment to enter and publish student grades.' 
-                : 'An approved subject with enrolled students is required to enter grades.'}
+                ? 'Add an assessment to enter and publish performance scores.'
+                : 'An approved subject with enrolled students is required to enter scores.'}
             </p>
           </div>
         )}
         <div style={{ height: '24px' }} />
+        </>}
       </div>
     </PhoneShell>
   );

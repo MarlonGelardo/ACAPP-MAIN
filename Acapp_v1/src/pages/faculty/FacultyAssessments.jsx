@@ -1,18 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
+import DocumentPreviewModal from '../../components/DocumentPreviewModal';
 import { useConfirm } from '../../components/useConfirm';
 import {
   createAssignment,
   deleteAssignment,
   downloadAssignmentSubmission,
+  getAssignmentAttachmentPreview,
+  getAssignmentSubmissionPreview,
   getAssignmentSubmissions,
   getFacultyAssignments,
+  publishAssignmentSubmissionScore,
+  saveAssignmentSubmissionScore,
 } from '../../services/assignmentService';
 import { createExam, deleteExam, getFacultyExams } from '../../services/examService';
 import { getFacultySubjects } from '../../services/subjectService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
+import { formatDisplayName } from '../../utils/displayName';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ACCEPTED_FILES = '.pdf,.doc,.docx,.ppt,.pptx';
@@ -29,6 +35,7 @@ function formatSize(bytes) {
 
 export default function FacultyAssessments({ assessmentType }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const confirm = useConfirm();
   const attachmentInput = useRef(null);
   const tab = assessmentType;
@@ -38,9 +45,11 @@ export default function FacultyAssessments({ assessmentType }) {
   const [submissions, setSubmissions] = useState({});
   const [openSubmissionsId, setOpenSubmissionsId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [examForm, setExamForm] = useState({ subjectId: '', title: '', startsAt: '', room: '', details: '' });
-  const [assignmentForm, setAssignmentForm] = useState({ subjectId: '', title: '', instructions: '', dueAt: '' });
+  const [examForm, setExamForm] = useState({ subjectId: '', title: '', startsAt: '', durationMinutes: '120', room: '', details: '' });
+  const [assignmentForm, setAssignmentForm] = useState({ subjectId: '', title: '', instructions: '', dueAt: '', maxScore: '100' });
   const [attachment, setAttachment] = useState(null);
+  const [scoreDrafts, setScoreDrafts] = useState({});
+  const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState(null);
@@ -92,19 +101,32 @@ export default function FacultyAssessments({ assessmentType }) {
     };
   }, []);
 
-  function openForm() {
-    const firstSubjectId = approvedSubjects.length ? String(approvedSubjects[0].id) : '';
+  function openForm(subjectId = null) {
+    const firstSubjectId = subjectId !== null
+      ? String(subjectId)
+      : approvedSubjects.length ? String(approvedSubjects[0].id) : '';
     setError('');
     setFeedback('');
     setFormOpen(true);
     if (tab === 'Exams') {
-      setExamForm({ subjectId: firstSubjectId, title: '', startsAt: '', room: '', details: '' });
+      setExamForm({ subjectId: firstSubjectId, title: '', startsAt: '', durationMinutes: '120', room: '', details: '' });
     } else {
-      setAssignmentForm({ subjectId: firstSubjectId, title: '', instructions: '', dueAt: '' });
+      setAssignmentForm({ subjectId: firstSubjectId, title: '', instructions: '', dueAt: '', maxScore: '100' });
       setAttachment(null);
       if (attachmentInput.current) attachmentInput.current.value = '';
     }
   }
+
+  useEffect(() => {
+    const requestedSubjectId = location.state?.createForSubjectId;
+    if (requestedSubjectId == null || subjects.length === 0) return;
+
+    const subject = approvedSubjects.find(item => String(item.id) === String(requestedSubjectId));
+    if (!subject) return;
+
+    openForm(subject.id);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [approvedSubjects, location.pathname, location.state, navigate, subjects.length, tab]);
 
   function isAssessmentFormDirty() {
     const initialSubjectId = approvedSubjects.length ? String(approvedSubjects[0].id) : '';
@@ -112,6 +134,7 @@ export default function FacultyAssessments({ assessmentType }) {
       return examForm.subjectId !== initialSubjectId
         || examForm.title !== ''
         || examForm.startsAt !== ''
+        || examForm.durationMinutes !== '120'
         || examForm.room !== ''
         || examForm.details !== '';
     }
@@ -120,13 +143,14 @@ export default function FacultyAssessments({ assessmentType }) {
       || assignmentForm.title !== ''
       || assignmentForm.instructions !== ''
       || assignmentForm.dueAt !== ''
+      || assignmentForm.maxScore !== '100'
       || attachment !== null;
   }
 
   function resetForm() {
     setFormOpen(false);
-    setExamForm({ subjectId: '', title: '', startsAt: '', room: '', details: '' });
-    setAssignmentForm({ subjectId: '', title: '', instructions: '', dueAt: '' });
+    setExamForm({ subjectId: '', title: '', startsAt: '', durationMinutes: '120', room: '', details: '' });
+    setAssignmentForm({ subjectId: '', title: '', instructions: '', dueAt: '', maxScore: '100' });
     setAttachment(null);
     if (attachmentInput.current) attachmentInput.current.value = '';
   }
@@ -143,6 +167,11 @@ export default function FacultyAssessments({ assessmentType }) {
 
   async function handleExamSubmit(event) {
     event.preventDefault();
+    const durationMinutes = Number(examForm.durationMinutes);
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 480) {
+      setError('Exam duration must be between 15 minutes and 8 hours.');
+      return;
+    }
     const confirmed = await confirm({
       title: 'Publish exam schedule?',
       message: `Publish "${examForm.title.trim()}" to students in the selected subject?`,
@@ -157,6 +186,7 @@ export default function FacultyAssessments({ assessmentType }) {
         ...examForm,
         subjectId: Number(examForm.subjectId),
         startsAt: new Date(examForm.startsAt).toISOString(),
+        durationMinutes,
       });
       setExams(current => [...current, saved].sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt)));
       setFeedback('Exam schedule published to enrolled students.');
@@ -183,6 +213,7 @@ export default function FacultyAssessments({ assessmentType }) {
     data.append('title', assignmentForm.title.trim());
     data.append('instructions', assignmentForm.instructions.trim());
     data.append('dueAt', new Date(assignmentForm.dueAt).toISOString());
+    data.append('maxScore', assignmentForm.maxScore);
     if (attachment) data.append('attachment', attachment);
 
     setSaving(true);
@@ -259,7 +290,14 @@ export default function FacultyAssessments({ assessmentType }) {
     setBusyId(assignment.id);
     setError('');
     try {
-      const data = await getAssignmentSubmissions(assignment.id);
+      const data = (await getAssignmentSubmissions(assignment.id)).sort((left, right) => {
+        const leftParts = (left.studentName || '').trim().split(/\s+/);
+        const rightParts = (right.studentName || '').trim().split(/\s+/);
+        const leftLast = left.studentLastName || leftParts.at(-1) || '';
+        const rightLast = right.studentLastName || rightParts.at(-1) || '';
+        const lastNameOrder = leftLast.localeCompare(rightLast, undefined, { sensitivity: 'base' });
+        return lastNameOrder || (left.studentFirstName || leftParts[0] || '').localeCompare(right.studentFirstName || rightParts[0] || '', undefined, { sensitivity: 'base' });
+      });
       setSubmissions(current => ({ ...current, [assignment.id]: data }));
     } catch (requestError) {
       setError(requestError.message);
@@ -278,6 +316,87 @@ export default function FacultyAssessments({ assessmentType }) {
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function handlePreviewSubmission(assignmentId, submission) {
+    setBusyId(assignmentId);
+    setError('');
+    try {
+      const blob = await getAssignmentSubmissionPreview(assignmentId, submission);
+      setPreview({ fileName: submission.fileName, blob });
+    } catch (requestError) {
+      setError(`Could not preview ${submission.fileName}: ${requestError.message}`);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handlePreviewAssignmentAttachment(assignment) {
+    setBusyId(assignment.id);
+    setError('');
+    try {
+      const blob = await getAssignmentAttachmentPreview(assignment);
+      setPreview({ fileName: assignment.attachmentFileName, blob });
+    } catch (requestError) {
+      setError('Could not preview ' + assignment.attachmentFileName + ': ' + requestError.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleSaveSubmissionScore(assignment, submission) {
+    const rawScore = scoreDrafts[assignment.id]?.[submission.studentId] ?? submission.score ?? '';
+    const score = Number(rawScore);
+    if (rawScore === '' || !Number.isFinite(score) || score < 0 || score > assignment.maxScore) {
+      setError(`Enter a score from 0 to ${assignment.maxScore}.`);
+      return;
+    }
+
+    setBusyId(assignment.id);
+    setError('');
+    setFeedback('');
+    try {
+      const saved = await saveAssignmentSubmissionScore(assignment.id, submission.studentId, score);
+      setSubmissions(current => ({
+        ...current,
+        [assignment.id]: current[assignment.id].map(item => item.studentId === submission.studentId ? saved : item),
+      }));
+      setScoreDrafts(current => ({
+        ...current,
+        [assignment.id]: { ...current[assignment.id], [submission.studentId]: String(saved.score) },
+      }));
+      setFeedback(`Score saved for ${formatDisplayName(submission)}.`);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handlePublishSubmissionScore(assignment, submission) {
+    if (submission.score === null || submission.score === undefined) {
+      setError('Save a score before publishing it.');
+      return;
+    }
+    setBusyId(assignment.id);
+    setError('');
+    setFeedback('');
+    try {
+      const published = await publishAssignmentSubmissionScore(assignment.id, submission.studentId);
+      setSubmissions(current => ({
+        ...current,
+        [assignment.id]: current[assignment.id].map(item => item.studentId === submission.studentId ? published : item),
+      }));
+      setFeedback(`Score published to ${formatDisplayName(submission)}.`);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function closePreview() {
+    setPreview(null);
   }
 
   const visibleRecords = tab === 'Exams' ? exams : assignments;
@@ -727,6 +846,7 @@ export default function FacultyAssessments({ assessmentType }) {
         }
         .fac-assess-submission-row {
           display: flex;
+          flex-wrap: wrap;
           align-items: center;
           gap: 12px;
           padding: 12px;
@@ -936,6 +1056,11 @@ export default function FacultyAssessments({ assessmentType }) {
                 <span>Date and Time</span>
                 <input className="fac-assess-input" type="datetime-local" value={examForm.startsAt} onChange={e => setExamForm(c => ({ ...c, startsAt: e.target.value }))} required />
               </label>
+
+              <label className="fac-assess-field">
+                <span>Duration (minutes)</span>
+                <input className="fac-assess-input" type="number" min="15" max="480" step="15" value={examForm.durationMinutes} onChange={e => setExamForm(c => ({ ...c, durationMinutes: e.target.value }))} required />
+              </label>
               
               <label className="fac-assess-field">
                 <span>Room</span>
@@ -971,6 +1096,20 @@ export default function FacultyAssessments({ assessmentType }) {
               <label className="fac-assess-field">
                 <span>Due Date and Time</span>
                 <input className="fac-assess-input" type="datetime-local" value={assignmentForm.dueAt} onChange={e => setAssignmentForm(c => ({ ...c, dueAt: e.target.value }))} required />
+              </label>
+
+              <label className="fac-assess-field">
+                <span>Maximum Score</span>
+                <input
+                  className="fac-assess-input"
+                  type="number"
+                  min="0.01"
+                  max="9999999.99"
+                  step="0.01"
+                  value={assignmentForm.maxScore}
+                  onChange={e => setAssignmentForm(c => ({ ...c, maxScore: e.target.value }))}
+                  required
+                />
               </label>
               
               <label className="fac-assess-field">
@@ -1068,6 +1207,8 @@ export default function FacultyAssessments({ assessmentType }) {
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                               <span>{formatDate(record.startsAt)}</span>
                               <span className="fac-assess-dot"></span>
+                              <span>{record.durationMinutes ?? 120} min</span>
+                              <span className="fac-assess-dot"></span>
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                               <span>{record.room}</span>
                             </>
@@ -1076,13 +1217,22 @@ export default function FacultyAssessments({ assessmentType }) {
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                               <span>Due {formatDate(record.dueAt)}</span>
                               <span className="fac-assess-dot"></span>
+                              <span>Max score {record.maxScore ?? 100}</span>
+                              <span className="fac-assess-dot"></span>
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                               <span>{record.submissionCount} submissions</span>
                               {record.attachmentFileName && (
                                 <>
                                   <span className="fac-assess-dot"></span>
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                                  <span>{record.attachmentFileName}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePreviewAssignmentAttachment(record)}
+                                    disabled={busyId === record.id}
+                                    style={{ border: 0, padding: 0, background: 'transparent', color: '#2563eb', font: 'inherit', cursor: 'pointer', textDecoration: 'underline' }}
+                                  >
+                                    {record.attachmentFileName}
+                                  </button>
                                 </>
                               )}
                             </>
@@ -1108,6 +1258,21 @@ export default function FacultyAssessments({ assessmentType }) {
                       <div className="fac-assess-card-details">{record.details}</div>
                     )}
 
+                    {tab === 'Exams' && (
+                      <button
+                        type="button"
+                        className="fac-assess-submissions-btn"
+                        onClick={() => navigate('/faculty/grades', { state: { scoreExam: {
+                          subjectId: record.subjectId,
+                          title: record.title,
+                          maxScore: record.maxScore || 100,
+                          semester: record.semester || '1st',
+                        } } })}
+                      >
+                        Enter student scores
+                      </button>
+                    )}
+
                     {tab === 'Assignments' && (
                       <>
                         <div className="fac-assess-card-details">{record.instructions}</div>
@@ -1131,12 +1296,54 @@ export default function FacultyAssessments({ assessmentType }) {
                                   {submission.studentName?.[0] || submission.studentUsername?.[0]}
                                 </div>
                                 <div className="fac-assess-sub-info">
-                                  <p className="fac-assess-sub-name">{submission.studentName}</p>
+                                  <p className="fac-assess-sub-name">{formatDisplayName(submission)}</p>
                                   <p className="fac-assess-sub-meta">
-                                    {submission.fileName} · {formatSize(submission.fileSize)} · {formatDate(submission.uploadedAt)}
+                                    {submission.score !== null && submission.score !== undefined && <span>Score {submission.score} / {record.maxScore ?? 100} · </span>}
+                                    {submission.score !== null && submission.score !== undefined && (
+                                      <span style={{ color: submission.isScorePublished ? '#15803d' : '#b45309', fontWeight: 700 }}>
+                                        {submission.isScorePublished ? 'Published · ' : 'Draft · '}
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handlePreviewSubmission(record.id, submission)}
+                                      disabled={busyId === record.id}
+                                      style={{ border: 0, padding: 0, background: 'transparent', color: '#2563eb', font: 'inherit', cursor: 'pointer', textDecoration: 'underline' }}
+                                    >
+                                      {submission.fileName}
+                                    </button>
+                                    {' · ' + formatSize(submission.fileSize) + ' · ' + formatDate(submission.uploadedAt)}
                                     {submission.isLate && <span style={{color: '#ef4444', fontWeight: 'bold'}}> · Late</span>}
                                   </p>
                                 </div>
+                                <input
+                                  aria-label={'Score for ' + formatDisplayName(submission)}
+                                  type="number"
+                                  min="0"
+                                  max={record.maxScore ?? 100}
+                                  step="0.01"
+                                  value={scoreDrafts[record.id]?.[submission.studentId] ?? submission.score ?? ''}
+                                  onChange={event => setScoreDrafts(current => ({
+                                    ...current,
+                                    [record.id]: { ...current[record.id], [submission.studentId]: event.target.value },
+                                  }))}
+                                  placeholder={'0-' + (record.maxScore ?? 100)}
+                                  disabled={busyId === record.id}
+                                  style={{ width: 90, padding: '8px 9px', border: '1px solid #cbd5e1', borderRadius: 8, font: 'inherit' }}
+                                />
+                                <button className="fac-assess-download-btn" onClick={() => handleSaveSubmissionScore(record, submission)} disabled={busyId === record.id}>
+                                  Save score
+                                </button>
+                                {submission.isScorePublished ? (
+                                  <span style={{ color: '#15803d', fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>Published to student</span>
+                                ) : (
+                                  <button className="fac-assess-download-btn" onClick={() => handlePublishSubmissionScore(record, submission)} disabled={busyId === record.id || submission.score === null || submission.score === undefined}>
+                                    Publish score
+                                  </button>
+                                )}
+                                <button className="fac-assess-download-btn" onClick={() => handlePreviewSubmission(record.id, submission)} disabled={busyId === record.id}>
+                                  Preview
+                                </button>
                                 <button
                                   className="fac-assess-download-btn"
                                   onClick={() => handleDownloadSubmission(record.id, submission)}
@@ -1156,6 +1363,13 @@ export default function FacultyAssessments({ assessmentType }) {
               </div>
             )}
           </>
+        )}
+        {preview && (
+          <DocumentPreviewModal
+            fileName={preview.fileName}
+            blob={preview.blob}
+            onClose={closePreview}
+          />
         )}
         <div style={{ height: '24px' }} />
       </div>

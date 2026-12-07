@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\acapp-api.props" />
-</Project>

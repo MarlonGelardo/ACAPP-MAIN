@@ -39,7 +39,7 @@ const ADMIN_SETTINGS_CSS = `
   .adm-settings-page button,
   .adm-settings-page input,
   .adm-settings-page select { font-family: inherit; }
-  .adm-settings-shell { max-width: 1180px; margin: 0 auto; }
+  .adm-settings-shell { max-width: none; margin: 0 auto; }
 
   .adm-settings-hero {
     position: relative;
@@ -140,7 +140,7 @@ const ADMIN_SETTINGS_CSS = `
   }
   @media (min-width: 900px) {
     .adm-settings-page { padding: 24px 28px 0; }
-    .adm-settings-shell { max-width: 1040px; }
+    .adm-settings-shell { max-width: none; }
     .adm-settings-hero { padding: 26px 30px 30px; }
     .adm-settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
     .adm-settings-section.is-email { grid-column: 1 / -1; }

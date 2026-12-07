@@ -26,7 +26,17 @@ async function request(path, options = {}) {
 }
 
 export const getFacultyGrades = () => request('/faculty');
-export const getStudentGrades = () => request('/student');
+export const getStudentGrades = async () => {
+  const grades = await request('/student');
+  // This endpoint supplies published assessment scores for the performance tracker.
+  return Array.isArray(grades) ? grades.filter(grade => grade.isPublished === true) : [];
+};
+export const getStudentSubjectGrades = () => request('/student-subject');
+export const getFacultySubjectGrades = () => request('/faculty-subject');
+export const submitSubjectGrades = (subjectId, semester, gradePeriod, grades) => request('/submit-subject', {
+  method: 'POST',
+  body: JSON.stringify({ subjectId, semester, gradePeriod, grades }),
+});
 export const saveAssessmentGrades = (assessment) => request('/assessment', {
   method: 'POST',
   body: JSON.stringify(assessment),

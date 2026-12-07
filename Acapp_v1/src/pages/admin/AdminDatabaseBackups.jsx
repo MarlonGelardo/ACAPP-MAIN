@@ -33,7 +33,7 @@ const ADMIN_DB_CSS = `
       linear-gradient(180deg, #eaf5ff 0%, #f5f9fd 40%, #edf6fa 100%);
   }
 
-  .adm-db-shell { max-width: 900px; margin: 0 auto; }
+  .adm-db-shell { width: 100%; max-width: none; margin: 0 auto; }
 
   .adm-db-page h1,
   .adm-db-page h2,

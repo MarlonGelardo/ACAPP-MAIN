@@ -11,5 +11,7 @@ public class CourseAssignmentSubmission
     public string ContentType { get; set; } = string.Empty;
     public long FileSize { get; set; }
     public byte[] FileContent { get; set; } = [];
+    public decimal? Score { get; set; }
+    public bool IsScorePublished { get; set; }
     public DateTimeOffset UploadedAt { get; set; } = DateTimeOffset.UtcNow;
 }

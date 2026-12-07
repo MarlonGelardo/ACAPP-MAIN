@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
+import DocumentPreviewModal from '../../components/DocumentPreviewModal';
 import PhoneShell from '../../components/PhoneShell';
 import { useConfirm } from '../../components/useConfirm';
 import {
-  downloadAssignmentAttachment,
   downloadMySubmission,
+  getAssignmentAttachmentPreview,
+  getMySubmissionPreview,
   getStudentAssignments,
   submitAssignment,
 } from '../../services/assignmentService';
@@ -48,6 +50,7 @@ export default function Deadlines() {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [previewFile, setPreviewFile] = useState(null);
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
 
@@ -169,6 +172,19 @@ export default function Deadlines() {
       await action(assignment);
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handlePreview(action, assignment, fileName) {
+    setBusyId(assignment.id);
+    setError('');
+    try {
+      const blob = await action(assignment);
+      setPreviewFile({ fileName, blob });
+    } catch (requestError) {
+      setError('Could not preview ' + fileName + ': ' + requestError.message);
     } finally {
       setBusyId(null);
     }
@@ -364,11 +380,11 @@ export default function Deadlines() {
                     {assignment.hasAttachment && (
                       <button
                         style={s.secondaryBtn}
-                        onClick={() => handleDownload(downloadAssignmentAttachment, assignment)}
+                        onClick={() => handlePreview(getAssignmentAttachmentPreview, assignment, assignment.attachmentFileName)}
                         disabled={isBusy}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        {assignment.attachmentFileName}
+                        Preview {assignment.attachmentFileName}
                       </button>
                     )}
 
@@ -377,12 +393,26 @@ export default function Deadlines() {
                         <div style={s.submissionHeader}>
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
                           <p style={s.submissionInfo}>
-                            {assignment.submissionFileName}
+                            <button
+                              type="button"
+                              onClick={() => handlePreview(getMySubmissionPreview, assignment, assignment.submissionFileName)}
+                              disabled={isBusy}
+                              style={{ border: 0, padding: 0, background: 'transparent', color: '#2563eb', font: 'inherit', cursor: 'pointer', textDecoration: 'underline' }}
+                            >
+                              {assignment.submissionFileName}
+                            </button>
                             {assignment.submissionUploadedAt
                               ? ` · ${formatDate(assignment.submissionUploadedAt)}`
                               : ''}
                           </p>
                         </div>
+                        <button
+                          style={s.secondaryBtn}
+                          onClick={() => handlePreview(getMySubmissionPreview, assignment, assignment.submissionFileName)}
+                          disabled={isBusy}
+                        >
+                          Preview my submission
+                        </button>
                         <button
                           style={s.secondaryBtn}
                           onClick={() => handleDownload(downloadMySubmission, assignment)}
@@ -457,6 +487,13 @@ export default function Deadlines() {
           100% { background-position: -200% 0; }
         }
       `}</style>
+      {previewFile && (
+        <DocumentPreviewModal
+          fileName={previewFile.fileName}
+          blob={previewFile.blob}
+          onClose={() => setPreviewFile(null)}
+        />
+      )}
     </PhoneShell>
   );
 }

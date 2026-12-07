@@ -6,6 +6,7 @@ import PasswordInput from '../../components/PasswordInput';
 import { useConfirm } from '../../components/useConfirm';
 import { getMyProfile, updateMyProfile } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
+import { formatDisplayName } from '../../utils/displayName';
 import { ProfileIcon as Icon, ProfileLogoutButton, ProfileTopBar as TopBar } from '../ProfileDesign';
 
 const NOTIF_META = {
@@ -244,7 +245,7 @@ export default function FacultyProfile() {
               <div className="fac-prof-edit-head">
                 <div className="fac-prof-avatar" aria-hidden="true">{initials}</div>
                 <div>
-                  <strong>{`${firstName} ${lastName}`.trim() || 'Your name'}</strong>
+                  <strong>{formatDisplayName({ firstName, lastName, middleName: localStorage.getItem('middleName'), department: localStorage.getItem('department') }) || 'Your name'}</strong>
                   <small>Update how you appear to students and colleagues.</small>
                 </div>
               </div>
@@ -448,7 +449,7 @@ export default function FacultyProfile() {
               </div>
               <div className="fac-prof-hero-copy">
                 <p className="fac-prof-kicker"><Icon name="cap" size={14} /> FACULTY WORKSPACE</p>
-                <h2 className="fac-prof-name">{`${firstName} ${lastName}`.trim() || (profileLoading ? 'Loading...' : 'Faculty')}</h2>
+                <h2 className="fac-prof-name">{formatDisplayName({ firstName, lastName, middleName: localStorage.getItem('middleName'), department: localStorage.getItem('department') }) || (profileLoading ? 'Loading...' : 'Faculty')}</h2>
                 <p className="fac-prof-email">{profileLoading ? 'Fetching...' : email || 'Email not available'}</p>
               </div>
             </div>

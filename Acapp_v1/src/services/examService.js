@@ -5,7 +5,12 @@ async function getErrorMessage(response) {
   if (!text) return `Request failed (${response.status}).`;
   try {
     const data = JSON.parse(text);
-    return data?.message || `Request failed (${response.status}).`;
+    const conflicts = Array.isArray(data?.conflicts) ? data.conflicts.map(conflict => {
+      const reasons = Array.isArray(conflict.reasons) ? conflict.reasons.join(', ') : 'schedule overlap';
+      const when = conflict.startsAt ? new Date(conflict.startsAt).toLocaleString() : 'time unavailable';
+      return `${conflict.subjectCode || 'Class'} ${conflict.section || ''} · ${conflict.title || 'Exam'} · ${when} · ${reasons}`;
+    }) : [];
+    return [data?.message || `Request failed (${response.status}).`, ...conflicts].join(' ');
   } catch {
     return text;
   }

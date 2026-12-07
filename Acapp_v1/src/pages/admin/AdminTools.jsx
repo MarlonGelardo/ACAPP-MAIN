@@ -49,7 +49,7 @@ const ADMIN_TOOLS_CSS = `
   .adm-tools-page h2,
   .adm-tools-page p { margin: 0; }
   .adm-tools-page button { font-family: inherit; }
-  .adm-tools-shell { max-width: 1180px; margin: 0 auto; }
+  .adm-tools-shell { max-width: none; margin: 0 auto; }
 
   .adm-tools-hero {
     position: relative;
@@ -132,7 +132,7 @@ const ADMIN_TOOLS_CSS = `
   }
   @media (min-width: 1000px) {
     .adm-tools-page { padding: 28px 32px 0; }
-    .adm-tools-shell { max-width: 1100px; }
+    .adm-tools-shell { max-width: none; }
     .adm-tools-hero { padding: 26px 30px 30px; }
     .adm-tools-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }

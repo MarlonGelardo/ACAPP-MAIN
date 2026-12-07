@@ -85,6 +85,8 @@
 }
 
 .chat-inbox-controls {
+  display: flex;
+  flex-direction: column;
   gap: 9px;
   margin-bottom: 14px;
   padding: 11px;
@@ -178,9 +180,9 @@
 
 .chat-inbox-conversation-row {
   position: relative;
-  min-height: 76px;
-  gap: 12px !important;
-  padding: 13px 15px !important;
+  min-height: 64px;
+  gap: 10px !important;
+  padding: 9px 12px !important;
   border-bottom-color: #edf2f7 !important;
   transition: background-color 150ms ease, transform 150ms ease;
 }
@@ -213,8 +215,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 46px !important;
-  height: 46px !important;
+  width: 40px !important;
+  height: 40px !important;
   border: 2px solid #fff;
   border-radius: 16px !important;
   background: linear-gradient(145deg, #dceaff, #bfdbfe) !important;
@@ -231,7 +233,7 @@
 }
 
 .chat-inbox-conversation-title {
-  font-size: 13px !important;
+  font-size: 14px !important;
   font-weight: 750 !important;
   color: #182d46 !important;
 }
@@ -243,7 +245,7 @@
 
 .chat-inbox-conversation-preview {
   color: #718198 !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 .chat-inbox-unread {
@@ -275,21 +277,21 @@
 }
 
 .chat-inbox-thread-heading {
-  padding: 2px 2px 15px !important;
+  padding: 0 2px 8px !important;
   border-bottom: 1px solid #e6edf4;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .chat-inbox-thread-identity {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .chat-inbox-thread-avatar {
-  width: 44px !important;
-  height: 44px !important;
+  width: 40px !important;
+  height: 40px !important;
   flex-shrink: 0;
 }
 
@@ -300,7 +302,7 @@
 .chat-inbox-thread-copy h2 {
   overflow: hidden;
   color: #172c45 !important;
-  font-size: 16px !important;
+  font-size: 18px !important;
   font-weight: 800 !important;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -312,7 +314,7 @@
   gap: 6px;
   margin-top: 5px !important;
   color: #72849a !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 .chat-inbox-thread-notice {
@@ -329,8 +331,8 @@
 }
 
 .chat-inbox-message-bubble {
-  max-width: min(76%, 560px) !important;
-  padding: 11px 14px 8px !important;
+  max-width: min(82%, 640px) !important;
+  padding: 13px 16px 9px !important;
   border: 1px solid #e6edf3;
   border-radius: 17px 17px 17px 5px !important;
   background: #fff !important;
@@ -345,13 +347,13 @@
 }
 
 .chat-inbox-message-body {
-  font-size: 13px !important;
-  line-height: 1.55 !important;
+  font-size: 16px !important;
+  line-height: 1.65 !important;
 }
 
 .chat-inbox-message-meta {
   margin-top: 6px !important;
-  font-size: 9px !important;
+  font-size: 10px !important;
 }
 
 .chat-inbox-date-divider {
@@ -463,11 +465,12 @@
   .chat-inbox-page {
     height: 100% !important;
     min-height: 0 !important;
-    padding: 26px 30px 24px !important;
+    padding: 12px 24px 12px !important;
   }
 
   .chat-inbox-header {
-    margin-bottom: 18px !important;
+    min-height: 58px;
+    margin-bottom: 10px !important;
   }
 
   .chat-inbox-desktop-title {
@@ -479,10 +482,17 @@
   }
 
   .chat-inbox-controls {
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 15px;
-    padding: 9px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 8px;
+    border: 0;
+    border-bottom: 1px solid #e4ecf3;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .chat-inbox-search {
@@ -496,7 +506,7 @@
 
   .chat-inbox-workspace {
     display: grid;
-    grid-template-columns: minmax(280px, 34%) minmax(0, 1fr);
+    grid-template-columns: minmax(240px, 28%) minmax(0, 1fr);
     overflow: hidden;
     border: 1px solid #dce7f0;
     border-radius: 20px;
@@ -521,7 +531,7 @@
     min-width: 0;
     min-height: 0;
     flex-direction: column;
-    padding: 18px;
+    padding: 12px;
   }
 
   .chat-inbox-thread-heading {
@@ -567,13 +577,14 @@
 @media (max-width: 800px) {
   .chat-inbox-page {
     min-height: calc(100dvh - 78px) !important;
-    padding: 14px 14px 10px !important;
+    padding: 8px 10px 8px !important;
     background: #f4f7fb !important;
   }
 
   .chat-inbox-header {
     gap: 10px !important;
-    margin-bottom: 14px !important;
+    min-height: 52px;
+    margin-bottom: 8px !important;
     padding: 2px 0 0;
   }
 
@@ -679,7 +690,7 @@
     min-height: 0;
     flex: 1;
     flex-direction: column;
-    padding: 0 1px 4px;
+    padding: 0 1px 2px;
     background: transparent;
   }
 
@@ -690,8 +701,8 @@
   }
 
   .chat-inbox-thread-notice {
-    min-height: 36px;
-    padding: 8px 10px !important;
+    min-height: 30px;
+    padding: 5px 8px !important;
     border-color: #e8edf3;
     border-radius: 11px !important;
     margin-bottom: 5px !important;
@@ -713,9 +724,9 @@
   }
 
   .chat-inbox-conversation-row {
-    min-height: 70px;
-    gap: 10px !important;
-    padding: 10px 12px !important;
+    min-height: 60px;
+    gap: 9px !important;
+    padding: 8px 10px !important;
   }
 }
 

@@ -4,6 +4,8 @@ import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
 import { getAllUsers, getMyProfile } from '../../services/authService';
 import { getPendingSubjects } from '../../services/subjectService';
+import { formatDisplayName } from '../../utils/displayName';
+import DashboardNotifications from '../../components/DashboardNotifications';
 
 /* =====================================================
    Styles (kept inside this file)
@@ -41,7 +43,7 @@ const ADMIN_DASH_CSS = `
     linear-gradient(180deg, #eaf5ff 0%, #f5f9fd 40%, #edf6fa 100%);
 }
 
-.adm-dash-shell { max-width: 1180px; margin: 0 auto; }
+.adm-dash-shell { max-width: none; margin: 0 auto; }
 
 .adm-dash-page h1,
 .adm-dash-page h2,
@@ -160,6 +162,11 @@ const ADMIN_DASH_CSS = `
 .adm-dash-refresh-icon { transition: transform 500ms var(--ad-ease); }
 .adm-dash-live-pill:hover .adm-dash-refresh-icon { transform: rotate(120deg); }
 .adm-dash-live-pill.is-refreshing .adm-dash-refresh-icon { animation: ad-spin 800ms linear infinite; }
+
+.adm-dash-hero-status { position: relative; z-index: 5; display: flex; align-items: center; gap: 9px; }
+.adm-dash-notification-wrap { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 12px; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(8px); }
+.adm-dash-notification-wrap .dashboard-notification-button { width: 40px !important; height: 40px !important; }
+.adm-dash-notification-wrap .dashboard-notification-button svg { stroke: #fff !important; }
 
 .adm-dash-pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; animation: ad-pulse 2s infinite; }
 
@@ -606,6 +613,26 @@ const ADMIN_DASH_CSS = `
   .adm-dash-page { padding: 28px 32px 0; }
 }
 
+/* Match the compact two-row header used in the student workspace. */
+.adm-dash-hero { gap: 0; padding: 14px 14px 18px; border-radius: 18px; box-shadow: 0 6px 18px rgba(10, 42, 94, 0.14); }
+.adm-dash-hero-inner { gap: 14px; }
+.adm-dash-hero-body { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+.adm-dash-hero-side { align-items: flex-end; }
+.adm-dash-date { align-self: flex-end; }
+.adm-dash-badge { font-size: 11px; text-transform: none; }
+.adm-dash-title { font-family: inherit; font-size: clamp(24px, 2vw, 28px); font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
+.adm-dash-greeting { margin-top: 10px !important; }
+.adm-dash-tagline { max-width: 420px; }
+.adm-dash-primary-action { min-height: 42px; padding: 0 16px 0 12px; border-radius: 12px; font-size: 12px; }
+
+@media (max-width: 760px) {
+  .adm-dash-hero { padding: 16px; }
+  .adm-dash-hero-body { align-items: flex-start; flex-direction: column; }
+  .adm-dash-hero-side { align-items: center; flex-direction: row; flex-wrap: wrap; justify-content: space-between; width: 100%; }
+  .adm-dash-date { align-self: auto; }
+  .adm-dash-primary-action { width: auto; min-width: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .adm-dash-page *,
   .adm-dash-page *::before,
@@ -878,6 +905,7 @@ export default function AdminDashboard() {
     ? lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     : 'Connecting';
   const pendingCount = pendingSubjects.length;
+  const notificationItems = [];
   const selected = selectedRole === null ? null : roleBars[selectedRole];
 
   return (
@@ -913,16 +941,21 @@ export default function AdminDashboard() {
             <div className="adm-dash-hero-inner">
               <div className="adm-dash-hero-top">
                 <span className="adm-dash-badge"><Icon name="shield" size={15} /> Administrator workspace</span>
-                <button
-                  type="button"
-                  className={`adm-dash-live-pill${refreshing ? ' is-refreshing' : ''}`}
-                  onClick={syncOverview}
-                  aria-label={`Refresh data. Last updated ${updatedLabel}`}
-                >
-                  <span className="adm-dash-pulse-dot" aria-hidden="true" />
-                  <span>{refreshing ? 'Updating' : `Live · ${updatedLabel}`}</span>
-                  <Icon name="refresh" size={13} strokeWidth={2.6} className="adm-dash-refresh-icon" />
-                </button>
+                <div className="adm-dash-hero-status">
+                  <button
+                    type="button"
+                    className={`adm-dash-live-pill${refreshing ? ' is-refreshing' : ''}`}
+                    onClick={syncOverview}
+                    aria-label={`Refresh data. Last updated ${updatedLabel}`}
+                  >
+                    <span className="adm-dash-pulse-dot" aria-hidden="true" />
+                    <span>{refreshing ? 'Updating' : `Live · ${updatedLabel}`}</span>
+                    <Icon name="refresh" size={13} strokeWidth={2.6} className="adm-dash-refresh-icon" />
+                  </button>
+                  <div className="adm-dash-notification-wrap">
+                    <DashboardNotifications role="Admin" items={notificationItems} />
+                  </div>
+                </div>
               </div>
 
               <div className="adm-dash-hero-body">
@@ -1090,7 +1123,7 @@ export default function AdminDashboard() {
                       <li key={user.id ?? i} style={{ '--item-delay': `${i * 80}ms`, '--kind': ROLE_TONES[user.role] || '#2563eb' }}>
                         <span className="adm-dash-avatar" aria-hidden="true">{initials(user)}</span>
                         <span className="adm-dash-feed-body">
-                          <span className="adm-dash-feed-title">{user.firstName} {user.lastName}</span>
+                          <span className="adm-dash-feed-title">{formatDisplayName(user)}</span>
                           <span className="adm-dash-feed-time">{timeAgo(user.createdAt)}</span>
                         </span>
                         <span className="adm-dash-role-chip">{user.role}</span>

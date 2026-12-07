@@ -48,7 +48,7 @@ const ADMIN_ROLES_CSS = `
   .adm-roles-page h3,
   .adm-roles-page p { margin: 0; }
   .adm-roles-page button { font-family: inherit; }
-  .adm-roles-shell { max-width: 1180px; margin: 0 auto; }
+  .adm-roles-shell { max-width: none; margin: 0 auto; }
 
   .adm-roles-hero {
     position: relative;
@@ -140,7 +140,7 @@ const ADMIN_ROLES_CSS = `
   }
   @media (min-width: 820px) {
     .adm-roles-page { padding: 24px 28px 0; }
-    .adm-roles-shell { max-width: 960px; }
+    .adm-roles-shell { max-width: none; }
     .adm-roles-hero { padding: 26px 30px 30px; }
     .adm-roles-layout { display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: start; gap: 18px; }
   }
