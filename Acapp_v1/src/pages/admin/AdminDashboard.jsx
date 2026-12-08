@@ -619,7 +619,7 @@ const ADMIN_DASH_CSS = `
 .adm-dash-hero-body { flex-direction: row; align-items: flex-end; justify-content: space-between; }
 .adm-dash-hero-side { align-items: flex-end; }
 .adm-dash-date { align-self: flex-end; }
-.adm-dash-badge { font-size: 11px; text-transform: uppercase; }
+.adm-dash-badge { font-size: 11px; text-transform: none; }
 .adm-dash-title { font-family: inherit; font-size: clamp(24px, 2vw, 28px); font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
 .adm-dash-greeting { margin-top: 10px !important; }
 .adm-dash-tagline { max-width: 420px; }

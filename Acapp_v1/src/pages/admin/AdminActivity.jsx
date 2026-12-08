@@ -703,7 +703,7 @@ function AdminActivity() {
                 <button type="button" className="adm-act-back" aria-label="Go back" onClick={() => navigate(-1)}>
                   <Icon name="arrowLeft" size={20} strokeWidth={2.5} />
                 </button>
-                <span className="adm-act-badge"><Icon name="shield" size={15} /> Administration workspace</span>
+                <span className="adm-act-badge"><Icon name="shield" size={15} /> Administrator workspace</span>
               </div>
               <button
                 type="button"
