@@ -94,6 +94,7 @@ const ADMIN_ACTIVITY_CSS = `
   .adm-act-float.is-shield { top: 52%; right: 46%; rotate: -10deg; animation: acFloatB 7s 0.8s ease-in-out infinite; }
 
   .adm-act-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .adm-act-leading { display: flex; align-items: center; gap: 12px; min-width: 0; }
 
   .adm-act-back,
   .adm-act-refresh {
@@ -355,6 +356,8 @@ const ADMIN_ACTIVITY_CSS = `
     .adm-act-stat { padding: 12px 10px 12px 14px; }
     .adm-act-stat-value { font-size: 42px; }
     .adm-act-campus { opacity: 0.12; }
+    .adm-act-leading { gap: 8px; }
+    .adm-act-badge { gap: 6px; padding: 6px 8px; font-size: 9px; }
     .adm-act-top { flex-direction: column; gap: 2px; }
     .adm-act-time { text-align: left; }
     .adm-act-expand-inner,
@@ -696,10 +699,12 @@ function AdminActivity() {
             </div>
 
             <div className="adm-act-hero-top">
-              <button type="button" className="adm-act-back" aria-label="Go back" onClick={() => navigate(-1)}>
-                <Icon name="arrowLeft" size={20} strokeWidth={2.5} />
-              </button>
-              <span className="adm-act-badge"><Icon name="shield" size={15} /> Administrator workspace</span>
+              <div className="adm-act-leading">
+                <button type="button" className="adm-act-back" aria-label="Go back" onClick={() => navigate(-1)}>
+                  <Icon name="arrowLeft" size={20} strokeWidth={2.5} />
+                </button>
+                <span className="adm-act-badge"><Icon name="shield" size={15} /> Administration workspace</span>
+              </div>
               <button
                 type="button"
                 className={`adm-act-refresh${refreshing ? ' is-spinning' : ''}`}
