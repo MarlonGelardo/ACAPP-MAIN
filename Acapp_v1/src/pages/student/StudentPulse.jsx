@@ -50,7 +50,7 @@ export default function StudentPulse() {
         const nextRecords = {};
         const nextErrors = [];
         [
-          ['subjects', 'Enrolled subjects'],
+          ['subjects', 'Enrolled classes'],
           ['grades', 'Published scores'],
           ['announcements', 'Announcements'],
           ['materials', 'Learning materials'],
@@ -112,7 +112,7 @@ export default function StudentPulse() {
   }).sort((left, right) => (left.status.key === 'priority' ? 0 : left.status.key === 'support' ? 1 : 2) - (right.status.key === 'priority' ? 0 : right.status.key === 'support' ? 1 : 2) || (left.percentage ?? 101) - (right.percentage ?? 101));
   const supportSubjects = gradeHealthBySubject.filter(group => group.status.key === 'priority' || group.status.key === 'support');
   const counts = [
-    { label: 'Enrolled subjects', value: records.subjects?.length, color: '#2563eb' },
+    { label: 'Enrolled classes', value: records.subjects?.length, color: '#2563eb' },
     { label: 'Published scores', value: records.grades?.length, color: '#16a34a' },
     { label: 'Shared materials', value: records.materials?.length, color: '#0891b2' },
     { label: 'Announcements', value: records.announcements?.length, color: '#ea580c' },
@@ -134,7 +134,7 @@ export default function StudentPulse() {
           <div style={{ position: 'relative', zIndex: 1 }}>
             <p className="student-pulse-eyebrow" style={s.heroEyebrow}>Live Overview</p>
             <h1 className="student-pulse-title" style={s.heroTitle}>Academic Pulse</h1>
-            <p className="student-pulse-subtitle" style={s.heroSub}>Live records for your enrolled subjects.</p>
+            <p className="student-pulse-subtitle" style={s.heroSub}>Live records for your enrolled classes.</p>
           </div>
         </div>
 
@@ -248,18 +248,18 @@ export default function StudentPulse() {
             ))}
           </div>
 
-          {/* Enrolled Subjects Card */}
+          {/* Enrolled Classes Card */}
           <div className="animate-fade-in" style={s.card}>
             <div style={s.cardHeaderRow}>
               <div style={s.cardIconBubble}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0891b2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
               </div>
-              <p style={s.cardTitle}>My enrolled subjects</p>
+              <p style={s.cardTitle}>My enrolled classes</p>
             </div>
             
-            {loading && records.subjects === null && <p style={s.empty}>Loading subjects...</p>}
-            {!loading && records.subjects === null && <p style={s.empty}>Subject records are unavailable.</p>}
-            {records.subjects?.length === 0 && <p style={s.empty}>No approved subjects are currently assigned to your account.</p>}
+            {loading && records.subjects === null && <p style={s.empty}>Loading classes...</p>}
+            {!loading && records.subjects === null && <p style={s.empty}>Class records are unavailable.</p>}
+            {records.subjects?.length === 0 && <p style={s.empty}>No approved classes are currently assigned to your account.</p>}
             
             {records.subjects?.map((subject, index) => (
               <button
@@ -292,7 +292,7 @@ export default function StudentPulse() {
             {records.exams === null || records.assignments === null ? (
               <p style={s.empty}>{loading ? 'Loading exam schedules and assignments...' : 'Some assessment records are unavailable.'}</p>
             ) : upcomingExams.length === 0 && upcomingAssignments.length === 0 ? (
-              <p style={s.empty}>No upcoming exams or deadlines for your enrolled subjects.</p>
+              <p style={s.empty}>No upcoming exams or deadlines for your enrolled classes.</p>
             ) : (
               <>
                 {upcomingExams.slice(0, 3).map((exam, idx) => (

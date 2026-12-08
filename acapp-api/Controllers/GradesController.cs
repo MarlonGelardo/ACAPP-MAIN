@@ -205,7 +205,7 @@ public class GradesController : ControllerBase
     }
 
     private Task<Subject?> GetFacultySubjectAsync(int subjectId, int facultyId) =>
-        _db.Subjects.SingleOrDefaultAsync(item =>
+        _db.Classes.SingleOrDefaultAsync(item =>
             item.Id == subjectId && item.FacultyId == facultyId && item.Status == "Approved");
 
     private static bool IsValidSemester(string semester) => semester is "1st" or "2nd";
@@ -233,7 +233,7 @@ public class GradesController : ControllerBase
         var facultyId = await GetCurrentUserIdAsync("Faculty");
         if (facultyId == null) return Forbid();
 
-        var subject = await _db.Subjects.SingleOrDefaultAsync(item =>
+        var subject = await _db.Classes.SingleOrDefaultAsync(item =>
             item.Id == request.SubjectId
             && item.FacultyId == facultyId.Value
             && item.Status == "Approved");

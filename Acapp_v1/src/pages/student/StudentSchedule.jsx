@@ -140,9 +140,9 @@ export default function StudentSchedule() {
           </div>
 
           <div className="faculty-schedule-stats">
-            <div className="faculty-schedule-summary" aria-label={`${weeklySubjectCount} scheduled subjects this week`}>
+            <div className="faculty-schedule-summary" aria-label={`${weeklySubjectCount} scheduled classes this week`}>
               <strong>{weeklySubjectCount}</strong>
-              <span>{weeklySubjectCount === 1 ? 'scheduled subject' : 'scheduled subjects'} this week</span>
+              <span>{weeklySubjectCount === 1 ? 'scheduled class' : 'scheduled classes'} this week</span>
             </div>
             {hasData && totalSessions > 0 && (
               <div className="faculty-schedule-summary is-gold">

@@ -660,7 +660,7 @@ const quickActions = [
 
 const adminServices = [
   { label: 'User Management',      route: '/admin/users',    icon: 'users',     note: 'Accounts and access' },
-  { label: 'Class Approvals',      route: '/admin/subjects', icon: 'clipboard', note: 'Review class requests' },
+  { label: 'Class Approvals',      route: '/admin/classes', icon: 'clipboard', note: 'Review class requests' },
   { label: 'Roles & Permissions',  route: '/admin/roles',    icon: 'shield',    note: 'Who can do what' },
   { label: 'Administration Tools', route: '/admin/tools',    icon: 'sliders',   note: 'System utilities' },
 ];
@@ -992,7 +992,7 @@ export default function AdminDashboard() {
 
           {/* ================= NEEDS ATTENTION ================= */}
           {!loading && pendingCount > 0 && (
-            <button type="button" className="adm-dash-alert" onClick={() => navigate('/admin/subjects')}>
+            <button type="button" className="adm-dash-alert" onClick={() => navigate('/admin/classes')}>
               <span className="adm-dash-alert-icon"><Icon name="clipboard" size={20} /></span>
               <span className="adm-dash-alert-text">
                 <strong>{pendingCount} {pendingCount === 1 ? 'class request needs' : 'class requests need'} your review</strong>
@@ -1020,7 +1020,7 @@ export default function AdminDashboard() {
               tone="amber" icon="clipboard" label="Pending classes" delay={520}
               value={loading ? '—' : pendingCount}
               chip="Awaiting review"
-              onClick={() => navigate('/admin/subjects')}
+              onClick={() => navigate('/admin/classes')}
             />
           </section>
 

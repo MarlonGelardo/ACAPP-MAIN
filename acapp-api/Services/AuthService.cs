@@ -417,7 +417,7 @@ public class AuthService : IAuthService
     }
 
     private async Task<bool> HasAccountReferencesAsync(int userId) =>
-        await _DbContext.Subjects.AnyAsync(subject => subject.FacultyId == userId || subject.ReviewedById == userId)
+        await _DbContext.Classes.AnyAsync(subject => subject.FacultyId == userId || subject.ReviewedById == userId)
         || await _DbContext.SubjectEnrollments.AnyAsync(enrollment => enrollment.StudentId == userId)
         || await _DbContext.SubjectJoinRequests.AnyAsync(request =>
             request.StudentId == userId || request.ReviewedByFacultyId == userId)

@@ -1,6 +1,6 @@
 import { API_BASE_URL as API_ROOT } from './apiConfig';
 
-const API_BASE_URL = `${API_ROOT}/subjects`;
+const API_BASE_URL = `${API_ROOT}/classes`;
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('token');

@@ -93,7 +93,7 @@ public class AnnouncementsController : ControllerBase
             return BadRequest(new { message = "Tag must be General or Important." });
         }
 
-        var subject = await _db.Subjects.SingleOrDefaultAsync(item =>
+        var subject = await _db.Classes.SingleOrDefaultAsync(item =>
             item.Id == request.SubjectId && item.FacultyId == facultyId.Value && item.Status == "Approved");
         if (subject == null)
             return BadRequest(new { message = "Select one of your approved subjects." });

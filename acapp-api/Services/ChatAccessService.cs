@@ -35,7 +35,7 @@ public sealed class ChatAccessService : IChatAccessService
             return false;
 
         return role == "Faculty"
-            ? await _db.Subjects.AnyAsync(subject =>
+            ? await _db.Classes.AnyAsync(subject =>
                 subject.Id == subjectId && subject.Status == "Approved" && subject.FacultyId == userId,
                 cancellationToken)
             : await _db.SubjectEnrollments.AnyAsync(enrollment =>
@@ -144,7 +144,7 @@ public sealed class ChatAccessService : IChatAccessService
         int subjectId,
         CancellationToken cancellationToken)
     {
-        var subject = await _db.Subjects
+        var subject = await _db.Classes
             .AsNoTracking()
             .Where(item => item.Id == subjectId && item.Status == "Approved")
             .Select(item => new { item.FacultyId })

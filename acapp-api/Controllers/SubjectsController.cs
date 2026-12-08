@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 namespace acapp_api.Controllers;
 
 [ApiController]
+[Route("api/classes")]
 [Route("api/subjects")]
 [Authorize]
 public class SubjectsController : ControllerBase
@@ -35,7 +36,7 @@ public class SubjectsController : ControllerBase
         var faculty = await GetCurrentUserAsync("Faculty");
         if (faculty == null) return Forbid();
 
-        var subjects = await _db.Subjects
+        var subjects = await _db.Classes
             .Where(subject => subject.FacultyId == faculty.Id)
             .OrderByDescending(subject => subject.CreatedAt)
             .Select(subject => new SubjectDto
@@ -121,7 +122,7 @@ public class SubjectsController : ControllerBase
         if (student == null) return Forbid();
 
         var classCode = request.ClassCode.Trim().ToUpperInvariant();
-        var subject = await _db.Subjects
+        var subject = await _db.Classes
             .SingleOrDefaultAsync(item =>
                 item.JoinCode == classCode && item.Status == "Approved",
                 cancellationToken);
@@ -178,7 +179,7 @@ public class SubjectsController : ControllerBase
         var faculty = await GetCurrentUserAsync("Faculty");
         if (faculty == null) return Forbid();
 
-        var subject = await _db.Subjects
+        var subject = await _db.Classes
             .SingleOrDefaultAsync(item =>
                 item.Id == subjectId && item.FacultyId == faculty.Id && item.Status == "Approved",
                 cancellationToken);
@@ -212,7 +213,7 @@ public class SubjectsController : ControllerBase
             && !status.Equals("Rejected", StringComparison.OrdinalIgnoreCase))
             return BadRequest(new { message = "Status must be Approved or Rejected." });
 
-        var subject = await _db.Subjects
+        var subject = await _db.Classes
             .SingleOrDefaultAsync(item =>
                 item.Id == subjectId && item.FacultyId == faculty.Id && item.Status == "Approved",
                 cancellationToken);
@@ -275,7 +276,7 @@ public class SubjectsController : ControllerBase
             FacultyId = faculty.Id,
             Faculty = faculty,
         };
-        _db.Subjects.Add(subject);
+        _db.Classes.Add(subject);
         await _db.SaveChangesAsync(cancellationToken);
 
         return Ok(ToDto(subject, faculty));
@@ -293,7 +294,7 @@ public class SubjectsController : ControllerBase
             return BadRequest(new { message = "Status must be Approved or Archived." });
 
         var normalizedStatus = status.Equals("Approved", StringComparison.OrdinalIgnoreCase) ? "Approved" : "Archived";
-        var subjects = await _db.Subjects.AsNoTracking()
+        var subjects = await _db.Classes.AsNoTracking()
             .Where(subject => subject.Status == normalizedStatus)
             .OrderBy(subject => subject.Code)
             .ThenBy(subject => subject.Section)
@@ -310,7 +311,7 @@ public class SubjectsController : ControllerBase
         var admin = await GetCurrentUserAsync("Admin");
         if (admin == null) return Forbid();
 
-        var subject = await _db.Subjects.SingleOrDefaultAsync(item => item.Id == subjectId);
+        var subject = await _db.Classes.SingleOrDefaultAsync(item => item.Id == subjectId);
         if (subject == null) return NotFound(new { message = "Subject not found." });
         if (subject.Status != "Approved")
             return Conflict(new { message = "Only approved subjects can be archived." });
@@ -330,7 +331,7 @@ public class SubjectsController : ControllerBase
         var admin = await GetCurrentUserAsync("Admin");
         if (admin == null) return Forbid();
 
-        var subjects = await _db.Subjects
+        var subjects = await _db.Classes
             .Where(subject => subject.Status == "Pending")
             .OrderBy(subject => subject.CreatedAt)
             .Select(subject => new SubjectDto
@@ -369,7 +370,7 @@ public class SubjectsController : ControllerBase
             return BadRequest(new { message = "Status must be Approved or Rejected." });
         }
 
-        var subject = await _db.Subjects.FindAsync(subjectId);
+        var subject = await _db.Classes.FindAsync(subjectId);
         if (subject == null) return NotFound(new { message = "Subject proposal not found." });
         if (subject.Status != "Pending")
             return Conflict(new { message = "This subject proposal has already been reviewed." });
@@ -377,7 +378,7 @@ public class SubjectsController : ControllerBase
         var approving = status.Equals("Approved", StringComparison.OrdinalIgnoreCase);
         if (approving)
         {
-            var approvedSubjects = await _db.Subjects.AsNoTracking()
+            var approvedSubjects = await _db.Classes.AsNoTracking()
                 .Where(item => item.Status == "Approved" && item.Id != subjectId)
                 .Select(item => new SubjectDto
                 {
@@ -409,7 +410,7 @@ public class SubjectsController : ControllerBase
         var faculty = await GetCurrentUserAsync("Faculty");
         if (faculty == null) return Forbid();
 
-        var subject = await _db.Subjects
+        var subject = await _db.Classes
             .SingleOrDefaultAsync(item => item.Id == subjectId && item.FacultyId == faculty.Id);
         if (subject == null) return NotFound(new { message = "Subject not found." });
         if (subject.Status != "Approved")
@@ -439,7 +440,7 @@ public class SubjectsController : ControllerBase
         var faculty = await GetCurrentUserAsync("Faculty");
         if (faculty == null) return Forbid();
 
-        var subject = await _db.Subjects
+        var subject = await _db.Classes
             .SingleOrDefaultAsync(item => item.Id == subjectId && item.FacultyId == faculty.Id);
         if (subject == null) return NotFound(new { message = "Subject not found." });
         if (subject.Status != "Approved")
@@ -475,7 +476,7 @@ public class SubjectsController : ControllerBase
         var faculty = await GetCurrentUserAsync("Faculty");
         if (faculty == null) return Forbid();
 
-        var subject = await _db.Subjects
+        var subject = await _db.Classes
             .SingleOrDefaultAsync(item => item.Id == subjectId && item.FacultyId == faculty.Id);
         if (subject == null) return NotFound(new { message = "Subject not found." });
         if (subject.Status != "Approved")
@@ -523,7 +524,7 @@ public class SubjectsController : ControllerBase
         var faculty = await GetCurrentUserAsync("Faculty");
         if (faculty == null) return Forbid();
 
-        var subject = await _db.Subjects
+        var subject = await _db.Classes
             .SingleOrDefaultAsync(item => item.Id == subjectId && item.FacultyId == faculty.Id);
         if (subject == null) return NotFound(new { message = "Subject not found." });
         if (subject.Status != "Approved")
@@ -563,7 +564,7 @@ public class SubjectsController : ControllerBase
             var code = new string(Enumerable.Range(0, 8)
                 .Select(_ => JoinCodeCharacters[RandomNumberGenerator.GetInt32(JoinCodeCharacters.Length)])
                 .ToArray());
-            if (!await _db.Subjects.AnyAsync(subject => subject.JoinCode == code, cancellationToken))
+            if (!await _db.Classes.AnyAsync(subject => subject.JoinCode == code, cancellationToken))
                 return code;
         }
 

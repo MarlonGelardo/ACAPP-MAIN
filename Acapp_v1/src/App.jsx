@@ -107,6 +107,7 @@ function App() {
       <Route path="/admin/database"      element={<AdminDatabaseBackups />} />
       <Route path="/admin/logs"          element={<AdminLogsReports />} />
       <Route path="/admin/activity"      element={<AdminActivity />} />
+      <Route path="/admin/classes"       element={<AdminSubjectApprovals />} />
       <Route path="/admin/subjects"      element={<AdminSubjectApprovals />} />
       </Routes>
     </main>

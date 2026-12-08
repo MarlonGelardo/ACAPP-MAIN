@@ -158,7 +158,7 @@ export default function MyClasses() {
         ...current.filter(item => item.subjectId !== request.subjectId),
       ]);
       setClassCode('');
-      setFeedback(`Request sent for ${request.subjectCode} · ${request.subjectName}. Waiting for ${request.facultyName} to approve.`);
+      setFeedback(`Class request sent for ${request.subjectCode} · ${request.subjectName}. Waiting for ${request.facultyName} to approve.`);
     } catch (err) {
       setRequestError(err.message);
     } finally {
@@ -195,7 +195,7 @@ export default function MyClasses() {
           </button>
           <div style={{ position: 'relative', zIndex: 1 }}>
             <p style={s.heroEyebrow}>
-              {showJoinForm ? 'Enroll in a subject' : 'Your semester'}
+              {showJoinForm ? 'Join a class' : 'Your semester'}
             </p>
             <h1 style={s.heroTitle}>{showJoinForm ? 'Join a class' : 'My classes'}</h1>
             <p style={s.heroSub}>

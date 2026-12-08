@@ -12,7 +12,7 @@ namespace acapp_api.Data
 
                 public DbSet<User> Users { get; set; }
                 public DbSet<UserActivityEvent> UserActivityEvents { get; set; }
-                public DbSet<Subject> Subjects { get; set; }
+                public DbSet<Subject> Classes { get; set; }
                 public DbSet<SubjectEnrollment> SubjectEnrollments { get; set; }
                 public DbSet<SubjectJoinRequest> SubjectJoinRequests { get; set; }
                 public DbSet<Announcement> Announcements { get; set; }
@@ -65,6 +65,7 @@ namespace acapp_api.Data
 
                     modelBuilder.Entity<Subject>(entity =>
                     {
+                        entity.ToTable("Classes");
                         entity.HasKey(subject => subject.Id);
                         entity.Property(subject => subject.Code).IsRequired().HasMaxLength(20);
                         entity.Property(subject => subject.JoinCode).IsRequired().HasMaxLength(8);
@@ -88,7 +89,9 @@ namespace acapp_api.Data
 
                     modelBuilder.Entity<SubjectEnrollment>(entity =>
                     {
+                        entity.ToTable("ClassEnrollments");
                         entity.HasKey(enrollment => enrollment.Id);
+                        entity.Property(enrollment => enrollment.SubjectId).HasColumnName("ClassId");
                         entity.HasIndex(enrollment => new { enrollment.SubjectId, enrollment.StudentId }).IsUnique();
                         entity.HasOne(enrollment => enrollment.Subject)
                             .WithMany(subject => subject.Enrollments)
@@ -102,7 +105,9 @@ namespace acapp_api.Data
 
                     modelBuilder.Entity<SubjectJoinRequest>(entity =>
                     {
+                        entity.ToTable("ClassJoinRequests");
                         entity.HasKey(request => request.Id);
+                        entity.Property(request => request.SubjectId).HasColumnName("ClassId");
                         entity.Property(request => request.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Pending");
                         entity.HasIndex(request => new { request.SubjectId, request.StudentId }).IsUnique();
                         entity.HasOne(request => request.Subject)
@@ -122,6 +127,7 @@ namespace acapp_api.Data
                     modelBuilder.Entity<Announcement>(entity =>
                     {
                         entity.HasKey(announcement => announcement.Id);
+                        entity.Property(announcement => announcement.SubjectId).HasColumnName("ClassId");
                         entity.Property(announcement => announcement.Title).IsRequired().HasMaxLength(150);
                         entity.Property(announcement => announcement.Content).IsRequired().HasMaxLength(3000);
                         entity.Property(announcement => announcement.Tag).IsRequired().HasMaxLength(20);
@@ -140,6 +146,7 @@ namespace acapp_api.Data
                     modelBuilder.Entity<GradeRecord>(entity =>
                     {
                         entity.HasKey(grade => grade.Id);
+                        entity.Property(grade => grade.SubjectId).HasColumnName("ClassId");
                         entity.Property(grade => grade.AssessmentName).IsRequired().HasMaxLength(150);
                         entity.Property(grade => grade.Semester).IsRequired().HasMaxLength(10);
                         entity.Property(grade => grade.Score).HasPrecision(9, 2);
@@ -162,7 +169,9 @@ namespace acapp_api.Data
 
                     modelBuilder.Entity<SubjectGrade>(entity =>
                     {
+                        entity.ToTable("ClassGrades");
                         entity.HasKey(grade => grade.Id);
+                        entity.Property(grade => grade.SubjectId).HasColumnName("ClassId");
                         entity.Property(grade => grade.Semester).IsRequired().HasMaxLength(10);
                         entity.Property(grade => grade.GradePeriod).IsRequired().HasMaxLength(10).HasDefaultValue("Midterm");
                         entity.Property(grade => grade.CollegeGrade).HasPrecision(4, 2);
@@ -184,6 +193,7 @@ namespace acapp_api.Data
                     modelBuilder.Entity<LearningMaterial>(entity =>
                     {
                         entity.HasKey(material => material.Id);
+                        entity.Property(material => material.SubjectId).HasColumnName("ClassId");
                         entity.Property(material => material.Title).IsRequired().HasMaxLength(120);
                         entity.Property(material => material.Kind).IsRequired().HasMaxLength(20);
                         entity.Property(material => material.FileName).IsRequired().HasMaxLength(255);
@@ -204,6 +214,7 @@ namespace acapp_api.Data
                     modelBuilder.Entity<ExamSchedule>(entity =>
                     {
                         entity.HasKey(exam => exam.Id);
+                        entity.Property(exam => exam.SubjectId).HasColumnName("ClassId");
                         entity.Property(exam => exam.Title).IsRequired().HasMaxLength(150);
                         entity.Property(exam => exam.Room).IsRequired().HasMaxLength(50);
                         entity.Property(exam => exam.Details).IsRequired().HasMaxLength(3000);
@@ -222,6 +233,7 @@ namespace acapp_api.Data
                     modelBuilder.Entity<CourseAssignment>(entity =>
                     {
                         entity.HasKey(assignment => assignment.Id);
+                        entity.Property(assignment => assignment.SubjectId).HasColumnName("ClassId");
                         entity.Property(assignment => assignment.Title).IsRequired().HasMaxLength(150);
                         entity.Property(assignment => assignment.Instructions).IsRequired().HasMaxLength(3000);
                         entity.Property(assignment => assignment.Semester).IsRequired().HasMaxLength(10);
@@ -264,8 +276,9 @@ namespace acapp_api.Data
                     {
                         entity.ToTable(table => table.HasCheckConstraint(
                             "CK_ChatConversations_ConversationShape",
-                            "([Type] = N'Direct' AND [SubjectId] IS NULL AND [DirectUser1Id] IS NOT NULL AND [DirectUser2Id] IS NOT NULL AND [DirectUser1Id] < [DirectUser2Id]) OR ([Type] = N'Group' AND [SubjectId] IS NOT NULL AND [DirectUser1Id] IS NULL AND [DirectUser2Id] IS NULL)"));
+                            "([Type] = N'Direct' AND [ClassId] IS NULL AND [DirectUser1Id] IS NOT NULL AND [DirectUser2Id] IS NOT NULL AND [DirectUser1Id] < [DirectUser2Id]) OR ([Type] = N'Group' AND [ClassId] IS NOT NULL AND [DirectUser1Id] IS NULL AND [DirectUser2Id] IS NULL)"));
                         entity.HasKey(conversation => conversation.Id);
+                        entity.Property(conversation => conversation.SubjectId).HasColumnName("ClassId");
                         entity.Property(conversation => conversation.Type).IsRequired().HasMaxLength(10);
                         entity.HasIndex(conversation => new { conversation.DirectUser1Id, conversation.DirectUser2Id })
                             .IsUnique()

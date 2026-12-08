@@ -193,7 +193,7 @@ export default function FacultyAssessments({ assessmentType }) {
     }
     const confirmed = await confirm({
       title: 'Publish exam schedule?',
-      message: `Publish "${examForm.title.trim()}" to students in the selected subject?`,
+      message: `Publish "${examForm.title.trim()}" to students in the selected class?`,
       confirmLabel: 'Publish exam',
     });
     if (!confirmed) return;
@@ -225,7 +225,7 @@ export default function FacultyAssessments({ assessmentType }) {
     }
     const confirmed = await confirm({
       title: 'Publish schoolwork?',
-      message: `Publish "${assignmentForm.title.trim()}" to students in the selected subject?`,
+      message: `Publish "${assignmentForm.title.trim()}" to students in the selected class?`,
       confirmLabel: 'Publish schoolwork',
     });
     if (!confirmed) return;
@@ -1108,7 +1108,7 @@ export default function FacultyAssessments({ assessmentType }) {
               <h2 className="fac-assess-form-title">Publish Exam Schedule</h2>
               
               <label className="fac-assess-field">
-                <span>Approved Subject</span>
+                <span>Approved Class</span>
                 <select className="fac-assess-input" value={examForm.subjectId} onChange={e => setExamForm(c => ({ ...c, subjectId: e.target.value }))} required>
                   {subjectOptions}
                 </select>
@@ -1158,7 +1158,7 @@ export default function FacultyAssessments({ assessmentType }) {
               <h2 className="fac-assess-form-title">Publish Schoolwork</h2>
               
               <label className="fac-assess-field">
-                <span>Approved Subject</span>
+                <span>Approved Class</span>
                 <select className="fac-assess-input" value={assignmentForm.subjectId} onChange={e => setAssignmentForm(c => ({ ...c, subjectId: e.target.value }))} required>
                   {subjectOptions}
                 </select>
@@ -1262,7 +1262,7 @@ export default function FacultyAssessments({ assessmentType }) {
                 <p className="fac-assess-empty-desc">
                   {approvedSubjects.length 
                     ? `Publish your first ${tabLabel.toLowerCase()} to share it with your students.`
-                    : 'You need an approved subject before you can publish exams or schoolworks.'}
+                    : 'You need an approved class before you can publish exams or schoolworks.'}
                 </p>
               </div>
             ) : (

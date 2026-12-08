@@ -72,7 +72,7 @@ export default function FacultyAnnouncements() {
     event.preventDefault();
     const confirmed = await confirm({
       title: 'Publish announcement?',
-      message: `Publish "${form.title.trim()}" to students in the selected subject?`,
+      message: `Publish "${form.title.trim()}" to students in the selected class?`,
       confirmLabel: 'Publish announcement',
     });
     if (!confirmed) return;

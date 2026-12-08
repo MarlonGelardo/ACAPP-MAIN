@@ -401,7 +401,7 @@ function AdminPulse() {
             <div className="adm-pulse-card">
               <div className="adm-pulse-actions">
                 {[
-                  { label: 'Review class requests', route: '/admin/subjects' },
+                  { label: 'Review class requests', route: '/admin/classes' },
                   { label: 'User reports', route: '/admin/logs' },
                   { label: 'Export report', route: '/admin/logs' },
                   { label: 'Config alerts', route: '/admin/settings' },

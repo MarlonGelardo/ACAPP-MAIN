@@ -126,7 +126,7 @@ public sealed class ChatController : ControllerBase
             .ToListAsync(cancellationToken);
 
         var subjectIds = await GetEligibleSubjectIdsAsync(userId.Value, role, cancellationToken);
-        var groups = await _db.Subjects
+        var groups = await _db.Classes
             .Where(subject => subjectIds.Contains(subject.Id))
             .OrderBy(subject => subject.Code)
             .ThenBy(subject => subject.Section)
@@ -225,7 +225,7 @@ public sealed class ChatController : ControllerBase
             };
             _db.ChatConversations.Add(conversation);
             await _db.SaveChangesAsync(cancellationToken);
-            conversation.Subject = await _db.Subjects.SingleAsync(subject => subject.Id == subjectId, cancellationToken);
+            conversation.Subject = await _db.Classes.SingleAsync(subject => subject.Id == subjectId, cancellationToken);
         }
 
         var participantIds = await _access.GetSubjectParticipantIdsAsync(subjectId, cancellationToken);
@@ -460,7 +460,7 @@ public sealed class ChatController : ControllerBase
             return Task.FromResult(new List<int>());
 
         return role == "Faculty"
-            ? _db.Subjects
+            ? _db.Classes
                 .Where(subject => subject.FacultyId == userId && subject.Status == "Approved")
                 .Select(subject => subject.Id)
                 .ToListAsync(cancellationToken)

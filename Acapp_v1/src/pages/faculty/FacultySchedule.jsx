@@ -192,9 +192,9 @@ export default function FacultySchedule() {
           </div>
 
           <div className="faculty-schedule-stats">
-            <div className="faculty-schedule-summary" aria-label={`${weeklySubjectCount} scheduled subjects this week`}>
+            <div className="faculty-schedule-summary" aria-label={`${weeklySubjectCount} scheduled classes this week`}>
               <strong><CountUp value={weeklySubjectCount} /></strong>
-              <span>{weeklySubjectCount === 1 ? 'scheduled subject' : 'scheduled subjects'} this week</span>
+              <span>{weeklySubjectCount === 1 ? 'scheduled class' : 'scheduled classes'} this week</span>
             </div>
             {hasData && totalSessions > 0 && (
               <div className="faculty-schedule-summary is-gold">
@@ -233,7 +233,7 @@ export default function FacultySchedule() {
             <h2>No approved classes yet</h2>
             <p>Once your class requests are approved, your teaching schedule will appear here.</p>
             <button type="button" onClick={() => navigate('/faculty/classes')}>
-              Manage subjects <Icon name="arrowRight" size={15} strokeWidth={2.5} />
+              Manage classes <Icon name="arrowRight" size={15} strokeWidth={2.5} />
             </button>
           </div>
         )}

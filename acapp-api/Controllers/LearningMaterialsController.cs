@@ -82,7 +82,7 @@ public class LearningMaterialsController : ControllerBase
         if (!SupportedFileTypes.TryGetValue(extension, out var contentType))
             return BadRequest(new { message = "Upload a PDF, Word document, or PowerPoint presentation." });
 
-        var subject = await _db.Subjects.SingleOrDefaultAsync(item =>
+        var subject = await _db.Classes.SingleOrDefaultAsync(item =>
             item.Id == request.SubjectId
             && item.FacultyId == facultyId.Value
             && item.Status == "Approved");

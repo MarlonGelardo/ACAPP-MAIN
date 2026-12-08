@@ -135,7 +135,7 @@ export default function FacultyMaterials() {
     }
     const confirmed = await confirm({
       title: 'Share learning material?',
-      message: `Upload "${form.title.trim()}" for students in the selected subject?`,
+      message: `Upload "${form.title.trim()}" for students in the selected class?`,
       confirmLabel: 'Upload material',
     });
     if (!confirmed) return;
@@ -770,7 +770,7 @@ export default function FacultyMaterials() {
             <h2 className="fac-mat-form-title">Upload Learning Material</h2>
             
             <label className="fac-mat-field">
-              <span>Approved Subject</span>
+              <span>Approved Class</span>
               <select
                 className="fac-mat-input"
                 value={form.subjectId}
