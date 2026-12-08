@@ -1,4 +1,4 @@
-const API_ORIGIN = 'http://localhost:5286/api';
+import { API_BASE_URL as API_ORIGIN } from './apiConfig';
 const API_BASE_URL = `${API_ORIGIN}/Auto`;
 
 const getErrorMessage = (data, fallback) => {
@@ -28,6 +28,39 @@ export const requestRegistrationVerificationCode = async (email) => {
   if (!response.ok) {
     throw new Error(getErrorMessage(data, 'Could not send the verification code.'));
   }
+  return data;
+};
+
+export const requestPasswordResetCode = async (email) => {
+  const response = await fetch(`${API_ORIGIN}/password-reset/request-code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Could not request a password reset code.'));
+  return data;
+};
+
+export const resetPassword = async ({ email, code, newPassword }) => {
+  const response = await fetch(`${API_ORIGIN}/password-reset/reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code, newPassword }),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Could not reset the password.'));
+  return data;
+};
+
+export const verifyPasswordResetCode = async ({ email, code }) => {
+  const response = await fetch(`${API_ORIGIN}/password-reset/verify-code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code }),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Could not verify the reset code.'));
   return data;
 };
 

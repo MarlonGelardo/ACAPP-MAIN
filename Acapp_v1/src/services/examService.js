@@ -1,4 +1,6 @@
-const API_BASE_URL = 'http://localhost:5286/api/exams';
+import { API_BASE_URL as API_ROOT } from './apiConfig';
+
+const API_BASE_URL = `${API_ROOT}/exams`;
 
 async function getErrorMessage(response) {
   const text = await response.text();

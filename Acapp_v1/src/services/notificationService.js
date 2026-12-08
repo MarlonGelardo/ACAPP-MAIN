@@ -1,4 +1,6 @@
-const API_BASE_URL = 'http://localhost:5286/api/notifications';
+import { API_BASE_URL as API_ROOT } from './apiConfig';
+
+const API_BASE_URL = `${API_ROOT}/notifications`;
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('token');

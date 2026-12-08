@@ -1,7 +1,8 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import { API_BASE_URL, API_ROOT_URL } from './apiConfig';
 
-const API_ORIGIN = 'http://localhost:5286';
-const API_BASE_URL = `${API_ORIGIN}/api/chat`;
+const API_ORIGIN = API_ROOT_URL;
+const CHAT_API_URL = `${API_BASE_URL}/chat`;
 
 async function getErrorMessage(response) {
   const text = await response.text();
@@ -18,7 +19,7 @@ async function request(path, options = {}) {
   const token = localStorage.getItem('token');
   if (!token) throw new Error('Your session is missing. Please sign in again.');
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${CHAT_API_URL}${path}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,

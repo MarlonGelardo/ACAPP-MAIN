@@ -200,7 +200,7 @@ function Login() {
             </div>
 
             <div style={st.forgotRow}>
-              <span style={st.forgotLink}>Forgot Password?</span>
+              <Link to="/forgot-password" style={st.forgotLink}>Forgot Password?</Link>
             </div>
 
             {error && <p style={st.errorMsg}>{error}</p>}

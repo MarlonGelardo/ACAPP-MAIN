@@ -648,7 +648,18 @@ export default function ChatInbox({ role, nav }) {
                           </span>
                           <span className="chat-inbox-start-link" style={s.startLink}>{group.conversationId ? 'Open' : 'Join'}</span>
                         </button>
-                      )) : <p style={s.emptySmall}>No approved class groups are available.</p>}
+                      )) : search.trim()
+                        ? <p style={s.emptySmall}>No class groups match your search.</p>
+                        : <div className="chat-inbox-new-chat-empty">
+                          <span className="chat-inbox-new-chat-empty-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M8 13h8M8 16h5"/></svg>
+                          </span>
+                          <div className="chat-inbox-new-chat-empty-copy">
+                            <strong>No class chats yet</strong>
+                            <p>Class chats appear after you join an approved subject. You can still message the System Admin for help.</p>
+                          </div>
+                          <button type="button" onClick={() => navigate(role === 'Faculty' ? '/faculty/classes' : '/student/classes')}>View classes</button>
+                        </div>}
                     </>
                   )}
                 </>

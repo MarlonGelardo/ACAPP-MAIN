@@ -1,6 +1,7 @@
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Welcome from './pages/Welcome';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
 import Register from './pages/Register';
 import VerifyEmail from './pages/VerifyEmail';
 
@@ -56,6 +57,7 @@ function App() {
       <Routes location={location}>
       <Route path="/" element={<Welcome />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/register" element={<Register />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
 
@@ -86,10 +88,12 @@ function App() {
       <Route path="/faculty/pulse" element={<FacultyPulse />} />
       <Route path="/faculty/profile" element={<FacultyProfile />} />
       <Route path="/faculty/grades" element={<FacultyGrades />} />
+      <Route path="/faculty/subject-grades" element={<FacultyGrades initialWorkspace="grades" />} />
+      <Route path="/faculty/assessment-scores" element={<FacultyGrades initialWorkspace="scores" />} />
       <Route path="/faculty/materials" element={<FacultyMaterials />} />
       <Route path="/faculty/exams" element={<FacultyAssessments assessmentType="Exams" />} />
       <Route path="/faculty/assignments" element={<FacultyAssessments assessmentType="Assignments" />} />
-      <Route path="/faculty/assessments" element={<Navigate to="/faculty/exams" replace />} />
+      <Route path="/faculty/assessments" element={<FacultyAssessments />} />
 
       {/* ── Admin ── */}
       <Route path="/admin"               element={<AdminDashboard />} />

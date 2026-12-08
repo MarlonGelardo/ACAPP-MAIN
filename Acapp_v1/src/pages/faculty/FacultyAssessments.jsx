@@ -27,6 +27,18 @@ function formatDate(value) {
   return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+function getExamEndAt(startsAt, durationMinutes) {
+  const start = new Date(startsAt);
+  const duration = Number(durationMinutes);
+  if (!startsAt || Number.isNaN(start.getTime()) || !Number.isFinite(duration) || duration <= 0) return null;
+  return new Date(start.getTime() + duration * 60_000);
+}
+
+function toLocalDateTimeInputValue(date = new Date()) {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
+
 function formatSize(bytes) {
   return bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -38,7 +50,10 @@ export default function FacultyAssessments({ assessmentType }) {
   const location = useLocation();
   const confirm = useConfirm();
   const attachmentInput = useRef(null);
-  const tab = assessmentType;
+  const [selectedType, setSelectedType] = useState(assessmentType || 'Exams');
+  const tab = assessmentType || selectedType;
+  const tabLabel = tab === 'Exams' ? 'Exams' : 'Schoolworks';
+  const earliestDateTime = toLocalDateTimeInputValue();
   const [subjects, setSubjects] = useState([]);
   const [exams, setExams] = useState([]);
   const [assignments, setAssignments] = useState([]);
@@ -83,7 +98,7 @@ export default function FacultyAssessments({ assessmentType }) {
         if (results[1].status === 'fulfilled') setExams(results[1].value);
         else errors.push(`Exams could not be loaded: ${results[1].reason?.message || String(results[1].reason)}`);
         if (results[2].status === 'fulfilled') setAssignments(results[2].value);
-        else errors.push(`Assignments could not be loaded: ${results[2].reason?.message || String(results[2].reason)}`);
+        else errors.push(`Schoolworks could not be loaded: ${results[2].reason?.message || String(results[2].reason)}`);
         setError(errors.join(' '));
       } finally {
         if (active) setLoading(false);
@@ -167,6 +182,10 @@ export default function FacultyAssessments({ assessmentType }) {
 
   async function handleExamSubmit(event) {
     event.preventDefault();
+    if (!examForm.startsAt || new Date(examForm.startsAt).getTime() <= Date.now()) {
+      setError('Choose an exam start time in the future.');
+      return;
+    }
     const durationMinutes = Number(examForm.durationMinutes);
     if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 480) {
       setError('Exam duration must be between 15 minutes and 8 hours.');
@@ -200,10 +219,14 @@ export default function FacultyAssessments({ assessmentType }) {
 
   async function handleAssignmentSubmit(event) {
     event.preventDefault();
+    if (!assignmentForm.dueAt || new Date(assignmentForm.dueAt).getTime() <= Date.now()) {
+      setError('Choose a schoolwork closing date and time in the future.');
+      return;
+    }
     const confirmed = await confirm({
-      title: 'Publish assignment?',
+      title: 'Publish schoolwork?',
       message: `Publish "${assignmentForm.title.trim()}" to students in the selected subject?`,
-      confirmLabel: 'Publish assignment',
+      confirmLabel: 'Publish schoolwork',
     });
     if (!confirmed) return;
     setError('');
@@ -220,7 +243,7 @@ export default function FacultyAssessments({ assessmentType }) {
     try {
       const saved = await createAssignment(data);
       setAssignments(current => [...current, saved].sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt)));
-      setFeedback('Assignment published to enrolled students.');
+      setFeedback('Schoolwork published to enrolled students.');
       setFormOpen(false);
       setAttachment(null);
       if (attachmentInput.current) attachmentInput.current.value = '';
@@ -254,9 +277,9 @@ export default function FacultyAssessments({ assessmentType }) {
 
   async function handleDeleteAssignment(assignment) {
     const confirmed = await confirm({
-      title: 'Delete assignment?',
+      title: 'Delete schoolwork?',
       message: `Delete "${assignment.title}" from ${assignment.subjectCode}? This also removes student submissions.`,
-      confirmLabel: 'Delete assignment',
+      confirmLabel: 'Delete schoolwork',
       confirmVariant: 'danger',
     });
     if (!confirmed) return;
@@ -271,7 +294,7 @@ export default function FacultyAssessments({ assessmentType }) {
         return next;
       });
       if (openSubmissionsId === assignment.id) setOpenSubmissionsId(null);
-      setFeedback('Assignment and its submissions deleted.');
+      setFeedback('Schoolwork and its submissions deleted.');
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -400,6 +423,22 @@ export default function FacultyAssessments({ assessmentType }) {
   }
 
   const visibleRecords = tab === 'Exams' ? exams : assignments;
+  const subjectGroups = [...visibleRecords.reduce((groups, record) => {
+    const key = String(record.subjectId ?? `${record.subjectCode || ''}|${record.subjectName || ''}|${record.section || ''}`);
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key,
+        subjectCode: record.subjectCode || 'Subject',
+        subjectName: record.subjectName || '',
+        section: record.section || '',
+        records: [],
+      });
+    }
+    groups.get(key).records.push(record);
+    return groups;
+  }, new Map()).values()].sort((first, second) =>
+    `${first.subjectCode} ${first.section}`.localeCompare(`${second.subjectCode} ${second.section}`),
+  );
 
   return (
     <PhoneShell nav={<FacultyBottomNav />}>
@@ -719,6 +758,13 @@ export default function FacultyAssessments({ assessmentType }) {
           flex-direction: column;
           gap: 16px;
         }
+        .fac-assess-subject-group { display: flex; flex-direction: column; gap: 10px; }
+        .fac-assess-subject-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border: 1px solid var(--ass-border); border-radius: 13px; background: #eef5ff; }
+        .fac-assess-subject-heading-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; min-width: 0; }
+        .fac-assess-subject-heading-code { color: #1d4ed8; font-size: 12px; font-weight: 800; }
+        .fac-assess-subject-heading-name { color: var(--ass-text-main); font-size: 14px; font-weight: 800; }
+        .fac-assess-subject-heading-section { color: var(--ass-text-muted); font-size: 12px; font-weight: 600; }
+        .fac-assess-subject-heading-count { flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 11px; font-weight: 700; }
         .fac-assess-card {
           background: linear-gradient(145deg, #ffffff 0%, #fcfdfe 100%);
           border: 1px solid var(--ass-border);
@@ -1011,24 +1057,45 @@ export default function FacultyAssessments({ assessmentType }) {
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
-          <h1 className="fac-assess-header-title">{tab}</h1>
+          <h1 className="fac-assess-header-title">{assessmentType ? tabLabel : 'Exams & Schoolworks'}</h1>
           {!formOpen && (
             <button 
               className="fac-assess-add-btn" 
               onClick={openForm} 
               disabled={!approvedSubjects.length} 
-              aria-label={`Add ${tab.toLowerCase()}`}
+              aria-label={`Add ${tabLabel.toLowerCase()}`}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
           )}
         </div>
 
+        {!assessmentType && !formOpen && (
+          <div role="tablist" aria-label="Exams and schoolworks" style={{ display: 'flex', gap: 8, margin: '0 0 16px' }}>
+            {['Exams', 'Assignments'].map(type => {
+              const active = tab === type;
+              const label = type === 'Exams' ? 'Exams' : 'Schoolworks';
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedType(type)}
+                  style={{ border: active ? '1px solid #1d4ed8' : '1px solid #dbe7f3', borderRadius: 999, padding: '9px 16px', background: active ? '#1d4ed8' : '#fff', color: active ? '#fff' : '#0c2347', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {!formOpen && (
           <p className="fac-assess-subtitle">
             {tab === 'Exams'
               ? 'Publish exam schedules to students enrolled in your approved subjects.'
-              : 'Publish assignments to students enrolled in your approved subjects.'}
+              : 'Publish schoolwork to students enrolled in your approved subjects.'}
           </p>
         )}
 
@@ -1054,13 +1121,22 @@ export default function FacultyAssessments({ assessmentType }) {
               
               <label className="fac-assess-field">
                 <span>Date and Time</span>
-                <input className="fac-assess-input" type="datetime-local" value={examForm.startsAt} onChange={e => setExamForm(c => ({ ...c, startsAt: e.target.value }))} required />
+                <input className="fac-assess-input" type="datetime-local" min={earliestDateTime} value={examForm.startsAt} onChange={e => setExamForm(c => ({ ...c, startsAt: e.target.value }))} required />
               </label>
 
               <label className="fac-assess-field">
                 <span>Duration (minutes)</span>
                 <input className="fac-assess-input" type="number" min="15" max="480" step="15" value={examForm.durationMinutes} onChange={e => setExamForm(c => ({ ...c, durationMinutes: e.target.value }))} required />
               </label>
+
+              <div className="fac-assess-field">
+                <span>Calculated end time</span>
+                <div className="fac-assess-input" aria-live="polite" style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}>
+                  {getExamEndAt(examForm.startsAt, examForm.durationMinutes)
+                    ? formatDate(getExamEndAt(examForm.startsAt, examForm.durationMinutes))
+                    : 'Choose a start time and duration'}
+                </div>
+              </div>
               
               <label className="fac-assess-field">
                 <span>Room</span>
@@ -1079,7 +1155,7 @@ export default function FacultyAssessments({ assessmentType }) {
             </form>
           ) : (
             <form className="fac-assess-form-card" onSubmit={handleAssignmentSubmit}>
-              <h2 className="fac-assess-form-title">Publish Assignment</h2>
+              <h2 className="fac-assess-form-title">Publish Schoolwork</h2>
               
               <label className="fac-assess-field">
                 <span>Approved Subject</span>
@@ -1089,13 +1165,13 @@ export default function FacultyAssessments({ assessmentType }) {
               </label>
               
               <label className="fac-assess-field">
-                <span>Assignment Title</span>
+                <span>Schoolwork Title</span>
                 <input className="fac-assess-input" value={assignmentForm.title} maxLength={150} onChange={e => setAssignmentForm(c => ({ ...c, title: e.target.value }))} placeholder="e.g. Final Project Proposal" required />
               </label>
               
               <label className="fac-assess-field">
                 <span>Submission Closing Date and Time</span>
-                <input className="fac-assess-input" type="datetime-local" value={assignmentForm.dueAt} onChange={e => setAssignmentForm(c => ({ ...c, dueAt: e.target.value }))} required />
+                <input className="fac-assess-input" type="datetime-local" min={earliestDateTime} value={assignmentForm.dueAt} onChange={e => setAssignmentForm(c => ({ ...c, dueAt: e.target.value }))} required />
                 <small>Students can submit or replace their work until this exact time.</small>
               </label>
 
@@ -1146,7 +1222,7 @@ export default function FacultyAssessments({ assessmentType }) {
               </div>
               
               <div className="fac-assess-form-actions">
-                <button className="fac-assess-btn-primary" type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish Assignment'}</button>
+                <button className="fac-assess-btn-primary" type="submit" disabled={saving}>{saving ? 'Publishing...' : 'Publish Schoolwork'}</button>
                 <button className="fac-assess-cancel-btn" type="button" onClick={cancelForm} disabled={saving}>Cancel</button>
               </div>
             </form>
@@ -1156,7 +1232,7 @@ export default function FacultyAssessments({ assessmentType }) {
         {!formOpen && (
           <>
             <div className="fac-assess-section-heading">
-              <h2 className="fac-assess-section-title">{tab === 'Exams' ? 'Published Exams' : 'Published Assignments'}</h2>
+              <h2 className="fac-assess-section-title">{tab === 'Exams' ? 'Published Exams' : 'Published Schoolworks'}</h2>
               <span className="fac-assess-count">{loading ? '…' : visibleRecords.length}</span>
             </div>
 
@@ -1185,13 +1261,24 @@ export default function FacultyAssessments({ assessmentType }) {
                 <h3 className="fac-assess-empty-title">No {tab.toLowerCase()} yet</h3>
                 <p className="fac-assess-empty-desc">
                   {approvedSubjects.length 
-                    ? `Publish your first ${tab.toLowerCase()} to share it with your students.`
-                    : 'You need an approved subject before you can publish exams or assignments.'}
+                    ? `Publish your first ${tabLabel.toLowerCase()} to share it with your students.`
+                    : 'You need an approved subject before you can publish exams or schoolworks.'}
                 </p>
               </div>
             ) : (
               <div className="fac-assess-list">
-                {visibleRecords.map(record => (
+                {subjectGroups.map(group => (
+                  <section key={group.key} className="fac-assess-subject-group">
+                    <div className="fac-assess-subject-heading">
+                      <div className="fac-assess-subject-heading-main">
+                        <span className="fac-assess-subject-heading-code">{group.subjectCode}</span>
+                        {group.subjectName && <span className="fac-assess-subject-heading-name">{group.subjectName}</span>}
+                        {group.section && <span className="fac-assess-subject-heading-section">{group.section}</span>}
+                      </div>
+                      <span className="fac-assess-subject-heading-count">{group.records.length} {group.records.length === 1 ? 'item' : 'items'}</span>
+                    </div>
+                    <div className="fac-assess-list">
+                {group.records.map(record => (
                   <div key={record.id} className="fac-assess-card">
                     <div className="fac-assess-card-header">
                       <div className="fac-assess-card-info">
@@ -1209,6 +1296,8 @@ export default function FacultyAssessments({ assessmentType }) {
                               <span>{formatDate(record.startsAt)}</span>
                               <span className="fac-assess-dot"></span>
                               <span>{record.durationMinutes ?? 120} min</span>
+                              <span className="fac-assess-dot"></span>
+                              <span>Ends {formatDate(getExamEndAt(record.startsAt, record.durationMinutes ?? 120))}</span>
                               <span className="fac-assess-dot"></span>
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                               <span>{record.room}</span>
@@ -1360,6 +1449,9 @@ export default function FacultyAssessments({ assessmentType }) {
                       </>
                     )}
                   </div>
+                ))}
+                    </div>
+                  </section>
                 ))}
               </div>
             )}

@@ -32,11 +32,11 @@ function groupAddedDate(group) {
   }));
 }
 
-export default function FacultyGrades() {
+export default function FacultyGrades({ initialWorkspace = 'grades' }) {
   const navigate = useNavigate();
   const location = useLocation();
   const confirm = useConfirm();
-  const [activeWorkspace, setActiveWorkspace] = useState('grades');
+  const [activeWorkspace, setActiveWorkspace] = useState(initialWorkspace);
   const [tab, setTab] = useState('Scores awaiting publish');
   const [subjects, setSubjects] = useState([]);
   const [records, setRecords] = useState([]);
@@ -1320,11 +1320,6 @@ export default function FacultyGrades() {
         
         {error && <div role="alert" className="fac-grade-alert is-error">{error}</div>}
         {feedback && <div role="status" className="fac-grade-alert is-success">{feedback}</div>}
-
-        <div className="fac-grade-workspace-tabs" role="tablist" aria-label="Scores and grades">
-          <button type="button" role="tab" aria-selected={activeWorkspace === 'grades'} className={`fac-grade-workspace-tab ${activeWorkspace === 'grades' ? 'is-active' : ''}`} onClick={() => setActiveWorkspace('grades')}>Subject grades</button>
-          <button type="button" role="tab" aria-selected={activeWorkspace === 'scores'} className={`fac-grade-workspace-tab ${activeWorkspace === 'scores' ? 'is-active' : ''}`} onClick={() => setActiveWorkspace('scores')}>Assessment scores</button>
-        </div>
 
         {activeWorkspace === 'grades' && <section className="fac-grade-card fac-subject-grade-card" style={{ marginBottom: 18 }}>
           <div className="fac-subject-grade-heading">

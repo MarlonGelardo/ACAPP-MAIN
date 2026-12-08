@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
 import { getFacultyAnnouncements } from '../../services/announcementService';
-import { getFacultyGrades } from '../../services/gradeService';
+import { getFacultyGrades, getFacultySubjectGrades } from '../../services/gradeService';
 import { getFacultyMaterials } from '../../services/materialService';
 import { getFacultySubjects } from '../../services/subjectService';
 import { getFacultyExams } from '../../services/examService';
@@ -327,6 +327,7 @@ export default function FacultyDashboard() {
   const [subjects, setSubjects] = useState(null);
   const [announcements, setAnnouncements] = useState(null);
   const [grades, setGrades] = useState(null);
+  const [subjectGrades, setSubjectGrades] = useState(null);
   const [materials, setMaterials] = useState(null);
   const [exams, setExams] = useState(null);
   const [assignments, setAssignments] = useState(null);
@@ -399,11 +400,12 @@ export default function FacultyDashboard() {
     busyRef.current = true;
     setRefreshing(true);
     try {
-      const [subjectResult, announcementResult, gradeResult, materialResult, examResult, assignmentResult] =
+      const [subjectResult, announcementResult, gradeResult, subjectGradeResult, materialResult, examResult, assignmentResult] =
         await Promise.allSettled([
           getFacultySubjects(),
           getFacultyAnnouncements(),
           getFacultyGrades(),
+          getFacultySubjectGrades(),
           getFacultyMaterials(),
           getFacultyExams(),
           getFacultyAssignments(),
@@ -424,6 +426,8 @@ export default function FacultyDashboard() {
         setGrades(gradeResult.value);
         setGradesError('');
       } else setGradesError(gradeResult.reason.message);
+
+      if (subjectGradeResult.status === 'fulfilled') setSubjectGrades(subjectGradeResult.value);
 
       if (materialResult.status === 'fulfilled') {
         setMaterials(materialResult.value);
@@ -463,9 +467,9 @@ export default function FacultyDashboard() {
     { label: 'My Classes', value: subjects === null ? '—' : approvedSubjects.length, color: '#4f46e5', bg: '#eef2ff', description: 'Approved schedules', route: '/faculty/classes', icon: 'book' },
     { label: 'Announcements', value: announcements === null ? '—' : announcements.length, color: '#059669', bg: '#ecfdf5', description: 'Updates shared', route: '/faculty/announcements', icon: 'megaphone' },
     { label: 'Modules', value: materials === null ? '—' : materials.length, color: '#2563eb', bg: '#eff6ff', description: 'Learning resources', route: '/faculty/materials', icon: 'fileOnly' },
-    { label: 'Assessment scores', value: grades === null ? '—' : grades.length, color: '#0d9488', bg: '#f0fdfa', description: 'Published and draft scores', route: '/faculty/grades', icon: 'checkSquare' },
-    { label: 'Exams', value: exams === null ? '—' : exams.length, color: '#d97706', bg: '#fffbeb', description: 'Assessments', route: '/faculty/exams', icon: 'calendar' },
-    { label: 'Assignments', value: assignments === null ? '—' : assignments.length, color: '#7c3aed', bg: '#f5f3ff', description: 'Coursework', route: '/faculty/assignments', icon: 'file' },
+    { label: 'Assessment scores', value: grades === null ? '—' : grades.length, color: '#0d9488', bg: '#f0fdfa', description: 'Published and draft scores', route: '/faculty/assessment-scores', icon: 'checkSquare' },
+    { label: 'Subject grades', value: subjectGrades === null ? '—' : subjectGrades.length, color: '#4f46e5', bg: '#eef2ff', description: 'Submitted final grades', route: '/faculty/subject-grades', icon: 'checkSquare' },
+    { label: 'Exams & Schoolworks', value: exams === null || assignments === null ? '—' : exams.length + assignments.length, color: '#d97706', bg: '#fffbeb', description: 'Scheduled exams and posted schoolworks', route: '/faculty/assessments', icon: 'calendar' },
   ];
 
   const notificationItems = useMemo(() => [
@@ -547,10 +551,10 @@ export default function FacultyDashboard() {
   );
 
   const quickActions = [
-    { label: 'Post assignment', route: '/faculty/assignments', color: '#7c3aed', bg: '#f1ecff', icon: 'file' },
-    { label: 'Schedule exam', route: '/faculty/exams', color: '#d97706', bg: '#fff1d6', icon: 'calendar' },
+    { label: 'Exams & Schoolworks', route: '/faculty/assessments', color: '#7c3aed', bg: '#f1ecff', icon: 'calendar' },
     { label: 'Upload module', route: '/faculty/materials', color: '#2563eb', bg: '#e1ecff', icon: 'upload' },
-    { label: 'Record scores / submit grades', route: '/faculty/grades', color: '#0d9488', bg: '#d9f5f0', icon: 'pencil' },
+    { label: 'Enter assessment scores', route: '/faculty/assessment-scores', color: '#0d9488', bg: '#d9f5f0', icon: 'pencil' },
+    { label: 'Submit subject grades', route: '/faculty/subject-grades', color: '#4f46e5', bg: '#eef2ff', icon: 'checkSquare' },
   ];
 
   /* ---------- overlay handlers ---------- */

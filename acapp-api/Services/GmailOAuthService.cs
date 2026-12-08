@@ -166,9 +166,31 @@ public sealed class GmailOAuthService : IGmailOAuthService, IEmailSender
         return QueryHelpers.AddQueryString(settingsUrl, "gmail", connected ? "connected" : "failed");
     }
 
-    public async Task SendVerificationCodeAsync(
+    public Task SendVerificationCodeAsync(
         string recipientEmail,
         string code,
+        CancellationToken cancellationToken) => SendCodeAsync(
+            recipientEmail,
+            code,
+            "Your ACAPP verification code",
+            "Your ACAPP verification code is:",
+            cancellationToken);
+
+    public Task SendPasswordResetCodeAsync(
+        string recipientEmail,
+        string code,
+        CancellationToken cancellationToken) => SendCodeAsync(
+            recipientEmail,
+            code,
+            "Reset your ACAPP password",
+            "Your ACAPP password reset code is:",
+            cancellationToken);
+
+    private async Task SendCodeAsync(
+        string recipientEmail,
+        string code,
+        string subject,
+        string introduction,
         CancellationToken cancellationToken)
     {
         if (!MailAddress.TryCreate(recipientEmail, out var recipient))
@@ -176,7 +198,7 @@ public sealed class GmailOAuthService : IGmailOAuthService, IEmailSender
 
         var (accessToken, senderEmail) = await GetAccessTokenAsync(cancellationToken);
         var body = $"""
-            <p>Your ACAPP verification code is:</p>
+            <p>{introduction}</p>
             <p style="font-size:24px;font-weight:bold;letter-spacing:6px">{code}</p>
             <p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>
             """;
@@ -184,7 +206,7 @@ public sealed class GmailOAuthService : IGmailOAuthService, IEmailSender
         {
             $"From: {senderEmail}",
             $"To: {recipient.Address}",
-            "Subject: Your ACAPP verification code",
+            $"Subject: {subject}",
             "MIME-Version: 1.0",
             "Content-Type: text/html; charset=UTF-8",
             "Content-Transfer-Encoding: base64",
@@ -205,12 +227,12 @@ public sealed class GmailOAuthService : IGmailOAuthService, IEmailSender
 
             _logger.LogWarning("Gmail API send returned HTTP {StatusCode}.", response.StatusCode);
             throw new EmailDeliveryException(
-                "Gmail could not send the verification code. Reconnect the Gmail sender and try again.");
+                "Gmail could not send the code. Reconnect the Gmail sender and try again.");
         }
         catch (HttpRequestException exception)
         {
             _logger.LogError(exception, "The Gmail API request failed while sending a verification email.");
-            throw new EmailDeliveryException("Gmail could not send the verification code. Try again later.", exception);
+            throw new EmailDeliveryException("Gmail could not send the code. Try again later.", exception);
         }
     }
 
