@@ -7,7 +7,7 @@ import { createChatHubConnection } from '../../services/chatService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
 import { formatDisplayName } from '../../utils/displayName';
 import {
-  createSubject,
+  createClass,
   enrollStudent,
   getAvailableStudents,
   getFacultySubjects,
@@ -186,24 +186,24 @@ export default function FacultyClasses() {
     return matchesSearch && (tab === 'All' || subject.status === tab);
   });
 
-  async function handleCreateSubject(event) {
+  async function handleCreateClass(event) {
     event.preventDefault();
     const confirmed = await confirm({
-      title: 'Submit subject for approval?',
+      title: 'Submit class for approval?',
       message: `Submit "${form.name.trim()}" for admin approval?`,
-      confirmLabel: 'Submit subject',
+      confirmLabel: 'Submit class',
     });
     if (!confirmed) return;
     setCreating(true);
     setCreateError('');
     setFeedback('');
     try {
-      const created = await createSubject(form);
+      const created = await createClass(form);
       setSubjects(current => [created, ...current]);
       setForm(EMPTY_FORM);
       setShowCreate(false);
       setTab('All');
-      setFeedback(`Subject submitted for admin approval. Class join code: ${created.classCode}. Share it after approval.`);
+      setFeedback(`Class submitted for admin approval. Class join code: ${created.classCode}. Share it after approval.`);
     } catch (error) {
       setCreateError(error.message);
     } finally {
@@ -319,10 +319,10 @@ export default function FacultyClasses() {
   const renderDetailView = () => (
     <div className="fac-class-page">
       <div className="fac-class-topbar">
-        <button className="fac-class-icon-btn" onClick={closeSubject} aria-label="Back to subjects">
+        <button className="fac-class-icon-btn" onClick={closeSubject} aria-label="Back to classes">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
         </button>
-        <h1 className="fac-class-header-title">Subject Details</h1>
+        <h1 className="fac-class-header-title">Class Details</h1>
       </div>
 
       <div className="fac-class-detail-card">
@@ -381,7 +381,7 @@ export default function FacultyClasses() {
             <p className="fac-class-join-hint">
               {selected.status === 'Approved'
                 ? 'Share this code with students. Their requests will require your approval.'
-                : 'Share this code after the subject is approved.'}
+                : 'Share this code after the class is approved.'}
             </p>
           </div>
         )}
@@ -396,14 +396,14 @@ export default function FacultyClasses() {
         {selected.status === 'Pending' && (
           <div className="fac-class-alert is-info">
             <svg className="fac-class-alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <div>This subject is awaiting admin approval. Student roster tools will be available after approval.</div>
+            <div>This class is awaiting admin approval. Student roster tools will be available after approval.</div>
           </div>
         )}
         
         {selected.status === 'Rejected' && (
           <div className="fac-class-alert is-error">
             <svg className="fac-class-alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-            <div>This proposal was not approved. Review the admin note before submitting a revised subject.</div>
+            <div>This class request was not approved. Review the admin note before submitting a revised class.</div>
           </div>
         )}
       </div>
@@ -493,7 +493,7 @@ export default function FacultyClasses() {
                 {students.length === 0 ? (
                   <div className="fac-class-empty-mini">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <p>No students are assigned to this subject yet.</p>
+                    <p>No students are enrolled in this class yet.</p>
                   </div>
                 ) : (
                   <div className="fac-class-student-list">
@@ -544,7 +544,7 @@ export default function FacultyClasses() {
           </button>
         </div>
       )}
-      <button className="fac-class-btn-ghost" onClick={closeSubject}>Back to subjects</button>
+      <button className="fac-class-btn-ghost" onClick={closeSubject}>Back to classes</button>
       <div style={{ height: '24px' }} />
     </div>
   );
@@ -558,9 +558,9 @@ export default function FacultyClasses() {
         <button className="fac-class-icon-btn" onClick={navigateToDashboard} aria-label="Back to dashboard">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
         </button>
-        <h1 className="fac-class-header-title">My Subjects</h1>
+        <h1 className="fac-class-header-title">My Classes</h1>
       </div>
-      <p className="fac-class-subtitle">Manage subject proposals and your approved student rosters.</p>
+      <p className="fac-class-subtitle">Create classes, manage approval requests, and view student rosters.</p>
 
       <button className={`fac-class-create-btn ${showCreate ? 'is-cancel' : ''}`} onClick={toggleCreateForm}>
         {showCreate ? (
@@ -568,26 +568,26 @@ export default function FacultyClasses() {
         ) : (
           <>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Create New Subject
+            Create New Class
           </>
         )}
       </button>
 
       {showCreate && (
-        <form className="fac-class-form-card" onSubmit={handleCreateSubject}>
-          <h2 className="fac-class-form-title">Subject Details</h2>
+        <form className="fac-class-form-card" onSubmit={handleCreateClass}>
+          <h2 className="fac-class-form-title">Class Details</h2>
           <div className="fac-class-form-grid">
-            <FormField label="Subject Code" value={form.code} onChange={v => setForm(p => ({ ...p, code: v }))} placeholder="e.g. PC316" maxLength={20} />
-            <FormField label="Subject Name" value={form.name} onChange={v => setForm(p => ({ ...p, name: v }))} placeholder="e.g. System Analysis and Design" maxLength={120} />
+            <FormField label="Course Code" value={form.code} onChange={v => setForm(p => ({ ...p, code: v }))} placeholder="e.g. PC316" maxLength={20} />
+            <FormField label="Course Name" value={form.name} onChange={v => setForm(p => ({ ...p, name: v }))} placeholder="e.g. System Analysis and Design" maxLength={120} />
             <FormField label="Section" value={form.section} onChange={v => setForm(p => ({ ...p, section: v }))} placeholder="e.g. Section 1A" maxLength={40} />
             <FormField label="Schedule" value={form.schedule} onChange={v => setForm(p => ({ ...p, schedule: v }))} placeholder="e.g. Mon / Thu · 1:00–3:00 PM" maxLength={120} />
             <FormField label="Room" value={form.room} onChange={v => setForm(p => ({ ...p, room: v }))} placeholder="e.g. Room 204" maxLength={50} />
           </div>
           
           {createError && <div className="fac-class-alert is-error">{createError}</div>}
-          <p className="fac-class-muted text-center">New subjects remain pending until an administrator reviews them.</p>
+          <p className="fac-class-muted text-center">New classes remain pending until an administrator reviews the schedule and room.</p>
           <button className="fac-class-btn-primary full-width" type="submit" disabled={creating}>
-            {creating ? 'Submitting...' : 'Submit for Approval'}
+            {creating ? 'Submitting...' : 'Submit Class for Approval'}
           </button>
         </form>
       )}
@@ -599,7 +599,7 @@ export default function FacultyClasses() {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input 
           className="fac-class-search-input" 
-          placeholder="Search subjects, codes, or sections..." 
+          placeholder="Search classes, course codes, or sections..."
           value={search} 
           onChange={e => setSearch(e.target.value)} 
         />
@@ -664,10 +664,10 @@ export default function FacultyClasses() {
                 </svg>
               </div>
               <p className="fac-class-empty-title">
-                {subjects.length ? 'No matching subjects' : 'No subjects yet'}
+                {subjects.length ? 'No matching classes' : 'No classes yet'}
               </p>
               <p className="fac-class-empty-desc">
-                {subjects.length ? 'Try adjusting your search or filters.' : 'Create a subject to submit it for admin approval.'}
+                {subjects.length ? 'Try adjusting your search or filters.' : 'Create a class to submit it for admin approval.'}
               </p>
             </div>
           )}

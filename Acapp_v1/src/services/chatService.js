@@ -49,6 +49,10 @@ export const sendChatMessage = (conversationId, text) => request(
   `/conversations/${conversationId}/messages`,
   { method: 'POST', body: JSON.stringify({ text }) },
 );
+export const sendAssistantChatMessage = messages => request(
+  '/assistant',
+  { method: 'POST', body: JSON.stringify({ messages }) },
+);
 export const sendChatAttachment = (conversationId, file, text) => {
   const formData = new FormData();
   formData.append('file', file);

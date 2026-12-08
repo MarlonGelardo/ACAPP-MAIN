@@ -25,13 +25,13 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins")
     .Where(origin => !string.IsNullOrWhiteSpace(origin))
     .Select(origin => origin!)
     .ToArray();
-if (allowedOrigins.Length == 0 && builder.Environment.IsDevelopment())
+if (builder.Environment.IsDevelopment())
 {
-    allowedOrigins = [
+    allowedOrigins = allowedOrigins.Concat([
         "http://localhost:5173",
         "http://localhost:5174",
         "http://localhost:3000",
-    ];
+    ]).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 }
 if (allowedOrigins.Length == 0)
 {
@@ -102,7 +102,7 @@ builder.Services.AddRateLimiter(options =>
     options.OnRejected = async (context, cancellationToken) =>
     {
         await context.HttpContext.Response.WriteAsJsonAsync(
-            new { message = "Too many verification code requests. Try again later." },
+            new { message = "Too many requests. Try again later." },
             cancellationToken);
     };
     options.AddPolicy("RegistrationVerification", context =>
@@ -122,6 +122,18 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            }));
+    options.AddPolicy("AIChat", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true,
             }));
@@ -163,9 +175,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseRouting();
 app.UseCors("AllowFrontend");
-app.UseRateLimiter();
-
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

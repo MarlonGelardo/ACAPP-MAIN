@@ -200,9 +200,9 @@ export default function AdminSubjectApprovals() {
   async function handleReview(subject, status) {
     if (status === 'Rejected') {
       const confirmed = await confirm({
-        title: 'Reject subject proposal?',
+        title: 'Reject class request?',
         message: `Reject ${subject.code} · ${subject.name}?`,
-        confirmLabel: 'Reject proposal',
+        confirmLabel: 'Reject class',
         confirmVariant: 'danger',
       });
       if (!confirmed) return;
@@ -226,9 +226,9 @@ export default function AdminSubjectApprovals() {
 
   async function handleArchive(subject) {
     const confirmed = await confirm({
-      title: 'Archive approved subject?',
+      title: 'Archive approved class?',
       message: `Archive ${subject.code} · ${subject.name}? It will leave active student schedules, while existing records are retained.`,
-      confirmLabel: 'Archive subject',
+      confirmLabel: 'Archive class',
       confirmVariant: 'danger',
     });
     if (!confirmed) return;
@@ -276,8 +276,8 @@ export default function AdminSubjectApprovals() {
                 </div>
                 <span className="adm-approvals-live"><span className="adm-approvals-dot" />Review queue</span>
               </div>
-              <h1 className="adm-approvals-title">Subject Approvals</h1>
-              <p className="adm-approvals-subtitle">Review and manage subject proposals submitted by faculty</p>
+              <h1 className="adm-approvals-title">Class Approvals</h1>
+              <p className="adm-approvals-subtitle">Review class requests, schedules, and room availability submitted by faculty</p>
               <span className="adm-approvals-hero-note">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2z" /></svg>
                 {loading ? 'Checking for pending proposals' : `${subjects.length.toLocaleString()} proposals awaiting review`}
@@ -319,7 +319,7 @@ export default function AdminSubjectApprovals() {
                 <span className="adm-approvals-empty-icon" aria-hidden="true">
                   <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 12 2 2 4-4" /><circle cx="12" cy="12" r="10" /></svg>
                 </span>
-                <strong>No pending subject proposals</strong>
+                <strong>No pending class requests</strong>
                 <span>New faculty submissions will appear here.</span>
               </div>
             ) : (
@@ -396,12 +396,12 @@ export default function AdminSubjectApprovals() {
             <div className="adm-approvals-section-heading">
               <div className="adm-approvals-heading-main">
                 <span className="adm-approvals-section-icon" aria-hidden="true">✓</span>
-                <h2>Approved subjects</h2>
+                <h2>Approved classes</h2>
                 {!loading && <span className="adm-approvals-count">{approvedSubjects.length}</span>}
               </div>
             </div>
-            {loading ? <div className="adm-approvals-loading">Loading approved subjects...</div> : approvedSubjects.length === 0 ? (
-              <div className="adm-approvals-empty"><strong>No active approved subjects</strong><span>Approved classes will appear here for archiving.</span></div>
+            {loading ? <div className="adm-approvals-loading">Loading approved classes...</div> : approvedSubjects.length === 0 ? (
+              <div className="adm-approvals-empty"><strong>No active approved classes</strong><span>Approved classes will appear here for archiving.</span></div>
             ) : (
               <div className="adm-approvals-list">
                 {approvedSubjects.map(subject => (
@@ -418,7 +418,7 @@ export default function AdminSubjectApprovals() {
                     </div>
                     <div className="adm-approvals-actions">
                       <button type="button" className="adm-approvals-action is-archive" onClick={() => handleArchive(subject)} disabled={busyId !== null}>
-                        {busyId === subject.id ? <><span className="adm-approvals-spinner" />Archiving...</> : 'Archive subject'}
+                        {busyId === subject.id ? <><span className="adm-approvals-spinner" />Archiving...</> : 'Archive class'}
                       </button>
                     </div>
                   </article>
@@ -431,12 +431,12 @@ export default function AdminSubjectApprovals() {
             <div className="adm-approvals-section-heading">
               <div className="adm-approvals-heading-main">
                 <span className="adm-approvals-section-icon" aria-hidden="true">⌑</span>
-                <h2>Archived subjects</h2>
+                <h2>Archived classes</h2>
                 {!loading && <span className="adm-approvals-count">{archivedSubjects.length}</span>}
               </div>
             </div>
-            {loading ? <div className="adm-approvals-loading">Loading archived subjects...</div> : archivedSubjects.length === 0 ? (
-              <div className="adm-approvals-empty"><strong>No archived subjects</strong><span>Archived subjects remain available here for reference.</span></div>
+            {loading ? <div className="adm-approvals-loading">Loading archived classes...</div> : archivedSubjects.length === 0 ? (
+              <div className="adm-approvals-empty"><strong>No archived classes</strong><span>Archived classes remain available here for reference.</span></div>
             ) : (
               <div className="adm-approvals-list">
                 {archivedSubjects.map(subject => (

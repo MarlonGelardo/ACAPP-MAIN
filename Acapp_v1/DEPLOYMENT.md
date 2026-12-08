@@ -18,6 +18,8 @@ Set the API environment variables shown in the backend `.env.example` on the API
 
 Set `Cors__AllowedOrigins__0` to `https://acappmain.vercel.app` (the frontend origin, without a path or trailing slash). Production API startup now requires at least one configured CORS origin. Localhost origins are used automatically only in Development.
 
+For the Messages AI assistant, create an API key in OpenRouter and set `OpenRouter__ApiKey` in the API host's secret/environment settings. Optionally set `OpenRouter__Model` (default: `openai/gpt-4o-mini`). Never add the OpenRouter key to Vercel frontend variables or browser code. The assistant endpoint requires a signed-in Student, Faculty, or Admin account and limits each account to 20 requests per minute.
+
 Use HTTPS for both the website and API. Configure `GoogleOAuth__RedirectUri` to the exact production callback URL and add that same URL to the Google OAuth client's authorized redirect URIs. Set `GoogleOAuth__FrontendSettingsUrl` to `https://acappmain.vercel.app/admin/settings`. Reconnect the Gmail sender after deploying.
 
 Persist `DataProtection__KeysPath` across API restarts so the encrypted Gmail refresh token remains decryptable. Create the configured backup directory and grant both the API process and SQL Server service account the required access.

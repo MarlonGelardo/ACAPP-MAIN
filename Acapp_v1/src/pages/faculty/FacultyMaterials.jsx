@@ -902,7 +902,7 @@ export default function FacultyMaterials() {
             <h3 className="fac-mat-empty-title">No materials yet</h3>
             <p className="fac-mat-empty-desc">
               {approvedSubjects.length 
-                ? 'Upload a file to share it with students enrolled in one of your approved subjects.' 
+                ? 'Upload a file to share it with students enrolled in one of your approved classes.'
                 : 'An approved subject is required before you can attach learning materials.'}
             </p>
           </div>

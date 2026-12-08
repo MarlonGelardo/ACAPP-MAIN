@@ -660,7 +660,7 @@ const quickActions = [
 
 const adminServices = [
   { label: 'User Management',      route: '/admin/users',    icon: 'users',     note: 'Accounts and access' },
-  { label: 'Subject Approvals',    route: '/admin/subjects', icon: 'clipboard', note: 'Review proposals' },
+  { label: 'Class Approvals',      route: '/admin/subjects', icon: 'clipboard', note: 'Review class requests' },
   { label: 'Roles & Permissions',  route: '/admin/roles',    icon: 'shield',    note: 'Who can do what' },
   { label: 'Administration Tools', route: '/admin/tools',    icon: 'sliders',   note: 'System utilities' },
 ];
@@ -995,7 +995,7 @@ export default function AdminDashboard() {
             <button type="button" className="adm-dash-alert" onClick={() => navigate('/admin/subjects')}>
               <span className="adm-dash-alert-icon"><Icon name="clipboard" size={20} /></span>
               <span className="adm-dash-alert-text">
-                <strong>{pendingCount} {pendingCount === 1 ? 'subject proposal needs' : 'subject proposals need'} your review</strong>
+                <strong>{pendingCount} {pendingCount === 1 ? 'class request needs' : 'class requests need'} your review</strong>
                 <small>Faculty are waiting for approval</small>
               </span>
               <Icon name="arrowRight" size={18} strokeWidth={2.5} className="adm-dash-alert-arrow" />
@@ -1017,7 +1017,7 @@ export default function AdminDashboard() {
               onClick={() => navigate('/admin/users')}
             />
             <InsightCard
-              tone="amber" icon="clipboard" label="Pending subjects" delay={520}
+              tone="amber" icon="clipboard" label="Pending classes" delay={520}
               value={loading ? '—' : pendingCount}
               chip="Awaiting review"
               onClick={() => navigate('/admin/subjects')}

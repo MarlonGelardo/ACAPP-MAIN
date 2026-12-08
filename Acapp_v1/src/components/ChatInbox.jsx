@@ -13,6 +13,7 @@ import {
   markConversationRead,
   openDirectConversation,
   openGroupConversation,
+  sendAssistantChatMessage,
   sendChatAttachment,
   sendChatMessage,
 } from '../services/chatService';
@@ -215,6 +216,7 @@ export default function ChatInbox({ role, nav }) {
   const [groups, setGroups] = useState([]);
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [assistantMessages, setAssistantMessages] = useState([]);
   const currentUserId = getTokenUserId();
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -406,10 +408,10 @@ export default function ChatInbox({ role, nav }) {
   }, [currentUserId, loadMessages, refreshConversations]);
 
   useEffect(() => {
-    if (view === 'thread' && messages.length) {
+    if ((view === 'thread' && messages.length) || (view === 'assistant' && assistantMessages.length)) {
       messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
-  }, [messages.length, view]);
+  }, [assistantMessages.length, messages.length, view]);
 
   const visibleConversations = useMemo(() => conversations.filter(conversation => {
     const isGroup = conversation.type === 'Group';
@@ -458,13 +460,36 @@ export default function ChatInbox({ role, nav }) {
     }
   }
 
+  function openAssistant() {
+    setView('assistant');
+    setActiveConversation(null);
+    setMessages([]);
+    setMessageText('');
+    setAttachment(null);
+    setError('');
+  }
+
   async function handleSend(event) {
     event.preventDefault();
     const text = messageText.trim();
-    if ((!text && !attachment) || !activeConversation || sending) return;
+    if (view === 'assistant' ? !text || sending : (!text && !attachment) || !activeConversation || sending) return;
 
     setSending(true);
     setError('');
+    if (view === 'assistant') {
+      const nextMessages = [...assistantMessages, { role: 'user', content: text, sentAt: new Date().toISOString() }];
+      setAssistantMessages(nextMessages);
+      setMessageText('');
+      try {
+        const response = await sendAssistantChatMessage(nextMessages.slice(-20).map(({ role: messageRole, content }) => ({ role: messageRole, content })));
+        setAssistantMessages(current => [...current, { role: 'assistant', content: response.message, sentAt: new Date().toISOString() }]);
+      } catch (requestError) {
+        setError(requestError.message);
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
     try {
       const sent = attachment
         ? await sendChatAttachment(activeConversation.id, attachment, text)
@@ -507,7 +532,7 @@ export default function ChatInbox({ role, nav }) {
   }
 
   function goBack() {
-    if (view === 'thread') {
+    if (view === 'thread' || view === 'assistant') {
       setView('conversations');
       setActiveConversation(null);
       setMessages([]);
@@ -523,9 +548,10 @@ export default function ChatInbox({ role, nav }) {
 
   const activeId = activeConversation?.id;
   const isThreadOpen = view === 'thread' && activeConversation;
-  const composer = isThreadOpen ? (
+  const isAssistantOpen = view === 'assistant';
+  const composer = isThreadOpen || isAssistantOpen ? (
     <form className="chat-inbox-composer" style={s.composer} onSubmit={handleSend}>
-      <label className="chat-inbox-attach-button" style={s.attachButton} title="Attach a file">
+      {isThreadOpen && <label className="chat-inbox-attach-button" style={s.attachButton} title="Attach a file">
         <input
           ref={attachmentInputRef}
           type="file"
@@ -546,13 +572,13 @@ export default function ChatInbox({ role, nav }) {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
         </svg>
-      </label>
+      </label>}
       <div className="chat-inbox-composer-fields" style={s.composerFields}>
         {attachment && <span style={s.attachmentChip}>{attachment.name}</span>}
         <textarea
           className="chat-inbox-message-input"
           style={s.messageInput}
-          placeholder="Message..."
+          placeholder={isAssistantOpen ? 'Ask ACAPP Assistant...' : 'Message...'}
           value={messageText}
           maxLength={4000}
           rows={1}
@@ -575,17 +601,30 @@ export default function ChatInbox({ role, nav }) {
     </form>
   ) : null;
 
+  const assistantEntry = (
+    <button className="chat-inbox-contact-row" style={{ ...s.contactRow, ...s.assistantEntry }} onClick={openAssistant}>
+      <div className="chat-inbox-avatar" style={{ ...s.avatar, ...s.assistantAvatar }} aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z"/></svg>
+      </div>
+      <span style={s.conversationContent}>
+        <span style={s.conversationTitle}>ACAPP Assistant</span>
+        <span style={s.conversationMeta}>Ask a question or get study help</span>
+      </span>
+      <span className="chat-inbox-start-link" style={s.startLink}>Chat</span>
+    </button>
+  );
+
   return (
     <PhoneShell nav={nav}>
       <style>{CHAT_INBOX_THEME_CSS}</style>
-      <div style={s.page} className={`chat-inbox-page is-${view}`}>
+      <div style={s.page} className={`chat-inbox-page is-${view}${view === 'assistant' ? ' is-thread' : ''}`}>
         <div style={s.header} className="chat-inbox-header">
-          <button style={s.backButton} onClick={goBack} aria-label={view === 'thread' || view === 'new' ? 'Back to inbox' : 'Back to dashboard'}>
+          <button style={s.backButton} onClick={goBack} aria-label={view === 'thread' || view === 'assistant' || view === 'new' ? 'Back to inbox' : 'Back to dashboard'}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <div style={s.headerTitleWrap}>
-            <h1 className="chat-inbox-mobile-title" style={s.title}>{view === 'thread' ? activeConversation?.title : view === 'new' ? 'New chat' : 'Messages'}</h1>
-            <h1 className="chat-inbox-desktop-title" style={s.title}>{view === 'new' ? 'New chat' : 'Messages'}</h1>
+            <h1 className="chat-inbox-mobile-title" style={s.title}>{view === 'thread' ? activeConversation?.title : view === 'assistant' ? 'ACAPP Assistant' : view === 'new' ? 'New chat' : 'Messages'}</h1>
+            <h1 className="chat-inbox-desktop-title" style={s.title}>{view === 'new' ? 'New chat' : view === 'assistant' ? 'ACAPP Assistant' : 'Messages'}</h1>
             {view === 'conversations' && (
               <p className="chat-inbox-subtitle" style={s.subtitle}>
                 {role === 'Admin' ? 'Direct messages with active accounts' : 'Student and faculty conversations'}
@@ -620,6 +659,7 @@ export default function ChatInbox({ role, nav }) {
               />
             </div>
             <div style={s.newChatList} className="chat-inbox-new-chat-list">
+              {assistantEntry}
               {loadingContacts ? <p style={s.empty}>Loading eligible contacts...</p> : (
                 <>
                   <p className="chat-inbox-list-section-title" style={s.listSectionTitle}>DIRECT MESSAGES</p>
@@ -669,9 +709,9 @@ export default function ChatInbox({ role, nav }) {
         )}
 
         {view !== 'new' && (
-          <div className={`chat-inbox-workspace${view === 'thread' ? ' is-thread-open' : ''}`}>
+          <div className={`chat-inbox-workspace${view === 'thread' || view === 'assistant' ? ' is-thread-open' : ''}`}>
             <section className="chat-inbox-people" aria-label="Conversations">
-              <div className={`chat-inbox-controls${view === 'thread' ? ' is-thread-open' : ''}`}>
+              <div className={`chat-inbox-controls${view === 'thread' || view === 'assistant' ? ' is-thread-open' : ''}`}>
                 <div style={s.searchBox} className="chat-inbox-search">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                   <input
@@ -695,6 +735,7 @@ export default function ChatInbox({ role, nav }) {
                   ))}
                 </div>
               </div>
+              {assistantEntry}
               {loadingConversations ? <p style={s.empty}>Loading conversations...</p> : visibleConversations.length ? (
                 <div style={s.conversationList} className="chat-inbox-conversation-list">
                   {visibleConversations.map(conversation => {
@@ -815,6 +856,54 @@ export default function ChatInbox({ role, nav }) {
                   </div>
                   {composer}
                 </>
+              ) : isAssistantOpen ? (
+                <>
+                  <div className="chat-inbox-thread-heading">
+                    <div className="chat-inbox-thread-identity">
+                      <div className="chat-inbox-avatar chat-inbox-thread-avatar" style={s.assistantAvatar} aria-hidden="true">
+                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z"/></svg>
+                      </div>
+                      <div className="chat-inbox-thread-copy">
+                        <h2>ACAPP Assistant</h2>
+                        <p>AI study and app helper</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="chat-inbox-thread-notice" style={s.threadNotice}>
+                    <span style={s.threadType}>OpenRouter AI</span>
+                    <span style={s.threadLive}>Avoid sharing passwords or private account details</span>
+                  </div>
+                  <div style={s.thread} className="chat-inbox-thread">
+                    {assistantMessages.length === 0 && (
+                      <div className="chat-inbox-empty-thread" style={s.emptyThread}>
+                        <div style={{ ...s.emptyAvatar, ...s.assistantAvatar }} aria-hidden="true">
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z"/></svg>
+                        </div>
+                        <p style={s.emptyTitle}>What can I help with?</p>
+                        <p style={s.emptyText}>Ask for help understanding a topic, planning study time, or finding your way around ACAPP.</p>
+                      </div>
+                    )}
+                    {assistantMessages.map((message, index) => {
+                      const outgoing = message.role === 'user';
+                      const previousMessage = assistantMessages[index - 1];
+                      const showDate = !previousMessage || formatMessageDate(previousMessage.sentAt) !== formatMessageDate(message.sentAt);
+                      return (
+                        <div key={`${message.role}-${index}`}>
+                          {showDate && <p className="chat-inbox-date-divider" style={s.dateDivider}>{formatMessageDate(message.sentAt)}</p>}
+                          <div style={{ ...s.messageRow, ...(outgoing ? s.outgoingRow : {}) }}>
+                            <div className={`chat-inbox-message-bubble${outgoing ? ' is-outgoing' : ''}`} style={{ ...s.messageBubble, ...(outgoing ? s.outgoingBubble : {}) }}>
+                              <p className="chat-inbox-message-body" style={{ ...s.messageBody, ...(outgoing ? s.outgoingText : {}) }}>{message.content}</p>
+                              <p className="chat-inbox-message-meta" style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {sending && <p style={s.assistantTyping}>ACAPP Assistant is thinking…</p>}
+                    <div ref={messageEndRef} />
+                  </div>
+                  {composer}
+                </>
               ) : view === 'thread' ? (
                 <p style={s.empty}>This conversation is no longer available to your account.</p>
               ) : (
@@ -856,6 +945,8 @@ const s = {
   conversationRow: { width: '100%', display: 'flex', alignItems: 'center', gap: '11px', padding: '12px', border: 'none', borderBottom: '1px solid #f1f5f9', backgroundColor: '#fff', textAlign: 'left', cursor: 'pointer' },
   selectedConversationRow: { backgroundColor: '#eff6ff' },
   avatar: { width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', backgroundColor: '#dbeafe', color: '#1d4ed8', fontSize: '12px', fontWeight: '700', flexShrink: 0 },
+  assistantAvatar: { backgroundColor: '#e9eaff', color: '#5b4ddd' },
+  assistantEntry: { borderRadius: '10px', padding: '10px', margin: '0 0 6px', background: 'linear-gradient(105deg, #f5f4ff, #fff)' },
   groupAvatar: { backgroundColor: '#eff6ff' },
   conversationContent: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' },
   conversationTop: { display: 'flex', alignItems: 'center', gap: '7px' },
@@ -898,6 +989,7 @@ const s = {
   emptyCard: { backgroundColor: '#fff', borderRadius: '14px', padding: '24px 18px', textAlign: 'center', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   emptyTitle: { fontSize: '14px', fontWeight: '700', color: '#0f1419', margin: '0 0 5px' },
   emptyText: { maxWidth: '280px', fontSize: '12px', lineHeight: '1.5', color: '#64748b', margin: '0 auto 12px' },
+  assistantTyping: { alignSelf: 'flex-start', margin: '5px 0 10px', padding: '8px 11px', borderRadius: '12px', backgroundColor: '#fff', color: '#64748b', fontSize: '11px' },
   emptySmall: { fontSize: '11px', color: '#94a3b8', margin: '8px 0 12px' },
   emptyAction: { padding: '9px 14px', border: 'none', borderRadius: '9px', backgroundColor: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: '700', cursor: 'pointer' },
   composer: { width: '100%', display: 'flex', alignItems: 'flex-end', gap: '8px', padding: '9px 12px', backgroundColor: '#fff', boxSizing: 'border-box' },

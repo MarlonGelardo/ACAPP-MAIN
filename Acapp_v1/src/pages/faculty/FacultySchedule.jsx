@@ -231,7 +231,7 @@ export default function FacultySchedule() {
           <div className="faculty-schedule-message">
             <span className="faculty-schedule-message-icon"><Icon name="book" size={26} /></span>
             <h2>No approved classes yet</h2>
-            <p>Once your subject proposals are approved, your class schedule will appear here.</p>
+            <p>Once your class requests are approved, your teaching schedule will appear here.</p>
             <button type="button" onClick={() => navigate('/faculty/classes')}>
               Manage subjects <Icon name="arrowRight" size={15} strokeWidth={2.5} />
             </button>
@@ -341,7 +341,7 @@ export default function FacultySchedule() {
                 <div className="faculty-schedule-empty" key={`e-${selectedDayIndex}`}>
                   <span className="faculty-schedule-empty-icon" aria-hidden="true"><Icon name="sun" size={22} /></span>
                   <h3>No classes scheduled</h3>
-                  <p>You have no approved subjects listed for {selectedDay}.</p>
+                  <p>You have no approved classes listed for {selectedDay}.</p>
                   {nextClassDay !== null && (
                     <button type="button" className="faculty-schedule-link is-solid" onClick={() => pickDay(nextClassDay)}>
                       Jump to {WEEK_DAYS[nextClassDay]} <Icon name="arrowRight" size={14} strokeWidth={2.5} />

@@ -278,7 +278,7 @@ function AdminPulse() {
             </article>
             <article className="adm-pulse-stat" style={{ '--ap-tone': '#d99019', '--ap-icon-bg': '#fff3d8', '--ap-delay': '140ms' }}>
               <div className="adm-pulse-stat-top">
-                <span className="adm-pulse-stat-label">PENDING SUBJECTS</span>
+                <span className="adm-pulse-stat-label">PENDING CLASSES</span>
                 <span className="adm-pulse-stat-icon" aria-hidden="true">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h8l4 4v14H4V3z" /><path d="M8 12h8m-8 4h8m-8-8h3" /></svg>
                 </span>
@@ -401,7 +401,7 @@ function AdminPulse() {
             <div className="adm-pulse-card">
               <div className="adm-pulse-actions">
                 {[
-                  { label: 'Review pending subjects', route: '/admin/subjects' },
+                  { label: 'Review class requests', route: '/admin/subjects' },
                   { label: 'User reports', route: '/admin/logs' },
                   { label: 'Export report', route: '/admin/logs' },
                   { label: 'Config alerts', route: '/admin/settings' },

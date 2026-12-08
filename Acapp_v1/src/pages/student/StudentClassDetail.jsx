@@ -98,7 +98,7 @@ export default function StudentClassDetail() {
           <div style={{ position: 'relative', zIndex: 1 }}>
             <p style={s.heroEyebrow}>Class Overview</p>
             <h1 style={s.heroTitle}>{subject ? subject.code : 'Class details'}</h1>
-            <p style={s.heroSub}>Your enrolled subject details and records.</p>
+            <p style={s.heroSub}>Your class details and records.</p>
           </div>
         </div>
 

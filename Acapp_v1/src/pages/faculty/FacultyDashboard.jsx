@@ -481,7 +481,7 @@ export default function FacultyDashboard() {
         title: `Subject ${subject.status.toLowerCase()} · ${subject.code}`,
         description: subject.status === 'Approved'
           ? `${subject.name} is approved and ready for your class.`
-          : subject.reviewNote || `${subject.name} was not approved. Review the subject proposal.`,
+          : subject.reviewNote || `${subject.name} was not approved. Review the class request.`,
         at: subject.reviewedAt,
         route: '/faculty/classes',
         state: { subjectId: subject.id },

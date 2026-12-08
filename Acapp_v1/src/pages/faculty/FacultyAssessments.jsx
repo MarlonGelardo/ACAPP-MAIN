@@ -1094,8 +1094,8 @@ export default function FacultyAssessments({ assessmentType }) {
         {!formOpen && (
           <p className="fac-assess-subtitle">
             {tab === 'Exams'
-              ? 'Publish exam schedules to students enrolled in your approved subjects.'
-              : 'Publish schoolwork to students enrolled in your approved subjects.'}
+              ? 'Publish exam schedules to students enrolled in your approved classes.'
+              : 'Publish schoolwork to students enrolled in your approved classes.'}
           </p>
         )}
 
