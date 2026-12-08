@@ -940,7 +940,7 @@ export default function AdminDashboard() {
 
             <div className="adm-dash-hero-inner">
               <div className="adm-dash-hero-top">
-                <span className="adm-dash-badge"><Icon name="shield" size={15} /> Administrator workspace</span>
+                <span className="adm-dash-badge"><Icon name="shield" size={15} /> ADMINISTRATOR WORKSPACE</span>
                 <div className="adm-dash-hero-status">
                   <button
                     type="button"
