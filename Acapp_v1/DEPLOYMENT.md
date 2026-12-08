@@ -7,7 +7,7 @@ The frontend is a Vite React app. The API is an ASP.NET Core .NET 10 app. They m
 Set `VITE_API_URL` in the frontend hosting build environment to the API URL ending in `/api`, for example:
 
 ```text
-VITE_API_URL=https://api.example.com/api
+VITE_API_URL=https://YOUR_API_HOST/api
 ```
 
 Then build the frontend with `npm ci` and `npm run build`. Publish the generated `dist` directory. Vite embeds this value at build time, so rebuild after changing it.
@@ -16,9 +16,9 @@ Then build the frontend with `npm ci` and `npm run build`. Publish the generated
 
 Set the API environment variables shown in the backend `.env.example` on the API host. Keep database credentials, JWT secret, and Google OAuth client secret server-side; never put them in the frontend variables.
 
-Set `Cors__AllowedOrigins__0` to the frontend origin only, without a path or trailing slash, for example `https://app.example.com`. Production API startup now requires at least one configured CORS origin. Localhost origins are used automatically only in Development.
+Set `Cors__AllowedOrigins__0` to `https://acappmain.vercel.app` (the frontend origin, without a path or trailing slash). Production API startup now requires at least one configured CORS origin. Localhost origins are used automatically only in Development.
 
-Use HTTPS for both the website and API. Configure `GoogleOAuth__RedirectUri` to the exact production callback URL and add that same URL to the Google OAuth client's authorized redirect URIs. `GoogleOAuth__FrontendSettingsUrl` should point to the admin Gmail settings page on the deployed frontend. Reconnect the Gmail sender after deploying.
+Use HTTPS for both the website and API. Configure `GoogleOAuth__RedirectUri` to the exact production callback URL and add that same URL to the Google OAuth client's authorized redirect URIs. Set `GoogleOAuth__FrontendSettingsUrl` to `https://acappmain.vercel.app/admin/settings`. Reconnect the Gmail sender after deploying.
 
 Persist `DataProtection__KeysPath` across API restarts so the encrypted Gmail refresh token remains decryptable. Create the configured backup directory and grant both the API process and SQL Server service account the required access.
 
