@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
 import { useConfirm } from '../../components/useConfirm';
-import { getPendingSubjects, reviewSubject } from '../../services/subjectService';
+import { archiveSubject, getAdminSubjects, getPendingSubjects, reviewSubject } from '../../services/subjectService';
 
 const ADMIN_SUBJECT_APPROVALS_CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap');
@@ -114,6 +114,7 @@ const ADMIN_SUBJECT_APPROVALS_CSS = `
   .adm-approvals-action.is-approve { border: 0; background: linear-gradient(118deg, #047857, #10b981); box-shadow: 0 7px 15px -8px rgba(5, 150, 105, 0.65); color: #fff; }
   .adm-approvals-action.is-reject { border: 1px solid #fecaca; background: #fff; color: #dc2626; }
   .adm-approvals-action.is-reject:hover:not(:disabled) { background: #fff5f5; }
+  .adm-approvals-action.is-archive { grid-column: 1 / -1; border: 1px solid #d8def0; background: #f8faff; color: #3546a8; }
   .adm-approvals-empty { display: flex; flex-direction: column; align-items: center; padding: 30px 18px; border: 2px dashed #cfdeee; border-radius: var(--aa-radius); background: rgba(255, 255, 255, 0.76); text-align: center; }
   .adm-approvals-empty-icon { display: grid; width: 48px; height: 48px; margin-bottom: 11px; place-items: center; border-radius: 14px; background: #dcf5ea; color: #059669; }
   .adm-approvals-empty strong { color: var(--aa-ink); font-size: 12px; font-weight: 800; }
@@ -152,6 +153,8 @@ export default function AdminSubjectApprovals() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [subjects, setSubjects] = useState([]);
+  const [approvedSubjects, setApprovedSubjects] = useState([]);
+  const [archivedSubjects, setArchivedSubjects] = useState([]);
   const [notes, setNotes] = useState({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -165,9 +168,15 @@ export default function AdminSubjectApprovals() {
       if (refreshing) return;
       refreshing = true;
       try {
-        const data = await getPendingSubjects();
+        const [data, approved, archived] = await Promise.all([
+          getPendingSubjects(),
+          getAdminSubjects('Approved'),
+          getAdminSubjects('Archived'),
+        ]);
         if (active) {
           setSubjects(data);
+          setApprovedSubjects(approved);
+          setArchivedSubjects(archived);
           setError('');
         }
       } catch (requestError) {
@@ -205,6 +214,32 @@ export default function AdminSubjectApprovals() {
       await reviewSubject(subject.id, status, notes[subject.id] || '');
       setSubjects(current => current.filter(item => item.id !== subject.id));
       setFeedback(`${subject.code} · ${subject.name} ${status.toLowerCase()}.`);
+    } catch (requestError) {
+      setError(requestError.message);
+      if (status === 'Approved' && requestError.status === 409) {
+        setNotes(current => ({ ...current, [subject.id]: requestError.message }));
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleArchive(subject) {
+    const confirmed = await confirm({
+      title: 'Archive approved subject?',
+      message: `Archive ${subject.code} · ${subject.name}? It will leave active student schedules, while existing records are retained.`,
+      confirmLabel: 'Archive subject',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
+    setBusyId(subject.id);
+    setError('');
+    setFeedback('');
+    try {
+      await archiveSubject(subject.id);
+      setApprovedSubjects(current => current.filter(item => item.id !== subject.id));
+      setArchivedSubjects(current => [...current, { ...subject, status: 'Archived' }]);
+      setFeedback(`${subject.code} · ${subject.name} archived. Existing records were retained.`);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -350,6 +385,68 @@ export default function AdminSubjectApprovals() {
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                         Reject
                       </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="adm-approvals-section">
+            <div className="adm-approvals-section-heading">
+              <div className="adm-approvals-heading-main">
+                <span className="adm-approvals-section-icon" aria-hidden="true">✓</span>
+                <h2>Approved subjects</h2>
+                {!loading && <span className="adm-approvals-count">{approvedSubjects.length}</span>}
+              </div>
+            </div>
+            {loading ? <div className="adm-approvals-loading">Loading approved subjects...</div> : approvedSubjects.length === 0 ? (
+              <div className="adm-approvals-empty"><strong>No active approved subjects</strong><span>Approved classes will appear here for archiving.</span></div>
+            ) : (
+              <div className="adm-approvals-list">
+                {approvedSubjects.map(subject => (
+                  <article className="adm-approvals-card" key={subject.id}>
+                    <div className="adm-approvals-card-top">
+                      <p className="adm-approvals-code">{subject.code} · Section {subject.section}</p>
+                      <span className="adm-approvals-pending" style={{ background: '#e9f8ef', color: '#16804a' }}>Approved · {subject.studentCount} students</span>
+                    </div>
+                    <h3 className="adm-approvals-name">{subject.name}</h3>
+                    <div className="adm-approvals-meta">
+                      <div className="adm-approvals-meta-item"><span className="adm-approvals-meta-label">Faculty</span><span className="adm-approvals-meta-value">{subject.facultyName} · {subject.facultyEmail}</span></div>
+                      <div className="adm-approvals-meta-item"><span className="adm-approvals-meta-label">Schedule</span><span className="adm-approvals-meta-value">{subject.schedule}</span></div>
+                      <div className="adm-approvals-meta-item"><span className="adm-approvals-meta-label">Room</span><span className="adm-approvals-meta-value">{subject.room}</span></div>
+                    </div>
+                    <div className="adm-approvals-actions">
+                      <button type="button" className="adm-approvals-action is-archive" onClick={() => handleArchive(subject)} disabled={busyId !== null}>
+                        {busyId === subject.id ? <><span className="adm-approvals-spinner" />Archiving...</> : 'Archive subject'}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="adm-approvals-section">
+            <div className="adm-approvals-section-heading">
+              <div className="adm-approvals-heading-main">
+                <span className="adm-approvals-section-icon" aria-hidden="true">⌑</span>
+                <h2>Archived subjects</h2>
+                {!loading && <span className="adm-approvals-count">{archivedSubjects.length}</span>}
+              </div>
+            </div>
+            {loading ? <div className="adm-approvals-loading">Loading archived subjects...</div> : archivedSubjects.length === 0 ? (
+              <div className="adm-approvals-empty"><strong>No archived subjects</strong><span>Archived subjects remain available here for reference.</span></div>
+            ) : (
+              <div className="adm-approvals-list">
+                {archivedSubjects.map(subject => (
+                  <article className="adm-approvals-card" key={subject.id}>
+                    <div className="adm-approvals-card-top"><p className="adm-approvals-code">{subject.code} · Section {subject.section}</p><span className="adm-approvals-pending">Archived</span></div>
+                    <h3 className="adm-approvals-name">{subject.name}</h3>
+                    <div className="adm-approvals-meta">
+                      <div className="adm-approvals-meta-item"><span className="adm-approvals-meta-label">Faculty</span><span className="adm-approvals-meta-value">{subject.facultyName}</span></div>
+                      <div className="adm-approvals-meta-item"><span className="adm-approvals-meta-label">Schedule</span><span className="adm-approvals-meta-value">{subject.schedule}</span></div>
+                      <div className="adm-approvals-meta-item"><span className="adm-approvals-meta-label">Room</span><span className="adm-approvals-meta-value">{subject.room}</span></div>
                     </div>
                   </article>
                 ))}

@@ -55,6 +55,7 @@ const KIND_COLORS = {
   Exam: '#d97706',
   Assignment: '#7c3aed',
   Submission: '#2563eb',
+  Subject: '#0d9488',
 };
 
 /* =====================================================
@@ -468,6 +469,20 @@ export default function FacultyDashboard() {
   ];
 
   const notificationItems = useMemo(() => [
+    ...(subjects || []).flatMap((subject) => {
+      if (!['Approved', 'Rejected'].includes(subject.status) || !subject.reviewedAt) return [];
+      return [{
+        id: `subject-review-${subject.id}-${subject.reviewedAt}`,
+        kind: 'Subject',
+        title: `Subject ${subject.status.toLowerCase()} · ${subject.code}`,
+        description: subject.status === 'Approved'
+          ? `${subject.name} is approved and ready for your class.`
+          : subject.reviewNote || `${subject.name} was not approved. Review the subject proposal.`,
+        at: subject.reviewedAt,
+        route: '/faculty/classes',
+        state: { subjectId: subject.id },
+      }];
+    }),
     ...(assignments || []).flatMap((assignment) => assignment.latestSubmissionAt ? [{
       id: `sub-${assignment.id}`,
       kind: 'Submission',
@@ -476,7 +491,7 @@ export default function FacultyDashboard() {
       at: assignment.latestSubmissionAt,
       route: '/faculty/assignments',
     }] : []),
-  ], [assignments]);
+  ], [assignments, subjects]);
 
   /* ---------- upcoming academic activity ---------- */
   const upcoming = useMemo(() => {

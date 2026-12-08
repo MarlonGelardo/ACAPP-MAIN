@@ -1094,8 +1094,9 @@ export default function FacultyAssessments({ assessmentType }) {
               </label>
               
               <label className="fac-assess-field">
-                <span>Due Date and Time</span>
+                <span>Submission Closing Date and Time</span>
                 <input className="fac-assess-input" type="datetime-local" value={assignmentForm.dueAt} onChange={e => setAssignmentForm(c => ({ ...c, dueAt: e.target.value }))} required />
+                <small>Students can submit or replace their work until this exact time.</small>
               </label>
 
               <label className="fac-assess-field">

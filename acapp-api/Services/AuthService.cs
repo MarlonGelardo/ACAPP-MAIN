@@ -104,14 +104,17 @@ public class AuthService : IAuthService
         var email = request.Email.Trim();
         var normalizedEmail = email.ToLowerInvariant();
         var username = request.Username.Trim();
-        var existingUser = await _DbContext.Users.FirstOrDefaultAsync(
-            user => user.Email.ToLower() == normalizedEmail || user.Username == username,
+        var emailInUse = await _DbContext.Users.AnyAsync(
+            user => user.Email.ToLower() == normalizedEmail,
             cancellationToken);
+        if (emailInUse)
+            throw new ArgumentException("Email already in use.");
 
-        if (existingUser != null)
-        {
-            throw new ArgumentException("Email or username already exists");
-        }
+        var usernameInUse = await _DbContext.Users.AnyAsync(
+            user => user.Username.ToLower() == username.ToLower(),
+            cancellationToken);
+        if (usernameInUse)
+            throw new ArgumentException("Username already in use.");
 
         if (!await _registrationEmailVerificationService.TryConsumeCodeAsync(
                 email,

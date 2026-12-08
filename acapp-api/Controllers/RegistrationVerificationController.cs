@@ -33,6 +33,10 @@ public sealed class RegistrationVerificationController(
             Response.Headers.RetryAfter = exception.RetryAfterSeconds.ToString();
             return StatusCode(StatusCodes.Status429TooManyRequests, new { message = exception.Message });
         }
+        catch (RegistrationEmailAlreadyInUseException exception)
+        {
+            return Conflict(new { message = exception.Message });
+        }
         catch (EmailDeliveryException exception)
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = exception.Message });

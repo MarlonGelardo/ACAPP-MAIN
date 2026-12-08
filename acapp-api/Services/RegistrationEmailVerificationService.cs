@@ -21,7 +21,7 @@ public sealed class RegistrationEmailVerificationService(
             .AnyAsync(user => user.Email.ToLower() == normalizedEmail, cancellationToken);
 
         if (accountExists)
-            return;
+            throw new RegistrationEmailAlreadyInUseException();
 
         var now = DateTime.UtcNow;
         await db.EmailVerificationCodes
@@ -90,4 +90,9 @@ public sealed class RegistrationEmailVerificationService(
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+}
+
+public sealed class RegistrationEmailAlreadyInUseException : Exception
+{
+    public RegistrationEmailAlreadyInUseException() : base("Email already in use.") { }
 }

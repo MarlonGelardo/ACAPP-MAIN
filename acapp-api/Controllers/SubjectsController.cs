@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using acapp_api.Hubs;
 using acapp_api.Data;
 using acapp_api.Models;
+using acapp_api.Services;
 using dotnet8_acapp_api.DTOs.Incoming;
 using dotnet8_acapp_api.DTOs.Outcoming;
 using Microsoft.AspNetCore.Authorization;
@@ -280,6 +281,48 @@ public class SubjectsController : ControllerBase
         return Ok(ToDto(subject, faculty));
     }
 
+    [HttpGet("admin/{status}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAdminSubjects(string status)
+    {
+        var admin = await GetCurrentUserAsync("Admin");
+        if (admin == null) return Forbid();
+
+        if (!status.Equals("Approved", StringComparison.OrdinalIgnoreCase)
+            && !status.Equals("Archived", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { message = "Status must be Approved or Archived." });
+
+        var normalizedStatus = status.Equals("Approved", StringComparison.OrdinalIgnoreCase) ? "Approved" : "Archived";
+        var subjects = await _db.Subjects.AsNoTracking()
+            .Where(subject => subject.Status == normalizedStatus)
+            .OrderBy(subject => subject.Code)
+            .ThenBy(subject => subject.Section)
+            .Select(AdminSubjectDto())
+            .ToListAsync();
+
+        return Ok(subjects);
+    }
+
+    [HttpPut("{subjectId:int}/archive")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ArchiveSubject(int subjectId)
+    {
+        var admin = await GetCurrentUserAsync("Admin");
+        if (admin == null) return Forbid();
+
+        var subject = await _db.Subjects.SingleOrDefaultAsync(item => item.Id == subjectId);
+        if (subject == null) return NotFound(new { message = "Subject not found." });
+        if (subject.Status != "Approved")
+            return Conflict(new { message = "Only approved subjects can be archived." });
+
+        subject.Status = "Archived";
+        subject.ReviewedAt = DateTime.UtcNow;
+        subject.ReviewedById = admin.Id;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { message = "Subject archived. Existing records were retained.", subjectId = subject.Id, subject.Status });
+    }
+
     [HttpGet("pending")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetPendingSubjects()
@@ -331,7 +374,26 @@ public class SubjectsController : ControllerBase
         if (subject.Status != "Pending")
             return Conflict(new { message = "This subject proposal has already been reviewed." });
 
-        subject.Status = status.Equals("Approved", StringComparison.OrdinalIgnoreCase) ? "Approved" : "Rejected";
+        var approving = status.Equals("Approved", StringComparison.OrdinalIgnoreCase);
+        if (approving)
+        {
+            var approvedSubjects = await _db.Subjects.AsNoTracking()
+                .Where(item => item.Status == "Approved" && item.Id != subjectId)
+                .Select(item => new SubjectDto
+                {
+                    Id = item.Id,
+                    Code = item.Code,
+                    Schedule = item.Schedule,
+                    Room = item.Room,
+                })
+                .ToListAsync();
+            var conflict = SubjectScheduleConflictService.FindConflict(
+                subject.Schedule, subject.Room, subject.Code, approvedSubjects);
+            if (conflict != null)
+                return Conflict(new { message = conflict });
+        }
+
+        subject.Status = approving ? "Approved" : "Rejected";
         subject.ReviewNote = string.IsNullOrWhiteSpace(request.ReviewNote) ? null : request.ReviewNote.Trim();
         subject.ReviewedAt = DateTime.UtcNow;
         subject.ReviewedById = admin.Id;
@@ -526,6 +588,26 @@ public class SubjectsController : ControllerBase
         FacultyEmail = faculty.Email,
         StudentCount = 0,
     };
+
+    private static System.Linq.Expressions.Expression<Func<Subject, SubjectDto>> AdminSubjectDto() =>
+        subject => new SubjectDto
+        {
+            Id = subject.Id,
+            Code = subject.Code,
+            ClassCode = subject.JoinCode,
+            Name = subject.Name,
+            Section = subject.Section,
+            Schedule = subject.Schedule,
+            Room = subject.Room,
+            Status = subject.Status,
+            ReviewNote = subject.ReviewNote,
+            CreatedAt = subject.CreatedAt,
+            ReviewedAt = subject.ReviewedAt,
+            FacultyId = subject.FacultyId,
+            FacultyName = subject.Faculty.FirstName + " " + subject.Faculty.LastName,
+            FacultyEmail = subject.Faculty.Email,
+            StudentCount = subject.Enrollments.Count,
+        };
 
     private static System.Linq.Expressions.Expression<Func<SubjectJoinRequest, SubjectJoinRequestDto>> ToJoinRequestDto() =>
         request => new SubjectJoinRequestDto

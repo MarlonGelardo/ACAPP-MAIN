@@ -1054,6 +1054,9 @@ button:focus-visible, a:focus-visible {
   gap: 16px;
 }
 
+/* Keep the open notification popover above the dashboard actions row. */
+.student-dashboard-hero-top { z-index: 3; }
+
 .student-dashboard-hero-body { align-items: flex-end; }
 .student-dashboard-hero-copy { position: relative; z-index: 1; }
 .student-dashboard-badge { margin-bottom: 0; font-size: 11px; font-weight: 700; text-transform: none; }

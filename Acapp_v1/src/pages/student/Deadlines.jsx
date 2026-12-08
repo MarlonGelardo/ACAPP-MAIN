@@ -23,7 +23,10 @@ const FILTERS = [
 ];
 
 function formatDate(value) {
-  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(value).toLocaleString([], {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  });
 }
 
 function relativeTime(value) {
@@ -117,6 +120,11 @@ export default function Deadlines() {
 
   async function handleSubmit(event, assignment) {
     event.preventDefault();
+    if (new Date(assignment.dueAt).getTime() <= Date.now()) {
+      setError(`Submissions for "${assignment.title}" are closed.`);
+      setFiles(current => ({ ...current, [assignment.id]: null }));
+      return;
+    }
     const file = files[assignment.id];
     if (!file) {
       setError('Choose a file before submitting.');
@@ -330,6 +338,7 @@ export default function Deadlines() {
                 const status = statusStyle(assignment);
                 const tone = toneColors[status.tone];
                 const isBusy = busyId === assignment.id;
+                const submissionClosed = new Date(assignment.dueAt).getTime() <= Date.now();
                 const isImportant = status.tone === 'warning' || status.tone === 'danger';
                 return (
                   <article
@@ -364,7 +373,7 @@ export default function Deadlines() {
 
                     <div style={s.dueRow}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                      <span style={s.dueText}>Due {formatDate(assignment.dueAt)}</span>
+                      <span style={s.dueText}>Submission closes {formatDate(assignment.dueAt)}</span>
                       <span style={{
                         ...s.dueBadge,
                         backgroundColor: status.tone === 'danger' ? '#fef2f2' : '#f0f9ff',
@@ -424,7 +433,9 @@ export default function Deadlines() {
                       </div>
                     )}
 
-                    <form style={s.uploadForm} onSubmit={event => handleSubmit(event, assignment)}>
+                    {submissionClosed ? (
+                      <p style={{ ...s.fileHint, color: '#b91c1c', fontWeight: 700 }}>Submission closed at the deadline.</p>
+                    ) : <form style={s.uploadForm} onSubmit={event => handleSubmit(event, assignment)}>
                       <label style={s.fileLabel}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                         <span>{assignment.isSubmitted ? 'Replace submission' : 'Upload your work'}</span>
@@ -466,7 +477,7 @@ export default function Deadlines() {
                           ? 'Replace submission'
                           : 'Submit assignment'}
                       </button>
-                    </form>
+                    </form>}
                   </article>
                 );
               })}

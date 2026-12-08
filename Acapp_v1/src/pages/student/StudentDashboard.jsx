@@ -13,7 +13,10 @@ import { formatDisplayName } from '../../utils/displayName';
 import './StudentDashboard.css';
 
 function formatDate(value) {
-  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(value).toLocaleString([], {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  });
 }
 
 export default function StudentDashboard() {
@@ -178,7 +181,7 @@ export default function StudentDashboard() {
       id: `assignment-${assignment.id}-${assignment.createdAt}`,
       kind: 'Assignment',
       title: `Assignment posted · ${assignment.title}`,
-      description: `${assignment.subjectCode} · Due ${formatDate(assignment.dueAt)}`,
+      description: `${assignment.subjectCode} · Submission closes ${formatDate(assignment.dueAt)}`,
       at: assignment.createdAt,
       route: '/student/deadlines',
       state: { subjectId: assignment.subjectId, returnTo: '/student' },
@@ -395,7 +398,7 @@ export default function StudentDashboard() {
                     >
                       <span style={s.announcementInfo}>
                         <span style={s.announcementTitle}>{assignment.title} · {assignment.subjectCode}</span>
-                        <span style={s.recordMeta}>Due {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? 'Submitted' : 'Not submitted'}</span>
+                        <span style={s.recordMeta}>Submission closes {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? 'Submitted' : 'Not submitted'}</span>
                       </span>
                     </button>
                   ))}

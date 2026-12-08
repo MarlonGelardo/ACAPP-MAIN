@@ -11,7 +11,10 @@ import { getStudentAssignments } from '../../services/assignmentService';
 import { getGradeHealth, getWeightedPercentage } from '../../utils/gradeHealth';
 
 function formatDate(value) {
-  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(value).toLocaleString([], {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  });
 }
 
 export default function StudentPulse() {
@@ -176,31 +179,23 @@ export default function StudentPulse() {
                   const sample = group.grades[0];
                   return (
                     <div key={group.key} style={s.healthRow}>
-                      <span style={s.rowInfo}><span style={s.rowTitle}>{sample.subjectCode} · {sample.subjectName}</span><span style={s.rowMeta}>{group.grades[0].semester} semester · {group.percentage.toFixed(1)}%</span></span>
+                      <span style={s.rowInfo}><span style={s.rowTitle}>{sample.subjectCode} · {sample.subjectName}</span><span style={s.rowMeta}>{group.grades[0].semester} semester</span></span>
                       <span style={{ ...s.healthPill, color: group.status.color, backgroundColor: group.status.background }}>{group.status.label}</span>
                     </div>
                   );
                 })}
+                <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid #e5edf5' }}>
+                  <p style={{ ...s.rowMeta, fontWeight: 700, marginBottom: 4 }}>Published assessment scores</p>
+                  {[...records.grades].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 10).map((score, index) => (
+                    <div key={`${score.id}-${score.updatedAt}`} style={{ ...s.healthRow, borderTopWidth: index === 0 ? 0 : 1 }}>
+                      <span style={s.rowInfo}><span style={s.rowTitle}>{score.assessmentName}</span><span style={s.rowMeta}>{score.subjectCode} · {score.subjectName} · {score.semester} semester</span></span>
+                      <strong style={{ ...s.rowTitle, whiteSpace: 'nowrap' }}>{score.score} / {score.maxScore}</strong>
+                    </div>
+                  ))}
+                </div>
               </>
             )}
             <button className="uniform-btn" style={{ ...s.viewAllBtn, marginTop: 8 }} onClick={() => navigate('/student/grades')}>View submitted grades</button>
-          </div>
-
-          <div className="animate-fade-in" style={s.card}>
-            <div style={s.cardHeaderRow}>
-              <div style={{ ...s.cardIconBubble, background: '#eff6ff' }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18M7 14l4-4 4 4 6-7" /></svg>
-              </div>
-              <p style={s.cardTitle}>Published performance scores</p>
-            </div>
-            {records.grades === null ? <p style={s.empty}>Loading scores...</p> : records.grades.length === 0 ? (
-              <p style={s.empty}>Scores published by your teachers will appear here.</p>
-            ) : [...records.grades].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 10).map((score, index) => (
-              <div key={`${score.id}-${score.updatedAt}`} style={{ ...s.healthRow, borderTopWidth: index === 0 ? 0 : 1 }}>
-                <span style={s.rowInfo}><span style={s.rowTitle}>{score.assessmentName}</span><span style={s.rowMeta}>{score.subjectCode} · {score.subjectName} · {score.semester} semester</span></span>
-                <strong style={{ ...s.rowTitle, whiteSpace: 'nowrap' }}>{score.score} / {score.maxScore}</strong>
-              </div>
-            ))}
           </div>
 
           <div className="animate-fade-in" style={s.card}>
@@ -323,7 +318,7 @@ export default function StudentPulse() {
                   >
                     <span style={s.rowInfo}>
                       <span style={s.rowTitle}>{assignment.title} · {assignment.subjectCode}</span>
-                      <span style={s.rowMeta}>Due {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? 'Submitted' : 'Not submitted'}</span>
+                      <span style={s.rowMeta}>Submission closes {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? 'Submitted' : 'Not submitted'}</span>
                     </span>
                     <span style={{ ...s.actionPill, color: '#7c3aed', backgroundColor: '#f5f3ff', borderColor: '#ddd6fe' }}>Task</span>
                   </button>

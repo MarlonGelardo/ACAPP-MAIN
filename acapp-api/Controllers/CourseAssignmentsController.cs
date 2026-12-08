@@ -170,6 +170,9 @@ public class CourseAssignmentsController : ControllerBase
                 enrollment.SubjectId == assignment.SubjectId && enrollment.StudentId == studentId.Value))
             return Forbid();
 
+        if (DateTimeOffset.UtcNow >= assignment.DueAt)
+            return Conflict(new { message = "The submission deadline has passed. This assignment is closed." });
+
         var validationError = ValidateFile(request.File, out var contentType);
         if (validationError != null) return BadRequest(new { message = validationError });
 

@@ -3,6 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
 import { useConfirm } from '../../components/useConfirm';
+import {
+  createDatabaseBackup,
+  deleteDatabaseBackup,
+  downloadDatabaseBackup,
+  getDatabaseBackups,
+  restoreDatabaseBackup,
+} from '../../services/databaseBackupService';
 
 const ADMIN_DB_CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap');
@@ -427,15 +434,6 @@ const ADMIN_DB_CSS = `
   }
 `;
 
-/* =====================================================
-   Data (unchanged)
-   ===================================================== */
-const BACKUPS = [
-  { name: 'Weekly_Complete_Backup.sql', size: '235 MB', date: 'Sep 15, 2026', type: 'Scheduled' },
-  { name: 'Pre_Update_Draft_Backup.sql', size: '112 MB', date: 'Sep 12, 2026', type: 'Manual' },
-  { name: 'System_AutoBackup_cs.sql',   size: '94 MB',  date: 'Sep 11, 2026', type: 'Scheduled' },
-];
-
 const COMMANDS = [
   { id: 'create',  label: 'Create\nBackup',    icon: 'plusCircle', tone: 'is-blue' },
   { id: 'storage', label: 'Manage\nStorage',   icon: 'folder',     tone: 'is-green' },
@@ -443,9 +441,15 @@ const COMMANDS = [
 ];
 
 const SEGMENT_COLORS = ['#2563eb', '#7c3aed', '#0d9488', '#d97706', '#db2777'];
-const FILTERS = ['All', 'Scheduled', 'Manual'];
+const FILTERS = ['All', 'Manual'];
 
-const megabytes = (size) => parseInt(size, 10) || 0;
+const megabytes = backup => (Number(backup.sizeBytes) || 0) / (1024 * 1024);
+const formatSize = bytes => {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+};
+const formatBackupDate = value => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
 /* =====================================================
    Small reusable pieces
@@ -515,9 +519,26 @@ function AdminDatabaseBackups() {
   const [filter, setFilter] = useState('All');
   const [openName, setOpenName] = useState(null);
   const [hoverSeg, setHoverSeg] = useState(null);
+  const [backups, setBackups] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const toastTimer = useRef(null);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  async function refreshBackups() {
+    try {
+      setBackups(await getDatabaseBackups());
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { refreshBackups(); }, []);
 
   function showToast(text, tone = 'success') {
     window.clearTimeout(toastTimer.current);
@@ -525,23 +546,67 @@ function AdminDatabaseBackups() {
     toastTimer.current = window.setTimeout(() => setCmdToast(null), 3000);
   }
 
-  async function runCmd(id) {
+  async function runCmd(id, selectedBackupName = openName) {
     if (id === 'restore') {
+      if (!selectedBackupName) {
+        showToast('Expand a backup first to select it for restore.', 'warn');
+        return;
+      }
       const confirmed = await confirm({
         title: 'Restore database?',
-        message: 'Existing transactional data will be overwritten. Do you want to continue?',
+        message: `Restore ${selectedBackupName}? Current database contents will be overwritten.`,
         confirmLabel: 'Restore database',
         confirmVariant: 'danger',
       });
       if (!confirmed) return;
+      setBusyId(selectedBackupName);
+      try {
+        const result = await restoreDatabaseBackup(selectedBackupName);
+        showToast(result?.message || 'Database restored successfully.', 'success');
+      } catch (error) {
+        showToast(error.message, 'warn');
+      } finally {
+        setBusyId(null);
+      }
+      return;
     }
-    const messages = {
-      create:  { text: 'Backup created successfully.', tone: 'success' },
-      storage: { text: 'Storage manager opened.', tone: 'info' },
-      restore: { text: 'Restore initiated. This may take a few minutes.', tone: 'warn' },
-    };
-    const message = messages[id] || { text: 'Command executed.', tone: 'success' };
-    showToast(message.text, message.tone);
+    if (id === 'storage') {
+      document.getElementById('stored-database-images')?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    if (id === 'create') {
+      setBusyId('create');
+      try {
+        const created = await createDatabaseBackup();
+        setBackups(current => [created, ...current.filter(item => item.name !== created.name)]);
+        showToast(`Backup created: ${created.name}`, 'success');
+      } catch (error) {
+        showToast(error.message, 'warn');
+      } finally {
+        setBusyId(null);
+      }
+    }
+  }
+
+  async function handleDelete(backup) {
+    const confirmed = await confirm({
+      title: 'Delete backup file?',
+      message: `Permanently delete ${backup.name}?`,
+      confirmLabel: 'Delete backup',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
+    setBusyId(backup.name);
+    try {
+      await deleteDatabaseBackup(backup.name);
+      setBackups(current => current.filter(item => item.name !== backup.name));
+      if (openName === backup.name) setOpenName(null);
+      showToast('Backup deleted.', 'success');
+    } catch (error) {
+      showToast(error.message, 'warn');
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function copyName(name) {
@@ -553,24 +618,24 @@ function AdminDatabaseBackups() {
     }
   }
 
-  const totalMb = useMemo(() => BACKUPS.reduce((sum, b) => sum + megabytes(b.size), 0), []);
+  const totalMb = useMemo(() => backups.reduce((sum, backup) => sum + megabytes(backup), 0), [backups]);
   const latestDate = useMemo(() => {
-    const latest = BACKUPS.map(b => new Date(b.date)).filter(d => !Number.isNaN(d.getTime())).sort((a, b) => b - a)[0];
+    const latest = backups.map(backup => new Date(backup.createdAt)).filter(d => !Number.isNaN(d.getTime())).sort((a, b) => b - a)[0];
     return latest ? latest.toLocaleDateString([], { month: 'short', day: 'numeric' }) : '—';
-  }, []);
+  }, [backups]);
 
   const counts = {
-    All: BACKUPS.length,
-    Scheduled: BACKUPS.filter(b => b.type === 'Scheduled').length,
-    Manual: BACKUPS.filter(b => b.type === 'Manual').length,
+    All: backups.length,
+    Manual: backups.length,
   };
-  const visible = filter === 'All' ? BACKUPS : BACKUPS.filter(b => b.type === filter);
+  const visible = filter === 'All' ? backups : backups.filter(b => b.type === filter);
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
       <style>{ADMIN_DB_CSS}</style>
 
       <div className="adm-db-page">
+        {loadError && <div className="adm-db-warning" role="alert">{loadError}</div>}
         {cmdToast && (
           <div className={`adm-db-toast is-${cmdToast.tone}`} role="status">
             <span className="adm-db-toast-icon">
@@ -611,7 +676,7 @@ function AdminDatabaseBackups() {
           {/* ================= SUMMARY ================= */}
           <section className="adm-db-stats" aria-label="Backup summary">
             <div className="adm-db-stat" style={{ '--s-color': '#2563eb', '--s-bg': '#e1ecff', '--delay': '300ms' }}>
-              <span className="adm-db-stat-value"><CountUp value={BACKUPS.length} /></span>
+              <span className="adm-db-stat-value"><CountUp value={backups.length} /></span>
               <span className="adm-db-stat-label">Stored images</span>
             </div>
             <div className="adm-db-stat" style={{ '--s-color': '#7c3aed', '--s-bg': '#efeaff', '--delay': '370ms' }}>
@@ -640,6 +705,7 @@ function AdminDatabaseBackups() {
                   className={`adm-db-cmd ${cmd.tone}`}
                   style={{ '--delay': `${560 + i * 80}ms` }}
                   onClick={() => runCmd(cmd.id)}
+                  disabled={busyId !== null}
                 >
                   <span className="adm-db-cmd-icon"><Icon name={cmd.icon} size={24} /></span>
                   <span className="adm-db-cmd-label">{cmd.label}</span>
@@ -657,24 +723,24 @@ function AdminDatabaseBackups() {
               </div>
             </div>
             <div className="adm-db-card">
-              <div className="adm-db-meter" role="img" aria-label={`${totalMb} megabytes used across ${BACKUPS.length} backups`}>
-                {BACKUPS.map((b, i) => (
+              <div className="adm-db-meter" role="img" aria-label={`${totalMb.toFixed(1)} megabytes used across ${backups.length} backups`}>
+                {backups.map((b, i) => (
                   <span
                     key={b.name}
                     className={hoverSeg !== null && hoverSeg !== i ? 'is-dim' : ''}
-                    style={{ '--seg': SEGMENT_COLORS[i % SEGMENT_COLORS.length], '--i': i, width: `${(megabytes(b.size) / totalMb) * 100}%` }}
+                    style={{ '--seg': SEGMENT_COLORS[i % SEGMENT_COLORS.length], '--i': i, width: `${totalMb ? (megabytes(b) / totalMb) * 100 : 0}%` }}
                   />
                 ))}
               </div>
               <ul className="adm-db-legend">
-                {BACKUPS.map((b, i) => (
+                {backups.map((b, i) => (
                   <li
                     key={b.name}
                     style={{ '--seg': SEGMENT_COLORS[i % SEGMENT_COLORS.length] }}
                     onMouseEnter={() => setHoverSeg(i)}
                     onMouseLeave={() => setHoverSeg(null)}
                   >
-                    <i /> <span>{b.name}</span> <strong>{b.size}</strong>
+                    <i /> <span>{b.name}</span> <strong>{formatSize(b.sizeBytes)}</strong>
                   </li>
                 ))}
               </ul>
@@ -682,7 +748,7 @@ function AdminDatabaseBackups() {
           </section>
 
           {/* ================= STORED IMAGES ================= */}
-          <section className="adm-db-section" style={{ '--delay': '680ms' }}>
+          <section className="adm-db-section" id="stored-database-images" style={{ '--delay': '680ms' }}>
             <div className="adm-db-section-heading">
               <div className="adm-db-section-main">
                 <span className="adm-db-section-icon is-blue" aria-hidden="true"><Icon name="database" /></span>
@@ -706,10 +772,12 @@ function AdminDatabaseBackups() {
               ))}
             </div>
 
-            {visible.length === 0 ? (
+            {loading ? (
+              <div className="adm-db-empty"><p>Loading backup files...</p></div>
+            ) : visible.length === 0 ? (
               <div className="adm-db-empty">
                 <Icon name="inbox" size={26} />
-                <p style={{ marginTop: 8 }}>No backups of this type yet.</p>
+                <p style={{ marginTop: 8 }}>{loadError ? 'Backup list is unavailable.' : 'No backup files yet. Create a backup to get started.'}</p>
               </div>
             ) : (
               <ul className="adm-db-list">
@@ -725,7 +793,7 @@ function AdminDatabaseBackups() {
                         <span className="adm-db-file-icon"><Icon name="database" size={20} /></span>
                         <span className="adm-db-row-body">
                           <span className="adm-db-row-name">{b.name}</span>
-                          <span className="adm-db-row-meta">Size: {b.size} · Date: {b.date}</span>
+                          <span className="adm-db-row-meta">Size: {formatSize(b.sizeBytes)} · Date: {formatBackupDate(b.createdAt)}</span>
                         </span>
                         <span className="adm-db-type">{b.type}</span>
                         <Icon name="chevron" size={18} strokeWidth={2.5} className="adm-db-chevron" />
@@ -735,14 +803,17 @@ function AdminDatabaseBackups() {
                         <div className="adm-db-expand-inner">
                           <dl className="adm-db-meta">
                             <div className="is-wide"><dt>File name</dt><dd>{b.name}</dd></div>
-                            <div><dt>Size</dt><dd>{b.size}</dd></div>
-                            <div><dt>Created</dt><dd>{b.date}</dd></div>
+                            <div><dt>Size</dt><dd>{formatSize(b.sizeBytes)}</dd></div>
+                            <div><dt>Created</dt><dd>{formatBackupDate(b.createdAt)}</dd></div>
                             <div><dt>Type</dt><dd>{b.type}</dd></div>
-                            <div><dt>Share of storage</dt><dd>{Math.round((megabytes(b.size) / totalMb) * 100)}%</dd></div>
+                            <div><dt>Share of storage</dt><dd>{totalMb ? Math.round((megabytes(b) / totalMb) * 100) : 0}%</dd></div>
                           </dl>
-                          <button type="button" className="adm-db-btn" onClick={() => copyName(b.name)}>
-                            <Icon name="copy" size={14} strokeWidth={2.4} /> Copy file name
-                          </button>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                            <button type="button" className="adm-db-btn" onClick={() => copyName(b.name)}><Icon name="copy" size={14} strokeWidth={2.4} /> Copy file name</button>
+                            <button type="button" className="adm-db-btn" disabled={busyId !== null} onClick={async () => { setBusyId(b.name); try { await downloadDatabaseBackup(b.name); } catch (error) { showToast(error.message, 'warn'); } finally { setBusyId(null); } }}><Icon name="database" size={14} /> Download</button>
+                            <button type="button" className="adm-db-btn" disabled={busyId !== null} onClick={() => runCmd('restore', b.name)}>Restore this backup</button>
+                            <button type="button" className="adm-db-btn" disabled={busyId !== null} onClick={() => handleDelete(b)}>Delete backup</button>
+                          </div>
                         </div>
                       </div>
                     </li>

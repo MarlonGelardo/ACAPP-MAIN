@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
 import { getFacultySubjects } from '../../services/subjectService';
-import { getScheduledDayIndexes, WEEK_DAYS } from '../../utils/classSchedule';
+import { getScheduledDayIndexes, getRoomForDay, getScheduleForDay, WEEK_DAYS } from '../../utils/classSchedule';
 import './FacultySchedule.css';
 
 const TODAY_INDEX = (new Date().getDay() + 6) % WEEK_DAYS.length;
@@ -303,9 +303,9 @@ export default function FacultySchedule() {
                                 <span className="faculty-schedule-section">{subject.section}</span>
                               </span>
                               <h3>{subject.name}</h3>
-                              <span className="faculty-schedule-time"><Icon name="clock" size={14} /> {subject.schedule}</span>
+                              <span className="faculty-schedule-time"><Icon name="clock" size={14} /> {getScheduleForDay(subject.schedule, selectedDayIndex)}</span>
                               <span className="faculty-schedule-meta">
-                                <span><Icon name="pin" size={13} /> {subject.room || 'Room not specified'}</span>
+                                <span><Icon name="pin" size={13} /> {getRoomForDay(subject.room, subject.schedule, selectedDayIndex) || 'Room not specified'}</span>
                                 <span><Icon name="users" size={13} /> {subject.studentCount ?? 0} students</span>
                               </span>
                             </span>

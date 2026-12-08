@@ -2,438 +2,53 @@ import { useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.png';
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap');
-
-* { box-sizing: border-box; }
-
-.welcome {
-  position: relative;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  padding: clamp(24px, 5vh, 56px) clamp(16px, 6vw, 80px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: #0B1430;
-}
-
-/* ============ BACKGROUND ============ */
-.welcome__bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  filter: blur(2.5px);
-}
-
-.welcome__bg::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255, 246, 232, 0.4), transparent 70%),
-    linear-gradient(180deg, #0B1430 0%, #1F3570 40%, #3E64B0 75%, #7FA6E0 100%);
-}
-
-/* ============ MOVING LIGHT BEAMS ============ */
-.welcome__beams {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  opacity: 0.6; 
-}
-.welcome__beam {
-  position: absolute;
-  top: -20%;
-  height: 140%;
-  width: 300px; 
-  background: linear-gradient(180deg, rgba(255, 246, 232, 0.15), rgba(255, 246, 232, 0) 80%);
-  transform: skewX(-15deg);
-  animation: sweep 18s ease-in-out infinite alternate;
-}
-.welcome__beam--a { left: 5%;  animation-delay: 0s; }
-.welcome__beam--b { left: 40%; animation-delay: 4s; opacity: 0.7; width: 400px; }
-.welcome__beam--c { left: 75%; animation-delay: 8s; opacity: 0.5; }
-
-@keyframes sweep {
-  0% { transform: skewX(-15deg) translateX(-10vw); }
-  100% { transform: skewX(-15deg) translateX(20vw); }
-}
-
-/* ============ CAMPUS SKYLINE ============ */
-.welcome__skyline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: clamp(140px, 35vh, 380px);
-  z-index: 0;
-}
-.welcome__skyline svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* ============ CONTENT CONTAINER ============ */
-.welcome__inner {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 850px;
-  margin-block: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  animation: welcome-fade-up 0.8s ease-out both;
-}
-
-@keyframes welcome-fade-up {
-  from { opacity: 0; transform: translateY(30px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ============ LOGO ============ */
-.welcome__logo-wrap {
-  width: clamp(76px, 16vh, 140px);
-  height: clamp(76px, 16vh, 140px);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle, #FFF6E8 0%, #C9DDF5 100%);
-  box-shadow:
-    0 0 0 8px rgba(31, 53, 112, 0.4),
-    0 0 60px rgba(201, 221, 245, 0.6),
-    0 0 120px rgba(62, 100, 176, 0.4);
-  margin-bottom: clamp(12px, 3vh, 24px);
-  transition: transform 0.4s ease, box-shadow 0.4s ease;
-}
-.welcome__logo-wrap:hover {
-  transform: scale(1.05);
-  box-shadow:
-    0 0 0 10px rgba(31, 53, 112, 0.5),
-    0 0 80px rgba(255, 246, 232, 0.7),
-    0 0 150px rgba(127, 166, 224, 0.5);
-}
-.welcome__logo { width: 72%; height: 72%; object-fit: contain; }
-
-/* ============ TEXT BLOCK ============ */
-.welcome__text-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-}
-
-/* Display Font: Bebas Neue */
-.welcome__heading {
-  margin: 0 0 8px;
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(38px, 8vw, 90px);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: 0.04em;
-  color: #FFF6E8; 
-  text-shadow: 0 4px 32px rgba(11, 20, 48, 0.9);
-}
-
-/* Display Font: Bebas Neue */
-.welcome__tagline {
-  margin: 0 0 clamp(14px, 3vh, 28px);
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(20px, 3.5vw, 32px);
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  color: #C9DDF5; 
-  text-shadow: 0 2px 20px rgba(11, 20, 48, 0.8);
-}
-
-/* Text Font: Montserrat - NO BOX/PADDING */
-.welcome__description {
-  margin: 0 0 clamp(20px, 4vh, 40px);
-  max-width: 650px;
-  font-family: 'Montserrat', sans-serif; 
-  font-size: clamp(14px, 1.8vw, 18px);
-  font-weight: 500;
-  line-height: 1.7;
-  color: #E2EAF8; 
-  text-shadow: 0 2px 16px rgba(11, 20, 48, 0.9);
-}
-
-/* ============ ACTIONS ============ */
-.welcome__actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 2vw, 20px);
-  flex-wrap: wrap;
-  max-width: 100%;
-}
-
-.welcome__btn {
-  padding: clamp(12px, 2vh, 18px) clamp(18px, 4vw, 40px);
-  border-radius: 8px;
-  font-size: clamp(14px, 1.25vw, 16px);
-  font-weight: 700;
-  font-family: 'Montserrat', sans-serif;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.welcome__btn:active { transform: scale(0.98); }
-.welcome__btn:focus-visible {
-  outline: 3px solid #FFF6E8;
-  outline-offset: 4px;
-}
-.welcome__btn svg {
-  width: 20px;
-  height: 20px;
-  transition: transform 0.25s ease;
-}
-.welcome__btn:hover svg { transform: translateX(4px); }
-
-.welcome__btn--primary {
-  position: relative;
-  overflow: hidden;
-  color: #0B1430; 
-  border: none;
-  background: #7FA6E0; 
-  box-shadow: 0 8px 24px rgba(11, 20, 48, 0.5); 
-}
-.welcome__btn--primary::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -60%;
-  width: 40%;
-  height: 100%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6), transparent);
-  transform: skewX(-20deg);
-  transition: left 0.6s ease;
-}
-.welcome__btn--primary:hover::before { left: 130%; }
-.welcome__btn--primary:hover {
-  background: #C9DDF5; 
-  box-shadow: 0 12px 32px rgba(127, 166, 224, 0.6);
-  transform: translateY(-3px);
-}
-
-.welcome__btn--secondary {
-  color: #FFF6E8;
-  background: #1F3570; 
-  border: 2px solid #3E64B0;
-  box-shadow: 0 8px 24px rgba(11, 20, 48, 0.4);
-}
-.welcome__btn--secondary:hover {
-  background: #3E64B0;
-  border-color: #7FA6E0;
-  transform: translateY(-3px);
-  box-shadow: 0 12px 32px rgba(62, 100, 176, 0.6);
-}
-
-/* ============ RESPONSIVE ============ */
-@media (max-width: 768px) {
-  .welcome {
-    padding: clamp(20px, 4vh, 40px) 20px;
-    justify-content: flex-start;
-  }
-  .welcome__logo-wrap {
-    width: clamp(76px, 16vh, 110px);
-    height: clamp(76px, 16vh, 110px);
-  }
-  .welcome__actions {
-    flex-direction: column;
-    width: 100%;
-    max-width: 360px;
-  }
-  .welcome__btn {
-    width: 100%;
-  }
-  .welcome__skyline { height: clamp(100px, 28vh, 220px); }
-}
-
-@media (max-height: 640px) {
-  .welcome {
-    justify-content: flex-start;
-    padding-top: clamp(16px, 3vh, 24px);
-    padding-bottom: clamp(16px, 3vh, 24px);
-  }
-  .welcome__logo-wrap {
-    width: clamp(64px, 15vh, 96px);
-    height: clamp(64px, 15vh, 96px);
-    margin-bottom: 12px;
-  }
-  .welcome__heading {
-    font-size: clamp(34px, 7vw, 72px);
-  }
-  .welcome__tagline {
-    margin-bottom: 14px;
-  }
-  .welcome__description {
-    margin-bottom: 18px;
-  }
-  .welcome__btn {
-    padding: 12px 20px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .welcome__beam, .welcome__inner,
-  .welcome__logo-wrap, .welcome__btn, .welcome__btn::before {
-    animation: none !important;
-    transition: none !important;
-  }
-}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+.welcome,.welcome *{box-sizing:border-box}.welcome{--blue:#3546d8;--deep:#202b91;--lav:#e9ebff;--ink:#171a35;min-height:100vh;min-height:100dvh;background:#f7f8ff;color:var(--ink);font-family:'DM Sans',sans-serif;overflow:hidden}
+.welcome__top{height:82px;padding:0 clamp(22px,6vw,86px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e7e9f5;background:#fff;position:relative;z-index:2}.welcome__brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink)}.welcome__brand img{width:43px;height:43px;object-fit:contain}.welcome__brand span{font:700 19px 'Space Grotesk',sans-serif;letter-spacing:.1em}.welcome__top-links{display:flex;align-items:center;gap:28px}.welcome__top-links button{border:0;background:none;color:#565b78;font:600 13px 'DM Sans',sans-serif;cursor:pointer}.welcome__top-links button:hover{color:var(--blue)}.welcome__top-links .welcome__top-cta{padding:12px 19px;background:var(--blue);border-radius:8px;color:white}.welcome__top-links .welcome__top-cta:hover{background:var(--deep);color:white}
+.welcome__main{max-width:1480px;min-height:calc(100vh - 82px);min-height:calc(100dvh - 82px);margin:auto;padding:clamp(40px,7vh,86px) clamp(22px,7vw,100px);display:grid;grid-template-columns:minmax(310px,.85fr) minmax(440px,1.15fr);align-items:center;gap:clamp(45px,8vw,120px);position:relative}.welcome__main:before{content:'AC';position:absolute;right:4%;top:-.18em;font:700 clamp(230px,36vw,500px)/1 'Space Grotesk',sans-serif;letter-spacing:-.12em;color:#eef0ff;z-index:0;pointer-events:none}.welcome__intro{position:relative;z-index:1;max-width:530px}.welcome__kicker{display:flex;align-items:center;gap:10px;margin:0 0 22px;color:var(--blue);font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.welcome__kicker i{width:8px;height:8px;border-radius:50%;background:#6d79f3;box-shadow:0 0 0 5px #e4e7ff}.welcome__title{margin:0;font:700 clamp(54px,7.2vw,94px)/.99 'Space Grotesk',sans-serif;letter-spacing:-.075em}.welcome__title span{display:block;color:var(--blue)}.welcome__description{max-width:450px;margin:22px 0 28px;color:#656a84;font-size:16px;line-height:1.75}.welcome__buttons{display:flex;align-items:center;gap:19px;flex-wrap:wrap}.welcome__button{min-height:51px;padding:0 21px;display:inline-flex;align-items:center;justify-content:center;gap:12px;border:0;border-radius:8px;font:700 13px 'DM Sans',sans-serif;cursor:pointer;transition:transform .18s,background .18s}.welcome__button:hover{transform:translateY(-2px)}.welcome__button--primary{background:var(--blue);color:white;box-shadow:0 8px 19px #3546d833}.welcome__button--primary:hover{background:var(--deep)}.welcome__button--secondary{padding-inline:4px;background:transparent;color:#515673}.welcome__button--secondary:hover{color:var(--blue)}
+.welcome__preview{position:relative;z-index:1;min-height:510px;display:flex;align-items:center;justify-content:center}.welcome__halo{position:absolute;width:min(42vw,510px);height:min(42vw,510px);border:1px solid #dfe2ff;border-radius:50%;background:radial-gradient(circle,#eef0ff 0 48%,#f6f7ff 49% 68%,transparent 69%)}.welcome__app{position:relative;width:min(100%,510px);padding:24px;background:#fff;border:1px solid #e6e8f7;border-radius:20px;box-shadow:0 24px 70px #29358c20;transform:rotate(-2deg)}.welcome__app-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:17px;border-bottom:1px solid #eff0f8}.welcome__app-title{display:flex;align-items:center;gap:10px;font:700 15px 'Space Grotesk',sans-serif}.welcome__app-mark{width:34px;height:34px;border-radius:10px;background:#eceeff;display:grid;place-items:center}.welcome__app-mark img{width:25px;height:25px;object-fit:contain}.welcome__avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#aeb5ff,#5969e8);border:3px solid #f0f1ff}.welcome__app-greeting{margin:20px 0 14px;color:#797e98;font-size:11px}.welcome__app-greeting strong{display:block;margin-top:4px;color:var(--ink);font:600 20px 'Space Grotesk',sans-serif}.welcome__cards{display:grid;grid-template-columns:1.12fr .88fr;gap:12px}.welcome__card{padding:15px;border-radius:13px;background:#f7f8ff;border:1px solid #eff0fa;min-height:118px}.welcome__card-label{display:flex;justify-content:space-between;align-items:center;color:#717692;font-size:10px;font-weight:700}.welcome__card-label b{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:#e7eaff;color:var(--blue);font-size:13px}.welcome__event{margin-top:14px;display:flex;gap:10px;align-items:center}.welcome__date{width:36px;height:39px;border-radius:8px;background:#fff;text-align:center;padding-top:5px;color:var(--blue);font-size:9px;font-weight:800}.welcome__date strong{display:block;font-size:15px}.welcome__event-copy strong{display:block;font-size:11px}.welcome__event-copy small{color:#8589a0;font-size:9px}.welcome__schedule{margin-top:10px;display:grid;gap:8px}.welcome__schedule span{height:7px;background:#e7e9f8;border-radius:6px}.welcome__schedule span:nth-child(2){width:74%;background:#cdd2ff}.welcome__schedule span:nth-child(3){width:88%}.welcome__wide{grid-column:1/-1;min-height:96px;display:flex;align-items:center;gap:13px;background:#3546d8;color:white;border:0;position:relative;overflow:hidden}.welcome__wide:after{content:'';position:absolute;width:130px;height:130px;border:1px solid #ffffff35;border-radius:50%;right:20px;top:-55px;box-shadow:0 0 0 16px #ffffff12,0 0 0 32px #ffffff0b}.welcome__wide .welcome__card-label{color:#e1e4ff}.welcome__wide .welcome__card-label b{background:#ffffff24;color:white}.welcome__resource-icon{flex:0 0 38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#ffffff22;font-size:17px}.welcome__resource-text strong{display:block;font-size:12px}.welcome__resource-text small{color:#d8dcff;font-size:10px}.welcome__stamp{position:absolute;right:-7px;bottom:15%;z-index:2;width:99px;height:99px;border-radius:50%;background:#f2c96c;color:#292044;display:grid;place-items:center;text-align:center;font-size:9px;font-weight:800;letter-spacing:.1em;transform:rotate(10deg);box-shadow:0 8px 20px #1c26652b}.welcome__stamp span{font-size:21px;line-height:1}
+@media(max-width:850px){.welcome__main{grid-template-columns:1fr;gap:35px;padding-top:56px}.welcome__intro{max-width:650px}.welcome__main:before{right:-5%;top:5%;font-size:350px}.welcome__preview{min-height:440px}.welcome__halo{width:380px;height:380px}}
+@media(max-width:560px){.welcome__top{height:70px;padding-inline:16px}.welcome__brand img{width:38px;height:38px}.welcome__top-links{gap:12px}.welcome__top-links button{font-size:12px}.welcome__top-links .welcome__top-cta{padding:10px 12px}.welcome__top-links button:first-child{display:none}.welcome__main{min-height:calc(100dvh - 70px);padding:48px 20px 28px;gap:22px}.welcome__title{font-size:clamp(50px,14vw,72px)}.welcome__description{font-size:14px}.welcome__preview{min-height:360px}.welcome__app{padding:17px;border-radius:16px}.welcome__halo{width:300px;height:300px}.welcome__stamp{width:75px;height:75px;right:-5px;bottom:5%;font-size:7px}.welcome__stamp span{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.welcome__button{transition:none}}
 `;
 
 function Welcome() {
   const navigate = useNavigate();
-
   return (
     <main className="welcome">
       <style>{css}</style>
-
-      <div className="welcome__bg" aria-hidden="true">
-        <div className="welcome__beams">
-          <span className="welcome__beam welcome__beam--a" />
-          <span className="welcome__beam welcome__beam--b" />
-          <span className="welcome__beam welcome__beam--c" />
-        </div>
-
-        <div className="welcome__skyline">
-          <svg viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="bldg" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1F3570" />
-                <stop offset="100%" stopColor="#0B1430" />
-              </linearGradient>
-              <linearGradient id="bldgLight" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3E64B0" />
-                <stop offset="100%" stopColor="#0B1430" />
-              </linearGradient>
-            </defs>
-
-            <rect x="0" y="290" width="1440" height="30" fill="#0B1430" />
-            <g fill="url(#bldgLight)">
-              <rect x="60" y="190" width="360" height="100" />
-              <rect x="60" y="178" width="360" height="12" />
-            </g>
-            <g fill="#FFF6E8" opacity="0.8">
-              <rect x="80"  y="200" width="16" height="14" /><rect x="120" y="200" width="16" height="14" />
-              <rect x="160" y="200" width="16" height="14" /><rect x="200" y="200" width="16" height="14" />
-              <rect x="240" y="200" width="16" height="14" /><rect x="280" y="200" width="16" height="14" />
-              <rect x="320" y="200" width="16" height="14" /><rect x="360" y="200" width="16" height="14" />
-              <rect x="80"  y="240" width="16" height="14" /><rect x="120" y="240" width="16" height="14" />
-              <rect x="160" y="240" width="16" height="14" /><rect x="200" y="240" width="16" height="14" />
-              <rect x="240" y="240" width="16" height="14" /><rect x="280" y="240" width="16" height="14" />
-              <rect x="320" y="240" width="16" height="14" /><rect x="360" y="240" width="16" height="14" />
-            </g>
-            <g fill="url(#bldgLight)">
-              <rect x="1020" y="190" width="360" height="100" />
-              <rect x="1020" y="178" width="360" height="12" />
-            </g>
-            <g fill="#FFF6E8" opacity="0.8">
-              <rect x="1040" y="200" width="16" height="14" /><rect x="1080" y="200" width="16" height="14" />
-              <rect x="1120" y="200" width="16" height="14" /><rect x="1160" y="200" width="16" height="14" />
-              <rect x="1200" y="200" width="16" height="14" /><rect x="1240" y="200" width="16" height="14" />
-              <rect x="1280" y="200" width="16" height="14" /><rect x="1320" y="200" width="16" height="14" />
-              <rect x="1040" y="240" width="16" height="14" /><rect x="1080" y="240" width="16" height="14" />
-              <rect x="1120" y="240" width="16" height="14" /><rect x="1160" y="240" width="16" height="14" />
-              <rect x="1200" y="240" width="16" height="14" /><rect x="1240" y="240" width="16" height="14" />
-              <rect x="1280" y="240" width="16" height="14" /><rect x="1320" y="240" width="16" height="14" />
-            </g>
-            <g fill="url(#bldg)">
-              <rect x="520" y="150" width="400" height="140" />
-              <rect x="640" y="120" width="160" height="170" />
-              <polygon points="620,120 720,70 820,120" />
-              <rect x="700" y="20" width="40" height="55" />
-              <polygon points="690,20 720,0 750,20" />
-            </g>
-            <circle cx="720" cy="42" r="12" fill="#FFF6E8" opacity="0.95" />
-            <circle cx="720" cy="42" r="12" fill="none" stroke="#3E64B0" strokeWidth="2" />
-            <line x1="720" y1="42" x2="720" y2="34" stroke="#0B1430" strokeWidth="2" strokeLinecap="round" />
-            <line x1="720" y1="42" x2="727" y2="46" stroke="#0B1430" strokeWidth="2" strokeLinecap="round" />
-            <g fill="#0B1430">
-              <rect x="650" y="150" width="10" height="140" />
-              <rect x="672" y="150" width="10" height="140" />
-              <rect x="758" y="150" width="10" height="140" />
-              <rect x="780" y="150" width="10" height="140" />
-            </g>
-            <rect x="700" y="200" width="40" height="90" fill="#FFF6E8" opacity="0.7" />
-            <rect x="700" y="200" width="40" height="90" fill="none" stroke="#C9DDF5" strokeWidth="1.5" opacity="0.8" />
-            <g fill="#FFF6E8" opacity="0.8">
-              <rect x="550" y="180" width="22" height="26" /><rect x="590" y="180" width="22" height="26" />
-              <rect x="828" y="180" width="22" height="26" /><rect x="868" y="180" width="22" height="26" />
-              <rect x="550" y="230" width="22" height="26" /><rect x="590" y="230" width="22" height="26" />
-              <rect x="828" y="230" width="22" height="26" /><rect x="868" y="230" width="22" height="26" />
-            </g>
-            <rect x="470" y="120" width="4" height="170" fill="#0B1430" />
-            <path d="M474,124 L516,136 L474,148 Z" fill="#C9DDF5" opacity="0.9" />
-            <g fill="#1F3570">
-              <circle cx="430" cy="278" r="22" /><rect x="427" y="278" width="6" height="20" />
-              <circle cx="1000" cy="278" r="22" /><rect x="997" y="278" width="6" height="20" />
-              <circle cx="120" cy="282" r="16" /><rect x="118" y="282" width="4" height="16" />
-              <circle cx="1330" cy="282" r="16" /><rect x="1328" y="282" width="4" height="16" />
-            </g>
-            <rect x="680" y="290" width="80" height="6" fill="#1F3570" />
-            <rect x="660" y="296" width="120" height="6" fill="#0B1430" />
-            <rect x="640" y="302" width="160" height="6" fill="#0B1430" />
-          </svg>
-        </div>
-      </div>
-
-      <div className="welcome__inner">
-        <div className="welcome__logo-wrap">
-          <img src={logo} alt="ACAPP logo" className="welcome__logo" />
-        </div>
-
-        <div className="welcome__text-content">
-          <h1 className="welcome__heading">Welcome to ACAPP!</h1>
-          <p className="welcome__tagline">Your Campus. Your Community. Your ACAPP.</p>
-
-          <p className="welcome__description">
-            Welcome to the <strong>Academic Centralize</strong> platform. Your academic life, all in one place. 
-            ACAPP brings campus announcements, class schedules, resources, events, and communication 
-            into a single platform to keep you informed and connected.
-          </p>
-
-          <div className="welcome__actions">
-            <button
-              className="welcome__btn welcome__btn--primary"
-              onClick={() => navigate('/login')}
-            >
-              Log In
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
-            </button>
-
-            <button
-              className="welcome__btn welcome__btn--secondary"
-              onClick={() => navigate('/register')}
-            >
-              Create Account
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            </button>
+      <header className="welcome__top">
+        <a className="welcome__brand" href="#home" aria-label="ACAPP home"><img src={logo} alt=""/><span>ACAPP</span></a>
+        <nav className="welcome__top-links" aria-label="Main navigation">
+          <button type="button" onClick={() => document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth' })}>Explore</button>
+          <button type="button" onClick={() => navigate('/login')}>Log in</button>
+          <button type="button" className="welcome__top-cta" onClick={() => navigate('/register')}>Create account <span aria-hidden="true">↗</span></button>
+        </nav>
+      </header>
+      <section className="welcome__main" id="home">
+        <div className="welcome__intro">
+          <p className="welcome__kicker"><i/>Your academic home base</p>
+          <h1 className="welcome__title">Less searching.<span>More learning.</span></h1>
+          <p className="welcome__description">ACAPP brings the everyday essentials of campus life into one clear, connected space. Keep up with classes, find your resources, and stay in the loop.</p>
+          <div className="welcome__buttons">
+            <button className="welcome__button welcome__button--primary" onClick={() => navigate('/register')}>Join ACAPP <span aria-hidden="true">→</span></button>
+            <button className="welcome__button welcome__button--secondary" onClick={() => navigate('/login')}>I have an account</button>
           </div>
         </div>
-      </div>
+        <div className="welcome__preview" id="preview" aria-label="Preview of the ACAPP student dashboard">
+          <div className="welcome__halo"/>
+          <div className="welcome__app">
+            <div className="welcome__app-head"><div className="welcome__app-title"><span className="welcome__app-mark"><img src={logo} alt=""/></span> ACAPP <span style={{color:'#8c91a9',fontWeight:500}}> / My campus</span></div><span className="welcome__avatar"/></div>
+            <p className="welcome__app-greeting">YOUR DAY AT A GLANCE<strong>Welcome back, Alex</strong></p>
+            <div className="welcome__cards">
+              <div className="welcome__card"><div className="welcome__card-label">UP NEXT <b>◷</b></div><div className="welcome__event"><div className="welcome__date">TODAY<strong>10</strong></div><div className="welcome__event-copy"><strong>Campus announcements</strong><small>Stay up to date</small></div></div></div>
+              <div className="welcome__card"><div className="welcome__card-label">MY SCHEDULE <b>▦</b></div><div className="welcome__schedule"><span/><span/><span/></div></div>
+              <div className="welcome__card welcome__wide"><span className="welcome__resource-icon">✧</span><div className="welcome__resource-text"><strong>Everything you need for class</strong><small>Learning materials, organized in one place</small></div><div className="welcome__card-label"><b>→</b></div></div>
+            </div>
+          </div>
+          <div className="welcome__stamp">CAMPUS<br/><span>✳</span><br/>CONNECTED</div>
+        </div>
+      </section>
     </main>
   );
 }

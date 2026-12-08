@@ -21,7 +21,11 @@ async function request(path, options = {}) {
       data = { message: text };
     }
   }
-  if (!response.ok) throw new Error(data?.message || `Request failed (${response.status}).`);
+  if (!response.ok) {
+    const error = new Error(data?.message || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -37,6 +41,8 @@ export const createSubject = (subject) => request('', {
   body: JSON.stringify(subject),
 });
 export const getPendingSubjects = () => request('/pending');
+export const getAdminSubjects = status => request(`/admin/${encodeURIComponent(status)}`);
+export const archiveSubject = subjectId => request(`/${subjectId}/archive`, { method: 'PUT' });
 export const reviewSubject = (subjectId, status, reviewNote) => request(`/${subjectId}/review`, {
   method: 'PUT',
   body: JSON.stringify({ status, reviewNote }),
