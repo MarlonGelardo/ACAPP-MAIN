@@ -292,7 +292,7 @@ export default function Profile() {
       { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, type: 'tel', placeholder: 'e.g. +63 917 000 0000', icon: 'phone' },
       ...(role === 'Student' ? [
         { label: 'Student status', val: academicDetails.studentStatus, set: value => setAcademicDetails(p => ({ ...p, studentStatus: value })), placeholder: 'Regular or Irregular', icon: 'shield', required: true },
-        { label: 'Year level', val: academicDetails.yearLevel, set: value => setAcademicDetails(p => ({ ...p, yearLevel: value })), placeholder: '1 to 8', icon: 'book', required: true },
+        { label: 'Year level', val: academicDetails.yearLevel, set: value => setAcademicDetails(p => ({ ...p, yearLevel: value })), placeholder: '1 to 4', icon: 'book', required: true },
         { label: 'Department', val: academicDetails.department, set: value => setAcademicDetails(p => ({ ...p, department: value })), icon: 'book', required: true, department: true },
       ] : []),
     ];

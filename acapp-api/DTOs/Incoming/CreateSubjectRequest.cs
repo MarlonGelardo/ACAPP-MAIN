@@ -13,7 +13,7 @@ public class CreateSubjectRequest
     [Required, StringLength(40)]
     public string Section { get; set; } = string.Empty;
 
-    [Range(1, 8)]
+    [Range(1, 4)]
     public int YearLevel { get; set; }
 
     [Required, StringLength(100)]

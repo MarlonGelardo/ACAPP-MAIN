@@ -23,4 +23,6 @@ namespace dotnet8_acapp_api.DTOs.Incoming;
         public string Role { get; set; } = String.Empty;
         [StringLength(100)]
         public string Department { get; set; } = string.Empty;
+        [Range(1, 4, ErrorMessage = "Year level must be from 1st to 4th year.")]
+        public int? YearLevel { get; set; }
     }

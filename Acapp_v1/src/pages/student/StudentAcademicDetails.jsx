@@ -73,7 +73,7 @@ export default function StudentAcademicDetails() {
               <select value={status} onChange={event => setStatus(event.target.value)} style={fieldStyle}><option>Regular</option><option>Irregular</option></select>
             </label>
             <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Year level
-              <select value={yearLevel} onChange={event => setYearLevel(event.target.value)} style={fieldStyle}>{[1, 2, 3, 4, 5, 6, 7, 8].map(year => <option key={year} value={year}>{year}{year === 1 ? 'st' : year === 2 ? 'nd' : year === 3 ? 'rd' : 'th'} year</option>)}</select>
+              <select value={yearLevel} onChange={event => setYearLevel(event.target.value)} style={fieldStyle}>{[1, 2, 3, 4].map(year => <option key={year} value={year}>{year}{year === 1 ? 'st' : year === 2 ? 'nd' : year === 3 ? 'rd' : 'th'} year</option>)}</select>
             </label>
             <DepartmentPicker value={department} onChange={setDepartment} style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }} inputStyle={fieldStyle} />
           </>}

@@ -74,11 +74,12 @@ export const registerUser = async ({
   password,
   role,
   department,
+  yearLevel,
 }) => {
   const response = await fetch(`${API_BASE_URL}/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ firstName, lastName, username, phoneNumber, email, verificationCode, password, role, department }),
+    body: JSON.stringify({ firstName, lastName, username, phoneNumber, email, verificationCode, password, role, department, yearLevel }),
   });
 
   const data = await parseResponse(response);

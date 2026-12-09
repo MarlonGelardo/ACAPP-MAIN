@@ -25,7 +25,7 @@ public class UpdateMyProfileRequest
 
     [StringLength(20)]
     public string? StudentStatus { get; set; }
-    [Range(1, 8)]
+    [Range(1, 4)]
     public int? YearLevel { get; set; }
     [StringLength(100)]
     public string? Department { get; set; }

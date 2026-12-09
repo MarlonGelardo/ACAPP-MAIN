@@ -106,6 +106,8 @@ public class AuthService : IAuthService
         var username = request.Username.Trim();
         if (role == "Student" && (string.IsNullOrWhiteSpace(request.Department) || request.Department.Trim().Equals("Other", StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("Student department is required.");
+        if (role == "Student" && request.YearLevel is not (>= 1 and <= 4))
+            throw new ArgumentException("Student year level must be from 1st to 4th year.");
         var emailInUse = await _DbContext.Users.AnyAsync(
             user => user.Email.ToLower() == normalizedEmail,
             cancellationToken);
@@ -135,7 +137,7 @@ public class AuthService : IAuthService
             Email     = email,
             Role      = role,
             StudentStatus = "Regular",
-            YearLevel = null,
+            YearLevel = role == "Student" ? request.YearLevel : null,
             Department = role == "Student" ? request.Department.Trim() : string.Empty,
         };
 

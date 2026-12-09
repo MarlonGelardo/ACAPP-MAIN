@@ -40,6 +40,7 @@ export default function Register() {
   const idPlaceholder = 'Choose a username';
   const [studentDetails, setStudentDetails] = useState(() => ({
     department: savedDraft?.department || '',
+    yearLevel: savedDraft?.yearLevel ? String(savedDraft.yearLevel) : '',
   }));
 
   function handleChange(e) {
@@ -62,7 +63,7 @@ export default function Register() {
       email: form.email.trim(),
       password: form.password,
       role,
-      ...(role === 'Student' ? studentDetails : {}),
+      ...(role === 'Student' ? { ...studentDetails, yearLevel: Number(studentDetails.yearLevel) } : {}),
     };
   }
 
@@ -84,6 +85,7 @@ export default function Register() {
     if (!form.email.trim())       e.email     = 'Email is required.';
     if (role === 'Student') {
       if (!studentDetails.department.trim() || studentDetails.department === 'Other') e.department = 'Choose a department or enter its name.';
+      if (![1, 2, 3, 4].includes(Number(studentDetails.yearLevel))) e.yearLevel = 'Choose a year level from 1st to 4th year.';
     }
     const pwErr = validatePassword(form.password);
     if (pwErr)                    e.password  = pwErr;
@@ -195,6 +197,14 @@ export default function Register() {
 
             {role === 'Student' && <>
               <div style={st.field}><DepartmentPicker value={studentDetails.department} onChange={value => setStudentDetails(p => ({ ...p, department: value }))} style={{ display: 'grid', gap: 4 }} inputStyle={{ ...st.input, borderColor: errors.department ? '#dc2626' : '#d1d5db' }} />{errors.department && <span style={st.fieldError}>{errors.department}</span>}</div>
+              <div style={st.field}>
+                <label style={st.label}>Year level</label>
+                <select value={studentDetails.yearLevel} onChange={event => { setStudentDetails(p => ({ ...p, yearLevel: event.target.value })); setErrors(p => ({ ...p, yearLevel: '' })); }} style={{ ...st.input, borderColor: errors.yearLevel ? '#dc2626' : '#d1d5db' }} required>
+                  <option value="" disabled>Select year level</option>
+                  {[1, 2, 3, 4].map(year => <option key={year} value={year}>{year}{year === 1 ? 'st' : year === 2 ? 'nd' : year === 3 ? 'rd' : 'th'} year</option>)}
+                </select>
+                {errors.yearLevel && <span style={st.fieldError}>{errors.yearLevel}</span>}
+              </div>
             </>}
 
             {/* Phone */}
