@@ -1442,6 +1442,14 @@
   pointer-events: none;
 }
 
+.faculty-dashboard-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 28, 62, 0.38);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
 @media (max-width: 760px) {
   .faculty-dashboard-hero {
     align-items: flex-start;

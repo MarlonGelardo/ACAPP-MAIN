@@ -465,6 +465,14 @@
 .fac-prof-edit-head strong { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 24px; font-weight: 400; letter-spacing: 1px; }
 .fac-prof-edit-head small { display: block; margin-top: 2px; color: var(--prof-muted); font-size: 11.5px; font-weight: 500; }
 
+.fac-prof-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+  row-gap: 4px;
+}
+
+.fac-prof-page .fac-prof-edit-grid .fac-prof-field { min-width: 0; margin-bottom: 12px; }
 .fac-prof-field { display: block; margin-bottom: 16px; }
 
 .fac-prof-field > span {
@@ -651,6 +659,7 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 420px) {
+  .fac-prof-edit-grid { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   .fac-prof-avatar { width: 72px; height: 72px; flex-basis: 72px; font-size: 32px; }
   .fac-prof-name { font-size: 32px; }
   .fac-prof-row-label { display: none; }

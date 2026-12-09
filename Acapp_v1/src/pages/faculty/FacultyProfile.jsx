@@ -295,21 +295,23 @@ export default function FacultyProfile() {
                 </div>
               </div>
 
-              {fields.map((f) => (
-                <label key={f.label} className="fac-prof-field">
-                  <span>{f.label} {f.required && <i>*</i>}</span>
-                  <div className="fac-prof-input-wrap">
-                    <Icon name={f.icon} size={17} />
-                    <input
-                      className={`fac-prof-input${f.isName ? ' capitalize' : ''}`}
-                      type={f.type || 'text'}
-                      value={f.val}
-                      placeholder={f.placeholder}
-                      onChange={e => f.set(e.target.value)}
-                    />
-                  </div>
-                </label>
-              ))}
+              <div className="fac-prof-edit-grid">
+                {fields.map((f) => (
+                  <label key={f.label} className="fac-prof-field">
+                    <span>{f.label} {f.required && <i>*</i>}</span>
+                    <div className="fac-prof-input-wrap">
+                      <Icon name={f.icon} size={17} />
+                      <input
+                        className={`fac-prof-input${f.isName ? ' capitalize' : ''}`}
+                        type={f.type || 'text'}
+                        value={f.val}
+                        placeholder={f.placeholder}
+                        onChange={e => f.set(e.target.value)}
+                      />
+                    </div>
+                  </label>
+                ))}
+              </div>
             </div>
 
             {profileError && (

@@ -311,23 +311,25 @@ export default function Profile() {
                   <small>Keep your details current for your instructors.</small>
                 </div>
               </div>
-              {fields.map(field => field.department ? (
-                <DepartmentPicker key={field.label} className="fac-prof-field" label="Department *" value={field.val} onChange={field.set} inputClassName="fac-prof-input" />
-              ) : (
-                <label key={field.label} className="fac-prof-field">
-                  <span>{field.label} {field.required && <i>*</i>}</span>
-                  <div className="fac-prof-input-wrap">
-                    <Icon name={field.icon} size={17} />
-                    <input
-                      className={`fac-prof-input${field.isName ? ' capitalize' : ''}`}
-                      type={field.type || 'text'}
-                      value={field.val}
-                      placeholder={field.placeholder}
-                      onChange={event => field.set(event.target.value)}
-                    />
-                  </div>
-                </label>
-              ))}
+              <div className="fac-prof-edit-grid">
+                {fields.map(field => field.department ? (
+                  <DepartmentPicker key={field.label} className="fac-prof-field" label="Department *" value={field.val} onChange={field.set} inputClassName="fac-prof-input" />
+                ) : (
+                  <label key={field.label} className="fac-prof-field">
+                    <span>{field.label} {field.required && <i>*</i>}</span>
+                    <div className="fac-prof-input-wrap">
+                      <Icon name={field.icon} size={17} />
+                      <input
+                        className={`fac-prof-input${field.isName ? ' capitalize' : ''}`}
+                        type={field.type || 'text'}
+                        value={field.val}
+                        placeholder={field.placeholder}
+                        onChange={event => field.set(event.target.value)}
+                      />
+                    </div>
+                  </label>
+                ))}
+              </div>
             </div>
             {profileError && <div role="alert" className="fac-prof-alert is-error"><Icon name="alert" size={18} /><span>{profileError}</span></div>}
             <button type="button" className="fac-prof-btn-primary" onClick={handleSaveEdit} disabled={profileSaving}>

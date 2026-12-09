@@ -402,21 +402,23 @@ export default function AdminProfile() {
                   <small>Update your administrator account details.</small>
                 </div>
               </div>
-              {fields.map(field => (
-                <label key={field.label} className="fac-prof-field">
-                  <span>{field.label} {field.required && <i>*</i>}</span>
-                  <div className="fac-prof-input-wrap">
-                    <Icon name={field.icon} size={17} />
-                    <input
-                      className={`fac-prof-input${field.isName ? ' capitalize' : ''}`}
-                      type={field.type || 'text'}
-                      value={field.val}
-                      placeholder={field.placeholder}
-                      onChange={event => field.set(event.target.value)}
-                    />
-                  </div>
-                </label>
-              ))}
+              <div className="fac-prof-edit-grid">
+                {fields.map(field => (
+                  <label key={field.label} className="fac-prof-field">
+                    <span>{field.label} {field.required && <i>*</i>}</span>
+                    <div className="fac-prof-input-wrap">
+                      <Icon name={field.icon} size={17} />
+                      <input
+                        className={`fac-prof-input${field.isName ? ' capitalize' : ''}`}
+                        type={field.type || 'text'}
+                        value={field.val}
+                        placeholder={field.placeholder}
+                        onChange={event => field.set(event.target.value)}
+                      />
+                    </div>
+                  </label>
+                ))}
+              </div>
             </div>
             {profileError && <div role="alert" className="fac-prof-alert is-error"><Icon name="alert" size={18} /><span>{profileError}</span></div>}
             <button type="button" className="fac-prof-btn-primary" onClick={handleSaveEdit} disabled={profileSaving}>
