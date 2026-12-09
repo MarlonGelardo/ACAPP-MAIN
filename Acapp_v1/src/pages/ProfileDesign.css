@@ -142,6 +142,7 @@
 
 .fac-prof-avatar {
   position: relative;
+  overflow: hidden;
   display: grid;
   width: 84px;
   height: 84px;
@@ -159,6 +160,8 @@
   transition: transform 400ms var(--prof-ease), box-shadow 400ms ease;
   animation: profPop 700ms 200ms var(--prof-ease) both;
 }
+
+.fac-prof-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 
 .fac-prof-avatar:hover { transform: scale(1.06) rotate(-4deg); box-shadow: 0 0 0 8px rgba(242, 181, 68, 0.3), 0 14px 26px rgba(0, 0, 0, 0.3); }
 

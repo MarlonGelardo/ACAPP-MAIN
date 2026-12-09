@@ -69,6 +69,7 @@ function Login() {
       });
       localStorage.setItem('token', data.token);
       localStorage.setItem('role', data.role);
+      localStorage.removeItem('academicDetailsConfirmedYear');
 
       // Fetch the signed-in account without exposing the full user directory.
       try {
@@ -83,6 +84,9 @@ function Login() {
           localStorage.setItem('name',      fullName || data.role);
           localStorage.setItem('email',     user.email || '');
           localStorage.setItem('username',  user.username || '');
+          if (user.academicDetailsConfirmedYear === new Date().getUTCFullYear()) {
+            localStorage.setItem('academicDetailsConfirmedYear', String(user.academicDetailsConfirmedYear));
+          }
         } else {
           localStorage.setItem('name',  data.role);
         }

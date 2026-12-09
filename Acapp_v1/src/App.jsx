@@ -22,6 +22,7 @@ import StudentOrgs from './pages/student/StudentOrgs';
 import StudentExamSchedule from './pages/student/StudentExamSchedule';
 import StudentExamDetails from './pages/student/StudentExamDetails';
 import StudentModuleDetails from './pages/student/StudentModuleDetails';
+import StudentAcademicDetails from './pages/student/StudentAcademicDetails';
 
 // Faculty
 import FacultyDashboard from './pages/faculty/FacultyDashboard';
@@ -60,6 +61,7 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/register" element={<Register />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/student/academic-details" element={<StudentAcademicDetails />} />
 
       {/* ── Student ── */}
       <Route path="/student" element={<StudentDashboard />} />

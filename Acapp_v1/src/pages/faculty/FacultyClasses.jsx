@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
+import DepartmentPicker from '../../components/DepartmentPicker';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
 import { useConfirm } from '../../components/useConfirm';
 import { createChatHubConnection } from '../../services/chatService';
@@ -18,7 +19,12 @@ import {
 } from '../../services/subjectService';
 
 const TABS = ['All', 'Approved', 'Pending', 'Rejected'];
-const EMPTY_FORM = { code: '', name: '', section: '', schedule: '', room: '' };
+const EMPTY_FORM = { code: '', name: '', section: '', yearLevel: '', department: '', isMinor: false, schedule: '', room: '' };
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+function isClassFormDirty(form) {
+  return Object.entries(form).some(([key, value]) => key === 'isMinor' ? value : String(value).trim() !== '');
+}
 
 export default function FacultyClasses() {
   const navigate = useNavigate();
@@ -31,6 +37,8 @@ export default function FacultyClasses() {
   const [apiError, setApiError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [selectedDays, setSelectedDays] = useState([]);
+  const [scheduleTimes, setScheduleTimes] = useState({});
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -188,6 +196,18 @@ export default function FacultyClasses() {
 
   async function handleCreateClass(event) {
     event.preventDefault();
+    if (!form.department.trim() || form.department === 'Other') {
+      setCreateError('Choose a department or enter its name.');
+      return;
+    }
+    if (selectedDays.length === 0) {
+      setCreateError('Select at least one class day.');
+      return;
+    }
+    if (selectedDays.some(day => !scheduleTimes[day]?.trim())) {
+      setCreateError('Enter a class time for every selected day.');
+      return;
+    }
     const confirmed = await confirm({
       title: 'Submit class for approval?',
       message: `Submit "${form.name.trim()}" for admin approval?`,
@@ -198,7 +218,8 @@ export default function FacultyClasses() {
     setCreateError('');
     setFeedback('');
     try {
-      const created = await createClass(form);
+      const schedule = selectedDays.map(day => `${day}: ${scheduleTimes[day].trim()}`).join(' / ');
+      const created = await createClass({ ...form, schedule, yearLevel: Number(form.yearLevel) });
       setSubjects(current => [created, ...current]);
       setForm(EMPTY_FORM);
       setShowCreate(false);
@@ -213,7 +234,7 @@ export default function FacultyClasses() {
 
   async function toggleCreateForm() {
     if (showCreate) {
-      const isDirty = Object.values(form).some(value => value.trim() !== '');
+      const isDirty = isClassFormDirty(form);
       if (!await confirmDiscardChanges(isDirty, confirm)) return;
       setForm(EMPTY_FORM);
       setCreateError('');
@@ -227,7 +248,7 @@ export default function FacultyClasses() {
   }
 
   async function navigateToDashboard() {
-    const isDirty = showCreate && Object.values(form).some(value => value.trim() !== '');
+    const isDirty = showCreate && isClassFormDirty(form);
     if (await confirmDiscardChanges(isDirty, confirm)) navigate('/faculty');
   }
 
@@ -580,7 +601,16 @@ export default function FacultyClasses() {
             <FormField label="Course Code" value={form.code} onChange={v => setForm(p => ({ ...p, code: v }))} placeholder="e.g. PC316" maxLength={20} />
             <FormField label="Course Name" value={form.name} onChange={v => setForm(p => ({ ...p, name: v }))} placeholder="e.g. System Analysis and Design" maxLength={120} />
             <FormField label="Section" value={form.section} onChange={v => setForm(p => ({ ...p, section: v }))} placeholder="e.g. Section 1A" maxLength={40} />
-            <FormField label="Schedule" value={form.schedule} onChange={v => setForm(p => ({ ...p, schedule: v }))} placeholder="e.g. Mon / Thu · 1:00–3:00 PM" maxLength={120} />
+            <label className="fac-class-field"><span>Year level</span><select className="fac-class-input" value={form.yearLevel} onChange={event => setForm(p => ({ ...p, yearLevel: event.target.value }))} required><option value="" disabled>Select year level</option>{[1, 2, 3, 4, 5, 6, 7, 8].map(year => <option key={year} value={year}>{year}{year === 1 ? 'st' : year === 2 ? 'nd' : year === 3 ? 'rd' : 'th'} year</option>)}</select></label>
+            <DepartmentPicker className="fac-class-field" value={form.department} onChange={v => setForm(p => ({ ...p, department: v }))} />
+            <label className="fac-class-muted"><input type="checkbox" checked={form.isMinor} onChange={e => setForm(p => ({ ...p, isMinor: e.target.checked }))} /> Minor subject (irregular students from other departments may enroll)</label>
+            <label className="fac-class-field">
+              <span>Schedule</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {WEEKDAYS.map(day => <label key={day} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><input type="checkbox" checked={selectedDays.includes(day)} onChange={event => setSelectedDays(current => event.target.checked ? [...current, day] : current.filter(value => value !== day))} />{day.slice(0, 3)}</label>)}
+              </div>
+              {selectedDays.map(day => <label key={day} style={{ display: 'grid', gridTemplateColumns: '70px 1fr', alignItems: 'center', gap: 8 }}><span>{day}</span><input className="fac-class-input" value={scheduleTimes[day] || ''} onChange={event => setScheduleTimes(current => ({ ...current, [day]: event.target.value }))} placeholder="e.g. 1:00–3:00 PM" maxLength={40} required /></label>)}
+            </label>
             <FormField label="Room" value={form.room} onChange={v => setForm(p => ({ ...p, room: v }))} placeholder="e.g. Room 204" maxLength={50} />
           </div>
           
@@ -595,6 +625,7 @@ export default function FacultyClasses() {
       {feedback && <div className="fac-class-alert is-success">{feedback}</div>}
       {apiError && <div className="fac-class-alert is-error">{apiError}</div>}
 
+      {!showCreate && !selected && <>
       <div className="fac-class-search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input 
@@ -673,6 +704,7 @@ export default function FacultyClasses() {
           )}
         </div>
       )}
+      </>}
       <div style={{ height: '24px' }} />
     </div>
   );

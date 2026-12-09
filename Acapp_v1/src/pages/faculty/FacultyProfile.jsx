@@ -4,7 +4,7 @@ import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
 import PasswordInput from '../../components/PasswordInput';
 import { useConfirm } from '../../components/useConfirm';
-import { getMyProfile, updateMyProfile } from '../../services/authService';
+import { getMyProfile, getMyProfileImage, updateMyProfile, uploadMyProfileImage } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
 import { formatDisplayName } from '../../utils/displayName';
 import { ProfileIcon as Icon, ProfileLogoutButton, ProfileTopBar as TopBar } from '../ProfileDesign';
@@ -44,6 +44,10 @@ export default function FacultyProfile() {
   const [toast, setToast] = useState('');
   const [profileError, setProfileError] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileImage, setProfileImage] = useState(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const photoInputRef = useRef(null);
+  const photoUrlRef = useRef(null);
   const editBaseline = useRef(null);
   const toastTimer = useRef(null);
 
@@ -55,6 +59,47 @@ export default function FacultyProfile() {
   });
   const [notifBaseline, setNotifBaseline] = useState(notifPrefs);
   const [passwordFields, setPasswordFields] = useState({ current: '', next: '', confirm: '' });
+
+  useEffect(() => {
+    let active = true;
+    getMyProfileImage().then(url => {
+      if (!active) {
+        if (url) URL.revokeObjectURL(url);
+        return;
+      }
+      photoUrlRef.current = url;
+      setProfileImage(url);
+    }).catch(error => { if (active) setProfileError(error.message); });
+    return () => {
+      active = false;
+      if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+      photoUrlRef.current = null;
+    };
+  }, []);
+
+  async function handleProfileImageChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError('Profile images must be 5 MB or smaller.');
+      return;
+    }
+    setPhotoUploading(true);
+    setProfileError('');
+    try {
+      await uploadMyProfileImage(file);
+      const nextUrl = URL.createObjectURL(file);
+      if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+      photoUrlRef.current = nextUrl;
+      setProfileImage(nextUrl);
+      showToast('Profile photo updated.');
+    } catch (error) {
+      setProfileError(error.message);
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
 
   useEffect(() => {
     if (view === 'edit') return undefined;
@@ -71,7 +116,7 @@ export default function FacultyProfile() {
         setEmail(account.email);
         setUsername(account.username);
         setPhoneNumber(account.phoneNumber || '');
-        setAccountId(String(account.id));
+        setAccountId(String(account.id).padStart(4, '0'));
         setRole(account.role || 'Faculty');
         localStorage.setItem('firstName', account.firstName);
         localStorage.setItem('lastName', account.lastName);
@@ -170,7 +215,7 @@ export default function FacultyProfile() {
       setEmail(account.email);
       setUsername(account.username);
       setPhoneNumber(account.phoneNumber || '');
-      setAccountId(String(account.id));
+      setAccountId(String(account.id).padStart(4, '0'));
       setRole(account.role || 'Faculty');
       localStorage.setItem('firstName', account.firstName);
       localStorage.setItem('lastName', account.lastName);
@@ -444,13 +489,13 @@ export default function FacultyProfile() {
             </div>
 
             <div className="fac-prof-hero-main">
-              <div className="fac-prof-avatar">
-                <span>{initials}</span>
-              </div>
+              <div className="fac-prof-avatar">{profileImage ? <img src={profileImage} alt="Profile" /> : <span>{initials}</span>}</div>
               <div className="fac-prof-hero-copy">
                 <p className="fac-prof-kicker"><Icon name="cap" size={14} /> FACULTY WORKSPACE</p>
                 <h2 className="fac-prof-name">{formatDisplayName({ firstName, lastName, middleName: localStorage.getItem('middleName'), department: localStorage.getItem('department') }) || (profileLoading ? 'Loading...' : 'Faculty')}</h2>
                 <p className="fac-prof-email">{profileLoading ? 'Fetching...' : email || 'Email not available'}</p>
+                <button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoUploading} style={{ marginTop: 8, padding: '6px 10px', border: '1px solid rgba(255,255,255,.55)', borderRadius: 8, background: 'rgba(255,255,255,.12)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{photoUploading ? 'Uploading…' : profileImage ? 'Change photo' : 'Upload photo'}</button>
+                <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={handleProfileImageChange} hidden />
               </div>
             </div>
 

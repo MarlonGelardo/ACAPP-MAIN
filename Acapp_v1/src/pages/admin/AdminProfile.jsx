@@ -237,7 +237,7 @@ export default function AdminProfile() {
         setEmail(account.email);
         setPhoneNumber(account.phoneNumber || '');
         setUsername(account.username);
-        setAccountId(String(account.id));
+        setAccountId(String(account.id).padStart(4, '0'));
         setRole(account.role);
         localStorage.setItem('firstName', account.firstName);
         localStorage.setItem('lastName', account.lastName);
@@ -360,7 +360,7 @@ export default function AdminProfile() {
       setEmail(account.email);
       setPhoneNumber(account.phoneNumber || '');
       setUsername(account.username);
-      setAccountId(String(account.id));
+      setAccountId(String(account.id).padStart(4, '0'));
       setRole(account.role);
       localStorage.setItem('firstName', account.firstName);
       localStorage.setItem('lastName', account.lastName);

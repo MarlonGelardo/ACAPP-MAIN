@@ -166,6 +166,13 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Keep the deployed database schema in step with the API before serving requests.
+using (var migrationScope = app.Services.CreateScope())
+{
+    var migrationDb = migrationScope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await migrationDb.Database.MigrateAsync();
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {

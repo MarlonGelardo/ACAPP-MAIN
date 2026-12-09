@@ -7,6 +7,9 @@ public class Subject
     public string JoinCode { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Section { get; set; } = string.Empty;
+    public int YearLevel { get; set; }
+    public string Department { get; set; } = string.Empty;
+    public bool IsMinor { get; set; }
     public string Schedule { get; set; } = string.Empty;
     public string Room { get; set; } = string.Empty;
     public string Status { get; set; } = "Pending";

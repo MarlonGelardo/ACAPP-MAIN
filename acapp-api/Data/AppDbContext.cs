@@ -45,6 +45,11 @@ namespace acapp_api.Data
                         entity.Property(u => u.Role).IsRequired().HasMaxLength(20);
                         entity.Property(u => u.SubRole).HasMaxLength(20).HasDefaultValue("none");
                         entity.Property(u => u.IsActive).IsRequired().HasDefaultValue(true);
+                        entity.Property(u => u.StudentStatus).IsRequired().HasMaxLength(20).HasDefaultValue("Regular");
+                        entity.Property(u => u.Department).IsRequired().HasMaxLength(100).HasDefaultValue("");
+                        entity.Property(u => u.AcademicDetailsConfirmedYear);
+                        entity.Property(u => u.ProfileImage).HasColumnType("varbinary(max)");
+                        entity.Property(u => u.ProfileImageContentType).HasMaxLength(100);
                         entity.HasIndex(u => u.Username).IsUnique();
                         entity.HasIndex(u => u.Email).IsUnique();
                     });
@@ -71,6 +76,8 @@ namespace acapp_api.Data
                         entity.Property(subject => subject.JoinCode).IsRequired().HasMaxLength(8);
                         entity.Property(subject => subject.Name).IsRequired().HasMaxLength(120);
                         entity.Property(subject => subject.Section).IsRequired().HasMaxLength(40);
+                        entity.Property(subject => subject.Department).IsRequired().HasMaxLength(100).HasDefaultValue("");
+                        entity.Property(subject => subject.IsMinor).IsRequired().HasDefaultValue(false);
                         entity.Property(subject => subject.Schedule).IsRequired().HasMaxLength(120);
                         entity.Property(subject => subject.Room).IsRequired().HasMaxLength(50);
                         entity.Property(subject => subject.Status).IsRequired().HasMaxLength(20);

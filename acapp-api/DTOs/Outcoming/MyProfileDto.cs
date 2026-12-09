@@ -9,4 +9,8 @@ public class MyProfileDto
     public string Email { get; set; } = string.Empty;
     public string PhoneNumber { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
+    public string StudentStatus { get; set; } = "Regular";
+    public int? YearLevel { get; set; }
+    public string Department { get; set; } = string.Empty;
+    public int? AcademicDetailsConfirmedYear { get; set; }
 }

@@ -93,20 +93,39 @@ public class AnnouncementsController : ControllerBase
             return BadRequest(new { message = "Tag must be General or Important." });
         }
 
-        var subject = await _db.Classes.SingleOrDefaultAsync(item =>
-            item.Id == request.SubjectId && item.FacultyId == facultyId.Value && item.Status == "Approved");
-        if (subject == null)
-            return BadRequest(new { message = "Select one of your approved subjects." });
+        List<Subject> subjects;
+        if (request.AllClasses)
+        {
+            subjects = await _db.Classes
+                .Where(item => item.FacultyId == facultyId.Value && item.Status == "Approved")
+                .OrderBy(item => item.Code)
+                .ThenBy(item => item.Section)
+                .ToListAsync();
+        }
+        else if (request.SubjectId is > 0)
+        {
+            var subject = await _db.Classes.SingleOrDefaultAsync(item =>
+                item.Id == request.SubjectId && item.FacultyId == facultyId.Value && item.Status == "Approved");
+            subjects = subject is null ? [] : [subject];
+        }
+        else
+        {
+            return BadRequest(new { message = "Select one of your approved subjects or choose all classes." });
+        }
 
-        var announcement = new Announcement
+        if (subjects.Count == 0)
+            return BadRequest(new { message = request.AllClasses ? "You do not have any approved classes to post to." : "Select one of your approved subjects." });
+
+        var tagValue = tag.Equals("Important", StringComparison.OrdinalIgnoreCase) ? "Important" : "General";
+        var announcementsToCreate = subjects.Select(subject => new Announcement
         {
             Title = request.Title.Trim(),
             Content = request.Content.Trim(),
-            Tag = tag.Equals("Important", StringComparison.OrdinalIgnoreCase) ? "Important" : "General",
+            Tag = tagValue,
             FacultyId = facultyId.Value,
             SubjectId = subject.Id,
-        };
-        _db.Announcements.Add(announcement);
+        }).ToList();
+        _db.Announcements.AddRange(announcementsToCreate);
         await _db.SaveChangesAsync();
 
         var facultyName = await _db.Users
@@ -114,19 +133,26 @@ public class AnnouncementsController : ControllerBase
             .Select(user => user.FirstName + " " + user.LastName)
             .SingleAsync();
 
-        return Ok(new AnnouncementDto
+        var subjectById = subjects.ToDictionary(subject => subject.Id);
+        var response = announcementsToCreate.Select(announcement =>
         {
-            Id = announcement.Id,
-            Title = announcement.Title,
-            Content = announcement.Content,
-            Tag = announcement.Tag,
-            CreatedAt = announcement.CreatedAt,
-            SubjectId = subject.Id,
-            SubjectCode = subject.Code,
-            SubjectName = subject.Name,
-            Section = subject.Section,
-            FacultyName = facultyName,
-        });
+            var subject = subjectById[announcement.SubjectId];
+            return new AnnouncementDto
+            {
+                Id = announcement.Id,
+                Title = announcement.Title,
+                Content = announcement.Content,
+                Tag = announcement.Tag,
+                CreatedAt = announcement.CreatedAt,
+                SubjectId = subject.Id,
+                SubjectCode = subject.Code,
+                SubjectName = subject.Name,
+                Section = subject.Section,
+                FacultyName = facultyName,
+            };
+        }).ToArray();
+
+        return Ok(request.AllClasses ? response : response[0]);
     }
 
     private async Task<int?> GetCurrentUserIdAsync(string expectedRole)

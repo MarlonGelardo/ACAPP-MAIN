@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import FacultyBottomNav from '../../components/FacultyBottomNav';
-import { getFacultyAnnouncements } from '../../services/announcementService';
+import { createAnnouncement, getFacultyAnnouncements } from '../../services/announcementService';
 import { getFacultyGrades, getFacultySubjectGrades } from '../../services/gradeService';
 import { getFacultyMaterials } from '../../services/materialService';
 import { getFacultySubjects } from '../../services/subjectService';
@@ -349,6 +349,9 @@ export default function FacultyDashboard() {
   const [activePanel, setActivePanel] = useState('due');
   const [panelOpen, setPanelOpen] = useState(false);
   const [draft, setDraft] = useState({ subjectId: '', title: '', message: '', important: false });
+  const [announcementPostError, setAnnouncementPostError] = useState('');
+  const [announcementPostFeedback, setAnnouncementPostFeedback] = useState('');
+  const [postingAnnouncement, setPostingAnnouncement] = useState(false);
 
   const mountedRef = useRef(true);
   const busyRef = useRef(false);
@@ -559,21 +562,38 @@ export default function FacultyDashboard() {
 
   /* ---------- overlay handlers ---------- */
   const openPanel = (key) => {
-    if (key === 'announce') setDraft({ subjectId: '', title: '', message: '', important: false });
+    if (key === 'announce') {
+      setDraft({ subjectId: '', title: '', message: '', important: false });
+      setAnnouncementPostError('');
+      setAnnouncementPostFeedback('');
+    }
     setActivePanel(key);
     setPanelOpen(true);
   };
   const closePanel = useCallback(() => setPanelOpen(false), []);
 
-  /* Hand the draft to the announcements page. If you have a create-announcement
-     service, call it here instead of navigating. */
-  const submitDraft = (e) => {
+  const submitDraft = async (e) => {
     e.preventDefault();
-    const subject = approvedSubjects.find((s) => String(s.id) === draft.subjectId);
-    setPanelOpen(false);
-    navigate('/faculty/announcements', {
-      state: { draft: { ...draft, subjectCode: subject?.code, section: subject?.section } },
-    });
+    setPostingAnnouncement(true);
+    setAnnouncementPostError('');
+    try {
+      const created = await createAnnouncement({
+        title: draft.title.trim(),
+        content: draft.message.trim(),
+        tag: draft.important ? 'Important' : 'General',
+        subjectId: draft.subjectId ? Number(draft.subjectId) : null,
+        allClasses: !draft.subjectId,
+      });
+      const createdAnnouncements = Array.isArray(created) ? created : [created];
+      setAnnouncements(current => [...createdAnnouncements, ...(current || [])]);
+      setDraft({ subjectId: '', title: '', message: '', important: false });
+      setPanelOpen(false);
+      setAnnouncementPostFeedback('Announcement posted successfully.');
+    } catch (error) {
+      setAnnouncementPostError(error.message || 'Could not post the announcement.');
+    } finally {
+      setPostingAnnouncement(false);
+    }
   };
 
   const goTo = (route) => {
@@ -711,6 +731,7 @@ export default function FacultyDashboard() {
               </div>
             </div>
           )}
+          {announcementPostFeedback && <div className="faculty-dashboard-success-card" role="status">{announcementPostFeedback}</div>}
 
           {/* ================= THIS WEEK AT A GLANCE ================= */}
           <section className="faculty-dashboard-glance" aria-label="This week at a glance">
@@ -1024,8 +1045,8 @@ export default function FacultyDashboard() {
           activePanel === 'announce' ? (
             <>
               <button type="button" className="faculty-dashboard-btn is-ghost" onClick={closePanel}>Cancel</button>
-              <button type="submit" form="faculty-announcement-form" className="faculty-dashboard-btn is-primary" disabled={!draftReady}>
-                Continue <Icon name="send" size={15} strokeWidth={2.4} />
+              <button type="submit" form="faculty-announcement-form" className="faculty-dashboard-btn is-primary" disabled={!draftReady || postingAnnouncement}>
+                {postingAnnouncement ? 'Posting…' : 'Post announcement'} <Icon name="send" size={15} strokeWidth={2.4} />
               </button>
             </>
           ) : (
@@ -1081,6 +1102,7 @@ export default function FacultyDashboard() {
 
         {activePanel === 'announce' && (
           <form id="faculty-announcement-form" className="faculty-dashboard-form" onSubmit={submitDraft}>
+            {announcementPostError && <p role="alert" className="faculty-dashboard-error-title">{announcementPostError}</p>}
             <label className="faculty-dashboard-field">
               <span>Class</span>
               <select value={draft.subjectId} onChange={(e) => setDraft({ ...draft, subjectId: e.target.value })}>

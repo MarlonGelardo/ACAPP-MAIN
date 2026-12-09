@@ -475,39 +475,10 @@ public sealed class ChatController : ControllerBase
         string role,
         CancellationToken cancellationToken)
     {
-        if (role == "Admin")
-        {
-            return await _db.Users
-                .Where(user => user.Id != userId && user.IsActive)
-                .Select(user => user.Id)
-                .ToListAsync(cancellationToken);
-        }
-
-        var academicContactIds = role == "Faculty"
-            ? await _db.SubjectEnrollments
-                .Where(enrollment =>
-                    enrollment.Subject.FacultyId == userId
-                    && enrollment.Subject.Status == "Approved"
-                    && enrollment.Student.IsActive
-                    && enrollment.Student.Role == "Student")
-                .Select(enrollment => enrollment.StudentId)
-                .Distinct()
-                .ToListAsync(cancellationToken)
-            : await _db.SubjectEnrollments
-                .Where(enrollment =>
-                    enrollment.StudentId == userId
-                    && enrollment.Subject.Status == "Approved"
-                    && enrollment.Subject.Faculty.IsActive
-                    && enrollment.Subject.Faculty.Role == "Faculty")
-                .Select(enrollment => enrollment.Subject.FacultyId)
-                .Distinct()
-                .ToListAsync(cancellationToken);
-        var adminContactIds = await _db.Users
-            .Where(user => user.Role == "Admin" && user.IsActive)
+        return await _db.Users
+            .Where(user => user.Id != userId && user.IsActive)
             .Select(user => user.Id)
             .ToListAsync(cancellationToken);
-
-        return academicContactIds.Concat(adminContactIds).Distinct().ToList();
     }
 
     private async Task EnsureMemberStatesAsync(

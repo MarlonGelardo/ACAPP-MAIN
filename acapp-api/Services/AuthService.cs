@@ -104,6 +104,8 @@ public class AuthService : IAuthService
         var email = request.Email.Trim();
         var normalizedEmail = email.ToLowerInvariant();
         var username = request.Username.Trim();
+        if (role == "Student" && (string.IsNullOrWhiteSpace(request.Department) || request.Department.Trim().Equals("Other", StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException("Student department is required.");
         var emailInUse = await _DbContext.Users.AnyAsync(
             user => user.Email.ToLower() == normalizedEmail,
             cancellationToken);
@@ -132,6 +134,9 @@ public class AuthService : IAuthService
             PhoneNumber = request.PhoneNumber.Trim(),
             Email     = email,
             Role      = role,
+            StudentStatus = "Regular",
+            YearLevel = null,
+            Department = role == "Student" ? request.Department.Trim() : string.Empty,
         };
 
         newUser.PasswordHash = _passwordHasher.HashPassword(newUser, request.Password);
@@ -313,6 +318,10 @@ public class AuthService : IAuthService
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
                 Role = user.Role,
+                StudentStatus = user.StudentStatus,
+                YearLevel = user.YearLevel,
+                Department = user.Department,
+                AcademicDetailsConfirmedYear = user.AcademicDetailsConfirmedYear,
             })
             .SingleOrDefaultAsync();
     }
@@ -352,6 +361,22 @@ public class AuthService : IAuthService
         user.Email = email;
         if (request.PhoneNumber is not null)
             user.PhoneNumber = request.PhoneNumber.Trim();
+        if (user.Role == "Student")
+        {
+            var studentStatus = request.StudentStatus?.Trim() ?? user.StudentStatus;
+            var department = request.Department?.Trim() ?? user.Department;
+            var yearLevel = request.YearLevel ?? user.YearLevel;
+            if (studentStatus is not ("Regular" or "Irregular")
+                || !yearLevel.HasValue || yearLevel < 1 || yearLevel > 8
+                || string.IsNullOrWhiteSpace(department)
+                || string.IsNullOrWhiteSpace(department)
+                || department.Equals("Other", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Student status, year level, and department are required.");
+            user.StudentStatus = studentStatus;
+            user.YearLevel = yearLevel;
+            user.Department = department;
+            user.AcademicDetailsConfirmedYear = DateTime.UtcNow.Year;
+        }
         user.UpdatedAt = DateTime.UtcNow;
         AddUserActivity(user, user, "ProfileUpdated", "Updated profile information.");
         await _DbContext.SaveChangesAsync();
@@ -365,6 +390,10 @@ public class AuthService : IAuthService
             Email = user.Email,
             PhoneNumber = user.PhoneNumber,
             Role = user.Role,
+            StudentStatus = user.StudentStatus,
+            YearLevel = user.YearLevel,
+            Department = user.Department,
+            AcademicDetailsConfirmedYear = user.AcademicDetailsConfirmedYear,
         };
     }
 

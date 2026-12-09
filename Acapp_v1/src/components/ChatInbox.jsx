@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PhoneShell from './PhoneShell';
 import DocumentPreviewModal from './DocumentPreviewModal';
+import ChatUserAvatarContent from './ChatUserAvatarContent';
 import './ChatInbox.css';
 import {
   createChatHubConnection,
@@ -665,7 +666,7 @@ export default function ChatInbox({ role, nav }) {
                   <p className="chat-inbox-list-section-title" style={s.listSectionTitle}>DIRECT MESSAGES</p>
                   {visibleContacts.length ? visibleContacts.map(contact => (
                     <button key={contact.id} className="chat-inbox-contact-row" style={s.contactRow} onClick={() => startDirectChat(contact)}>
-                      <div className="chat-inbox-avatar" style={s.avatar}>{contact.displayName.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</div>
+                      <div className="chat-inbox-avatar" style={s.avatar}><ChatUserAvatarContent userId={contact.id} displayName={contact.displayName} /></div>
                       <span style={s.conversationContent}>
                         <span style={s.conversationTitle}>{contact.displayName}</span>
                         <span className="chat-inbox-contact-meta" style={s.conversationMeta}>{contact.role}</span>
@@ -752,7 +753,7 @@ export default function ChatInbox({ role, nav }) {
                         <div className={`chat-inbox-avatar${conversation.type === 'Group' ? ' is-group' : ''}`} style={{ ...s.avatar, ...(conversation.type === 'Group' ? s.groupAvatar : {}) }}>
                           {conversation.type === 'Group' ? (
                             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                          ) : conversation.title.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                          ) : <ChatUserAvatarContent userId={conversation.contact?.id} displayName={conversation.contact?.displayName || conversation.title} />}
                         </div>
                         <span style={s.conversationContent}>
                           <span style={s.conversationTop}>
@@ -789,7 +790,7 @@ export default function ChatInbox({ role, nav }) {
                       <div className={`chat-inbox-avatar chat-inbox-thread-avatar${activeConversation.type === 'Group' ? ' is-group' : ''}`}>
                         {activeConversation.type === 'Group' ? (
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                        ) : activeConversation.title.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                        ) : <ChatUserAvatarContent userId={activeConversation.contact?.id} displayName={activeConversation.contact?.displayName || activeConversation.title} />}
                       </div>
                       <div className="chat-inbox-thread-copy">
                         <h2>{activeConversation.title}</h2>
@@ -826,6 +827,7 @@ export default function ChatInbox({ role, nav }) {
                         <div key={message.id}>
                           {showDate && <p className="chat-inbox-date-divider" style={s.dateDivider}>{formatMessageDate(message.sentAt)}</p>}
                           <div style={{ ...s.messageRow, ...(outgoing ? s.outgoingRow : {}) }}>
+                            {!outgoing && <div className="chat-inbox-avatar is-message-avatar" style={s.messageAvatar}><ChatUserAvatarContent userId={message.senderId} displayName={message.senderName} /></div>}
                             <div className={`chat-inbox-message-bubble${outgoing ? ' is-outgoing' : ''}`} style={{ ...s.messageBubble, ...(outgoing ? s.outgoingBubble : {}) }}>
                               {!outgoing && activeConversation.type === 'Group' && <p style={s.senderName}>{message.senderName}</p>}
                               {message.text && <p className="chat-inbox-message-body" style={{ ...s.messageBody, ...(outgoing ? s.outgoingText : {}) }}>{message.text}</p>}
@@ -848,6 +850,7 @@ export default function ChatInbox({ role, nav }) {
                               ))}
                               <p className="chat-inbox-message-meta" style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
                             </div>
+                            {outgoing && <div className="chat-inbox-avatar is-message-avatar" style={s.messageAvatar}><ChatUserAvatarContent userId={message.senderId} displayName={localStorage.getItem('name') || 'Me'} /></div>}
                           </div>
                         </div>
                       );
@@ -966,9 +969,10 @@ const s = {
   thread: { flex: 1, minHeight: '0', maxHeight: 'none', overflowY: 'auto', padding: '8px 2px 12px', display: 'flex', flexDirection: 'column' },
   loadOlder: { alignSelf: 'center', padding: '7px 12px', margin: '0 0 10px', border: 'none', borderRadius: '20px', backgroundColor: '#fff', color: '#2563eb', fontSize: '11px', fontWeight: '700', cursor: 'pointer' },
   dateDivider: { alignSelf: 'center', margin: '8px 0 12px', padding: '4px 9px', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.72)', color: '#64748b', fontSize: '10px' },
-  messageRow: { display: 'flex', justifyContent: 'flex-start', marginBottom: '8px' },
+  messageRow: { display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-start', gap: '6px', marginBottom: '8px' },
+  messageAvatar: { width: '28px', height: '28px', borderRadius: '50%', fontSize: '10px', marginBottom: '3px' },
   outgoingRow: { justifyContent: 'flex-end' },
-  messageBubble: { maxWidth: '82%', minWidth: '64px', padding: '9px 11px 6px', borderRadius: '14px 14px 14px 4px', backgroundColor: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', overflowWrap: 'anywhere' },
+  messageBubble: { maxWidth: '76%', minWidth: '64px', padding: '9px 11px 6px', borderRadius: '14px 14px 14px 4px', backgroundColor: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', overflowWrap: 'anywhere' },
   outgoingBubble: { backgroundColor: '#2563eb', color: '#fff', borderRadius: '14px 14px 4px 14px' },
   senderName: { fontSize: '13px', fontWeight: '700', color: '#2563eb', margin: '0 0 5px' },
   messageBody: { fontSize: '13px', lineHeight: '1.45', color: '#0f1419', margin: 0, whiteSpace: 'pre-wrap' },

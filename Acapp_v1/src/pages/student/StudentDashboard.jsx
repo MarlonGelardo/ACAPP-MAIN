@@ -150,6 +150,14 @@ export default function StudentDashboard() {
     },
   ];
   const notificationItems = [
+    ...(localStorage.getItem('academicDetailsConfirmedYear') !== String(new Date().getUTCFullYear()) ? [{
+      id: `academic-details-${new Date().getUTCFullYear()}`,
+      kind: 'Information needed',
+      title: 'Confirm your student information',
+      description: 'Update your student status and year level for this year.',
+      at: new Date().toISOString(),
+      route: '/student/academic-details',
+    }] : []),
     ...(announcements || []).map(announcement => ({
       id: `announcement-${announcement.id}-${announcement.createdAt}`,
       kind: 'Announcement',

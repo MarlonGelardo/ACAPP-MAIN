@@ -6,6 +6,7 @@ import logo from '../assets/logo.png';
 import PhoneShell from '../components/PhoneShell';
 import PasswordInput from '../components/PasswordInput';
 import AuthWelcome from '../components/AuthWelcome';
+import DepartmentPicker from '../components/DepartmentPicker';
 
 const ROLES = ['Student', 'Faculty'];
 
@@ -35,8 +36,11 @@ export default function Register() {
   const [loading,  setLoading]  = useState(false);
   const [codeSent, setCodeSent] = useState(Boolean(savedDraft));
 
-  const idLabel       = role === 'Faculty' ? 'Faculty ID'  : 'Student ID';
-  const idPlaceholder = role === 'Faculty' ? 'e.g. FAC-2026-0148' : 'e.g. 7251321';
+  const idLabel = 'Username';
+  const idPlaceholder = 'Choose a username';
+  const [studentDetails, setStudentDetails] = useState(() => ({
+    department: savedDraft?.department || '',
+  }));
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -58,6 +62,7 @@ export default function Register() {
       email: form.email.trim(),
       password: form.password,
       role,
+      ...(role === 'Student' ? studentDetails : {}),
     };
   }
 
@@ -77,6 +82,9 @@ export default function Register() {
     if (!form.username.trim())    e.username  = `${idLabel} is required.`;
     if (!form.phone.trim())       e.phone     = 'Phone number is required.';
     if (!form.email.trim())       e.email     = 'Email is required.';
+    if (role === 'Student') {
+      if (!studentDetails.department.trim() || studentDetails.department === 'Other') e.department = 'Choose a department or enter its name.';
+    }
     const pwErr = validatePassword(form.password);
     if (pwErr)                    e.password  = pwErr;
     if (form.password !== form.confirmPassword) e.confirmPassword = 'Passwords do not match.';
@@ -176,7 +184,7 @@ export default function Register() {
               </div>
             </div>
 
-            {/* ID field — label changes by role */}
+            {/* User-chosen app username */}
             <div style={st.field}>
               <label style={st.label}>{idLabel}</label>
               <input type="text" name="username" value={form.username} onChange={handleChange}
@@ -184,6 +192,10 @@ export default function Register() {
                 style={{ ...st.input, borderColor: errors.username ? '#dc2626' : '#d1d5db' }} />
               {errors.username && <span style={st.fieldError}>{errors.username}</span>}
             </div>
+
+            {role === 'Student' && <>
+              <div style={st.field}><DepartmentPicker value={studentDetails.department} onChange={value => setStudentDetails(p => ({ ...p, department: value }))} style={{ display: 'grid', gap: 4 }} inputStyle={{ ...st.input, borderColor: errors.department ? '#dc2626' : '#d1d5db' }} />{errors.department && <span style={st.fieldError}>{errors.department}</span>}</div>
+            </>}
 
             {/* Phone */}
             <div style={st.field}>

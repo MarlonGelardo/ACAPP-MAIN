@@ -13,6 +13,7 @@ public class CreateAnnouncementRequest
     [Required, StringLength(20)]
     public string Tag { get; set; } = "General";
 
-    [Range(1, int.MaxValue)]
-    public int SubjectId { get; set; }
+    public int? SubjectId { get; set; }
+
+    public bool AllClasses { get; set; }
 }

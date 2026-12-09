@@ -22,4 +22,11 @@ public class UpdateMyProfileRequest
 
     [StringLength(30)]
     public string? PhoneNumber { get; set; }
+
+    [StringLength(20)]
+    public string? StudentStatus { get; set; }
+    [Range(1, 8)]
+    public int? YearLevel { get; set; }
+    [StringLength(100)]
+    public string? Department { get; set; }
 }

@@ -3,6 +3,34 @@ import { API_BASE_URL, API_ROOT_URL } from './apiConfig';
 
 const API_ORIGIN = API_ROOT_URL;
 const CHAT_API_URL = `${API_BASE_URL}/chat`;
+const profileImageCache = new Map();
+
+export async function getChatUserProfileImage(userId) {
+  if (!userId) return null;
+  const key = String(userId);
+  const cached = profileImageCache.get(key);
+  if (cached && (cached.imageUrl || Date.now() - cached.createdAt < 60_000)) return cached.promise;
+
+  const promise = (async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return null;
+    const response = await fetch(`${API_BASE_URL}/profile/image/${encodeURIComponent(key)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(await getErrorMessage(response));
+    return URL.createObjectURL(await response.blob());
+  })();
+  const entry = { promise, createdAt: Date.now(), imageUrl: null };
+  profileImageCache.set(key, entry);
+  try {
+    entry.imageUrl = await promise;
+    return entry.imageUrl;
+  } catch (error) {
+    profileImageCache.delete(key);
+    throw error;
+  }
+}
 
 async function getErrorMessage(response) {
   const text = await response.text();

@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
 import PasswordInput from '../../components/PasswordInput';
+import DepartmentPicker from '../../components/DepartmentPicker';
 import { useConfirm } from '../../components/useConfirm';
-import { getMyProfile, updateMyProfile } from '../../services/authService';
+import { getMyProfile, getMyProfileImage, updateMyProfile, uploadMyProfileImage } from '../../services/authService';
 import { confirmDiscardChanges } from '../../utils/confirmations';
 import { formatDisplayName } from '../../utils/displayName';
 import { ProfileIcon as Icon, ProfileLogoutButton, ProfileTopBar } from '../ProfileDesign';
@@ -34,6 +35,7 @@ export default function Profile() {
   const [userId, setUserId] = useState(localStorage.getItem('username') || '');
   const [accountId, setAccountId] = useState('');
   const [role, setRole] = useState('Student');
+  const [academicDetails, setAcademicDetails] = useState({ studentStatus: '', yearLevel: '', department: '' });
 
   const [view, setView] = useState('profile');
   const [toast, setToast] = useState('');
@@ -41,6 +43,10 @@ export default function Profile() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
   const editBaseline = useRef(null);
+  const photoInputRef = useRef(null);
+  const photoUrlRef = useRef(null);
+  const [profileImage, setProfileImage] = useState(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
 
   // Notification prefs — lifted here so hooks never run conditionally
   const [notifPrefs, setNotifPrefs] = useState({
@@ -51,6 +57,47 @@ export default function Profile() {
   });
   const [notifBaseline, setNotifBaseline] = useState(notifPrefs);
   const [passwordFields, setPasswordFields] = useState({ current: '', next: '', confirm: '' });
+
+  useEffect(() => {
+    let active = true;
+    getMyProfileImage().then(url => {
+      if (!active) {
+        if (url) URL.revokeObjectURL(url);
+        return;
+      }
+      photoUrlRef.current = url;
+      setProfileImage(url);
+    }).catch(error => { if (active) setProfileError(error.message); });
+    return () => {
+      active = false;
+      if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+      photoUrlRef.current = null;
+    };
+  }, []);
+
+  async function handleProfileImageChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError('Profile images must be 5 MB or smaller.');
+      return;
+    }
+    setPhotoUploading(true);
+    setProfileError('');
+    try {
+      await uploadMyProfileImage(file);
+      const nextUrl = URL.createObjectURL(file);
+      if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+      photoUrlRef.current = nextUrl;
+      setProfileImage(nextUrl);
+      showToast('Profile photo updated.');
+    } catch (error) {
+      setProfileError(error.message);
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
 
   useEffect(() => {
     if (view === 'edit') return undefined;
@@ -70,8 +117,9 @@ export default function Profile() {
         setEmail(account.email || '');
         setPhoneNumber(account.phoneNumber || '');
         setUserId(account.username || '');
-        setAccountId(String(account.id));
+        setAccountId(String(account.id).padStart(4, '0'));
         setRole(account.role || 'Student');
+        setAcademicDetails({ studentStatus: account.studentStatus || '', yearLevel: account.yearLevel || '', department: account.department || '' });
         setProfileError('');
         localStorage.setItem('firstName', accountFirstName);
         localStorage.setItem('lastName', accountLastName);
@@ -104,7 +152,7 @@ export default function Profile() {
   }
 
   function openEditProfile() {
-    editBaseline.current = { firstName, lastName, userId, email, phoneNumber };
+    editBaseline.current = { firstName, lastName, userId, email, phoneNumber, academicDetails: { ...academicDetails } };
     setProfileError('');
     setView('edit');
   }
@@ -118,7 +166,8 @@ export default function Profile() {
       || lastName !== baseline.lastName
       || userId !== baseline.userId
       || currentEmail !== baselineEmail
-      || phoneNumber !== baseline.phoneNumber;
+      || phoneNumber !== baseline.phoneNumber
+      || Object.keys(academicDetails).some(key => academicDetails[key] !== baseline.academicDetails?.[key]);
     if (!await confirmDiscardChanges(isDirty, confirm)) return;
     if (baseline) {
       setFirstName(baseline.firstName);
@@ -126,6 +175,7 @@ export default function Profile() {
       setUserId(baseline.userId);
       setEmail(baseline.email);
       setPhoneNumber(baseline.phoneNumber);
+      setAcademicDetails(baseline.academicDetails);
     }
     setView('profile');
   }
@@ -171,6 +221,10 @@ export default function Profile() {
       setProfileError('First name, last name, username, and email are required.');
       return;
     }
+    if (role === 'Student' && (!academicDetails.department.trim() || academicDetails.department === 'Other')) {
+      setProfileError('Choose a department or enter its name.');
+      return;
+    }
 
     const confirmed = await confirm({
       title: 'Save profile changes?',
@@ -188,14 +242,17 @@ export default function Profile() {
         username: userId.trim(),
         email: email.trim(),
         phoneNumber: phoneNumber.trim(),
+        ...academicDetails,
+        yearLevel: academicDetails.yearLevel ? Number(academicDetails.yearLevel) : null,
       });
       setFirstName(account.firstName);
       setLastName(account.lastName);
       setEmail(account.email);
       setPhoneNumber(account.phoneNumber || '');
       setUserId(account.username);
-      setAccountId(String(account.id));
+      setAccountId(String(account.id).padStart(4, '0'));
       setRole(account.role);
+      setAcademicDetails({ studentStatus: account.studentStatus || '', yearLevel: account.yearLevel || '', department: account.department || '' });
       localStorage.setItem('firstName', account.firstName);
       localStorage.setItem('lastName', account.lastName);
       localStorage.setItem('name', `${account.firstName} ${account.lastName}`.trim());
@@ -220,6 +277,9 @@ export default function Profile() {
     { icon: 'phone', label: 'Contact number', value: phoneNumber || '—' },
     { icon: 'mail', label: 'Email', value: email || '—' },
     { icon: 'shield', label: 'Account role', value: role },
+    { icon: 'shield', label: 'Student status', value: role === 'Student' ? academicDetails.studentStatus || 'Not set' : '—' },
+    { icon: 'id', label: 'Year level', value: role === 'Student' ? academicDetails.yearLevel ? `${academicDetails.yearLevel}` : 'Not set' : '—' },
+    { icon: 'book', label: 'Department', value: role === 'Student' ? academicDetails.department || 'Not set' : '—' },
   ];
 
   /* ── EDIT PROFILE VIEW ── */
@@ -230,6 +290,11 @@ export default function Profile() {
       { label: 'Username', val: userId, set: setUserId, placeholder: 'e.g. juan.delacruz', icon: 'at', required: true },
       { label: 'Email', val: email === '—' ? '' : email, set: setEmail, type: 'email', placeholder: 'e.g. juan@academic.edu', icon: 'mail', required: true },
       { label: 'Contact number', val: phoneNumber, set: setPhoneNumber, type: 'tel', placeholder: 'e.g. +63 917 000 0000', icon: 'phone' },
+      ...(role === 'Student' ? [
+        { label: 'Student status', val: academicDetails.studentStatus, set: value => setAcademicDetails(p => ({ ...p, studentStatus: value })), placeholder: 'Regular or Irregular', icon: 'shield', required: true },
+        { label: 'Year level', val: academicDetails.yearLevel, set: value => setAcademicDetails(p => ({ ...p, yearLevel: value })), placeholder: '1 to 8', icon: 'book', required: true },
+        { label: 'Department', val: academicDetails.department, set: value => setAcademicDetails(p => ({ ...p, department: value })), icon: 'book', required: true, department: true },
+      ] : []),
     ];
 
     return (
@@ -246,7 +311,9 @@ export default function Profile() {
                   <small>Keep your details current for your instructors.</small>
                 </div>
               </div>
-              {fields.map(field => (
+              {fields.map(field => field.department ? (
+                <DepartmentPicker key={field.label} className="fac-prof-field" label="Department *" value={field.val} onChange={field.set} inputClassName="fac-prof-input" />
+              ) : (
                 <label key={field.label} className="fac-prof-field">
                   <span>{field.label} {field.required && <i>*</i>}</span>
                   <div className="fac-prof-input-wrap">
@@ -367,11 +434,13 @@ export default function Profile() {
               <Icon name="book" size={32} strokeWidth={1.6} className="fac-prof-doodle is-book" />
             </div>
             <div className="fac-prof-hero-main">
-              <div className="fac-prof-avatar"><span>{initialsOf(firstName, lastName, name)}</span></div>
+              <div className="fac-prof-avatar">{profileImage ? <img src={profileImage} alt="Profile" /> : <span>{initialsOf(firstName, lastName, name)}</span>}</div>
               <div className="fac-prof-hero-copy">
                 <p className="fac-prof-kicker"><Icon name="cap" size={14} /> STUDENT WORKSPACE</p>
                 <h2 className="fac-prof-name">{name}</h2>
                 <p className="fac-prof-email">{profileLoading ? 'Fetching...' : email || 'Email not available'}</p>
+                <button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoUploading} style={{ marginTop: 8, padding: '6px 10px', border: '1px solid rgba(255,255,255,.55)', borderRadius: 8, background: 'rgba(255,255,255,.12)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{photoUploading ? 'Uploading…' : profileImage ? 'Change photo' : 'Upload photo'}</button>
+                <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={handleProfileImageChange} hidden />
               </div>
             </div>
             <div className="fac-prof-idstrip">

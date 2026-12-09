@@ -58,19 +58,7 @@ public sealed class ChatAccessService : IChatAccessService
             return false;
         if (users.Any(user => user.Role is not ("Student" or "Faculty" or "Admin")))
             return false;
-        if (users.Any(user => user.Role == "Admin"))
-            return true;
-
-        var studentId = users.SingleOrDefault(user => user.Role == "Student")?.Id;
-        var facultyId = users.SingleOrDefault(user => user.Role == "Faculty")?.Id;
-        if (!studentId.HasValue || !facultyId.HasValue)
-            return false;
-
-        return await _db.SubjectEnrollments.AnyAsync(enrollment =>
-            enrollment.StudentId == studentId.Value
-            && enrollment.Subject.FacultyId == facultyId.Value
-            && enrollment.Subject.Status == "Approved",
-            cancellationToken);
+        return true;
     }
 
     public async Task<bool> CanAccessConversationAsync(

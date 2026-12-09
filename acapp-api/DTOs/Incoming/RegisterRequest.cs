@@ -21,4 +21,6 @@ namespace dotnet8_acapp_api.DTOs.Incoming;
         public string Password { get; set; } = string.Empty;
         [Required]
         public string Role { get; set; } = String.Empty;
+        [StringLength(100)]
+        public string Department { get; set; } = string.Empty;
     }

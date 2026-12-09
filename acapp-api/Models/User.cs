@@ -16,5 +16,11 @@ namespace acapp_api.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public bool IsActive { get; set; } = true;
+        public string StudentStatus { get; set; } = "Regular";
+        public int? YearLevel { get; set; }
+        public string Department { get; set; } = string.Empty;
+        public int? AcademicDetailsConfirmedYear { get; set; }
+        public byte[]? ProfileImage { get; set; }
+        public string? ProfileImageContentType { get; set; }
     }
 }

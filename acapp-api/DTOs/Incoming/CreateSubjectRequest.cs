@@ -13,6 +13,13 @@ public class CreateSubjectRequest
     [Required, StringLength(40)]
     public string Section { get; set; } = string.Empty;
 
+    [Range(1, 8)]
+    public int YearLevel { get; set; }
+
+    [Required, StringLength(100)]
+    public string Department { get; set; } = string.Empty;
+    public bool IsMinor { get; set; }
+
     [Required, StringLength(120)]
     public string Schedule { get; set; } = string.Empty;
 

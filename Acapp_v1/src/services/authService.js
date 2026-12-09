@@ -73,11 +73,12 @@ export const registerUser = async ({
   verificationCode,
   password,
   role,
+  department,
 }) => {
   const response = await fetch(`${API_BASE_URL}/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ firstName, lastName, username, phoneNumber, email, verificationCode, password, role }),
+    body: JSON.stringify({ firstName, lastName, username, phoneNumber, email, verificationCode, password, role, department }),
   });
 
   const data = await parseResponse(response);
@@ -177,7 +178,36 @@ export const getMyProfile = async () => {
   return data;
 };
 
-export const updateMyProfile = async ({ firstName, lastName, username, email, phoneNumber }) => {
+export const getMyProfileImage = async () => {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  const response = await fetch(`${API_ORIGIN}/profile/image`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    const data = await parseResponse(response);
+    throw new Error(getErrorMessage(data, 'Could not load your profile image.'));
+  }
+  return URL.createObjectURL(await response.blob());
+};
+
+export const uploadMyProfileImage = async (file) => {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Your session is missing. Please sign in again.');
+  const body = new FormData();
+  body.append('file', file);
+  const response = await fetch(`${API_ORIGIN}/profile/image`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Could not upload your profile image.'));
+  return data;
+};
+
+export const updateMyProfile = async ({ firstName, lastName, username, email, phoneNumber, studentStatus, yearLevel, department }) => {
   const token = localStorage.getItem('token');
   if (!token) throw new Error('Your session is missing. Please sign in again.');
   const response = await fetch(`${API_BASE_URL}/profile`, {
@@ -186,7 +216,7 @@ export const updateMyProfile = async ({ firstName, lastName, username, email, ph
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ firstName, lastName, username, email, phoneNumber }),
+    body: JSON.stringify({ firstName, lastName, username, email, phoneNumber, studentStatus, yearLevel, department }),
   });
   const data = await parseResponse(response);
   if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to update your account profile.'));

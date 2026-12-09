@@ -224,7 +224,11 @@
   box-shadow: 0 3px 8px rgba(35, 83, 145, 0.12);
   font-size: 13px !important;
   font-weight: 800 !important;
+  overflow: hidden;
 }
+
+.chat-inbox-avatar-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.chat-inbox-avatar.is-message-avatar { width: 28px !important; height: 28px !important; border-radius: 50% !important; font-size: 10px !important; }
 
 .chat-inbox-avatar.is-group {
   border-color: #e5e9ff;

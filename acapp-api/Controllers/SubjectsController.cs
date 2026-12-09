@@ -46,6 +46,9 @@ public class SubjectsController : ControllerBase
                 ClassCode = subject.JoinCode,
                 Name = subject.Name,
                 Section = subject.Section,
+                YearLevel = subject.YearLevel,
+                Department = subject.Department,
+                IsMinor = subject.IsMinor,
                 Schedule = subject.Schedule,
                 Room = subject.Room,
                 Status = subject.Status,
@@ -80,6 +83,8 @@ public class SubjectsController : ControllerBase
                 Code = enrollment.Subject.Code,
                 Name = enrollment.Subject.Name,
                 Section = enrollment.Subject.Section,
+                YearLevel = enrollment.Subject.YearLevel,
+                Department = enrollment.Subject.Department,
                 Schedule = enrollment.Subject.Schedule,
                 Room = enrollment.Subject.Room,
                 Status = enrollment.Subject.Status,
@@ -128,6 +133,8 @@ public class SubjectsController : ControllerBase
                 cancellationToken);
         if (subject == null)
             return NotFound(new { message = "Class code was not found or the subject is not approved." });
+        var enrollmentRuleError = await GetEnrollmentRuleErrorAsync(student, subject, cancellationToken);
+        if (enrollmentRuleError != null) return Conflict(new { message = enrollmentRuleError });
         var subjectId = subject.Id;
 
         if (await _db.SubjectEnrollments.AnyAsync(enrollment =>
@@ -220,6 +227,7 @@ public class SubjectsController : ControllerBase
         if (subject == null) return NotFound(new { message = "Approved subject not found." });
 
         var joinRequest = await _db.SubjectJoinRequests
+            .Include(item => item.Student)
             .SingleOrDefaultAsync(item =>
                 item.SubjectId == subjectId
                 && item.StudentId == studentId
@@ -232,6 +240,8 @@ public class SubjectsController : ControllerBase
         var approved = status.Equals("Approved", StringComparison.OrdinalIgnoreCase);
         if (approved)
         {
+            var enrollmentRuleError = await GetEnrollmentRuleErrorAsync(joinRequest.Student, subject, cancellationToken);
+            if (enrollmentRuleError != null) return Conflict(new { message = enrollmentRuleError });
             if (await _db.SubjectEnrollments.AnyAsync(enrollment =>
                     enrollment.SubjectId == subjectId && enrollment.StudentId == studentId,
                     cancellationToken))
@@ -264,6 +274,8 @@ public class SubjectsController : ControllerBase
     {
         var faculty = await GetCurrentUserAsync("Faculty");
         if (faculty == null) return Forbid();
+        if (request.Department.Trim().Equals("Other", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { message = "Choose a department or enter its name." });
 
         var subject = new Subject
         {
@@ -271,6 +283,9 @@ public class SubjectsController : ControllerBase
             JoinCode = await GenerateUniqueJoinCodeAsync(cancellationToken),
             Name = request.Name.Trim(),
             Section = request.Section.Trim(),
+            YearLevel = request.YearLevel,
+            Department = request.Department.Trim(),
+            IsMinor = request.IsMinor,
             Schedule = request.Schedule.Trim(),
             Room = request.Room.Trim(),
             FacultyId = faculty.Id,
@@ -340,6 +355,9 @@ public class SubjectsController : ControllerBase
                 Code = subject.Code,
                 Name = subject.Name,
                 Section = subject.Section,
+                YearLevel = subject.YearLevel,
+                Department = subject.Department,
+                IsMinor = subject.IsMinor,
                 Schedule = subject.Schedule,
                 Room = subject.Room,
                 Status = subject.Status,
@@ -485,6 +503,8 @@ public class SubjectsController : ControllerBase
         var student = await _db.Users
             .SingleOrDefaultAsync(user => user.Id == request.StudentId && user.Role == "Student" && user.IsActive);
         if (student == null) return NotFound(new { message = "Active student account not found." });
+        var enrollmentRuleError = await GetEnrollmentRuleErrorAsync(student, subject, cancellationToken);
+        if (enrollmentRuleError != null) return Conflict(new { message = enrollmentRuleError });
         if (await _db.SubjectEnrollments.AnyAsync(enrollment =>
                 enrollment.SubjectId == subjectId && enrollment.StudentId == student.Id))
         {
@@ -578,6 +598,9 @@ public class SubjectsController : ControllerBase
         ClassCode = subject.JoinCode,
         Name = subject.Name,
         Section = subject.Section,
+        YearLevel = subject.YearLevel,
+        Department = subject.Department,
+        IsMinor = subject.IsMinor,
         Schedule = subject.Schedule,
         Room = subject.Room,
         Status = subject.Status,
@@ -590,6 +613,28 @@ public class SubjectsController : ControllerBase
         StudentCount = 0,
     };
 
+    private async Task<string?> GetEnrollmentRuleErrorAsync(User student, Subject subject, CancellationToken cancellationToken)
+    {
+        if (student.StudentStatus == "Regular"
+            && (student.YearLevel != subject.YearLevel
+                || !string.Equals(student.Department, subject.Department, StringComparison.OrdinalIgnoreCase)))
+            return "Regular students may enroll only in classes for their department and year level.";
+        if (student.StudentStatus == "Regular")
+        {
+            var enrolledSections = await _db.SubjectEnrollments
+                .Where(enrollment => enrollment.StudentId == student.Id)
+                .Select(enrollment => enrollment.Subject.Section)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            if (enrolledSections.Any(section => !string.Equals(section, subject.Section, StringComparison.OrdinalIgnoreCase)))
+                return "Regular students may belong to only one section. Join another class in your current section.";
+        }
+        if (student.StudentStatus == "Irregular" && !string.Equals(student.Department, subject.Department, StringComparison.OrdinalIgnoreCase)
+            && !subject.IsMinor)
+            return "Cross-department enrollment is available to irregular students for minor subjects only.";
+        return null;
+    }
+
     private static System.Linq.Expressions.Expression<Func<Subject, SubjectDto>> AdminSubjectDto() =>
         subject => new SubjectDto
         {
@@ -598,6 +643,9 @@ public class SubjectsController : ControllerBase
             ClassCode = subject.JoinCode,
             Name = subject.Name,
             Section = subject.Section,
+            YearLevel = subject.YearLevel,
+            Department = subject.Department,
+            IsMinor = subject.IsMinor,
             Schedule = subject.Schedule,
             Room = subject.Room,
             Status = subject.Status,
