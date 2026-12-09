@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import SidebarLogout from './SidebarLogout';
+import useUnreadChatCount from '../hooks/useUnreadChatCount';
 
 const NAV_ITEMS = [
   {
@@ -61,6 +62,7 @@ const NAV_ITEMS = [
 function FacultyBottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
+  const unreadChatCount = useUnreadChatCount();
 
   return (
     <nav className="role-navigation" aria-label="Faculty navigation">
@@ -85,7 +87,14 @@ function FacultyBottomNav() {
             aria-current={active ? 'page' : undefined}
             onClick={() => navigate(item.path)}
           >
-            {item.icon(active)}
+            <span className="role-navigation-icon-wrap">
+              {item.icon(active)}
+              {item.path.endsWith('/inbox') && unreadChatCount > 0 && (
+                <span className="role-navigation-inbox-badge" aria-label={`${unreadChatCount} unread messages`}>
+                  {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                </span>
+              )}
+            </span>
             <span className={`role-navigation-label${active ? ' active' : ''}`}>
               {item.label}
             </span>

@@ -163,6 +163,40 @@ body {
   cursor: pointer;
 }
 
+.role-navigation-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  align-items: center;
+  justify-content: center;
+}
+
+.role-navigation-icon-wrap > svg {
+  display: block;
+}
+
+.role-navigation-inbox-badge {
+  position: absolute;
+  top: -6px;
+  right: -9px;
+  display: flex;
+  min-width: 17px;
+  height: 17px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 .role-navigation-label {
   color: #9ca3af;
   font-size: 11px;
