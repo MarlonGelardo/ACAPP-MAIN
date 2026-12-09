@@ -49,6 +49,8 @@ async function request(path, options = {}) {
 
   const response = await fetch(`${CHAT_API_URL}${path}`, {
     ...options,
+    // Inbox and message GETs must always reflect server state for every participant.
+    cache: 'no-store',
     headers: {
       Authorization: `Bearer ${token}`,
       ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
