@@ -65,6 +65,25 @@ public class SubjectsController : ControllerBase
         return Ok(subjects);
     }
 
+    [HttpGet("faculty/join-requests")]
+    [Authorize(Roles = "Faculty")]
+    public async Task<IActionResult> GetFacultyJoinRequests(CancellationToken cancellationToken)
+    {
+        var faculty = await GetCurrentUserAsync("Faculty");
+        if (faculty == null) return Forbid();
+
+        var requests = await _db.SubjectJoinRequests
+            .Where(request => request.Subject.FacultyId == faculty.Id
+                && request.Subject.Status == "Approved"
+                && request.Status == "Pending"
+                && request.Student.IsActive)
+            .OrderBy(request => request.RequestedAt)
+            .Select(ToJoinRequestDto())
+            .ToListAsync(cancellationToken);
+
+        return Ok(requests);
+    }
+
     [HttpGet("student")]
     [Authorize(Roles = "Student")]
     public async Task<IActionResult> GetStudentSubjects()
@@ -615,10 +634,15 @@ public class SubjectsController : ControllerBase
 
     private async Task<string?> GetEnrollmentRuleErrorAsync(User student, Subject subject, CancellationToken cancellationToken)
     {
-        if (student.StudentStatus == "Regular"
-            && (student.YearLevel != subject.YearLevel
-                || !string.Equals(student.Department, subject.Department, StringComparison.OrdinalIgnoreCase)))
-            return "Regular students may enroll only in classes for their department and year level.";
+        if (student.StudentStatus == "Regular")
+        {
+            if (student.YearLevel != subject.YearLevel)
+            {
+                var studentYear = student.YearLevel?.ToString() ?? "not set";
+                return $"Your saved year level is {studentYear}, but this class is for year {subject.YearLevel}. Update your academic details or choose a matching class.";
+            }
+
+        }
         if (student.StudentStatus == "Regular")
         {
             var enrolledSections = await _db.SubjectEnrollments
@@ -629,9 +653,6 @@ public class SubjectsController : ControllerBase
             if (enrolledSections.Any(section => !string.Equals(section, subject.Section, StringComparison.OrdinalIgnoreCase)))
                 return "Regular students may belong to only one section. Join another class in your current section.";
         }
-        if (student.StudentStatus == "Irregular" && !string.Equals(student.Department, subject.Department, StringComparison.OrdinalIgnoreCase)
-            && !subject.IsMinor)
-            return "Cross-department enrollment is available to irregular students for minor subjects only.";
         return null;
     }
 

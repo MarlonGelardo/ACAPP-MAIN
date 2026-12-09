@@ -11,6 +11,7 @@ import {
   createClass,
   enrollStudent,
   getAvailableStudents,
+  getFacultyJoinRequests,
   getFacultySubjects,
   getSubjectJoinRequests,
   getSubjectStudents,
@@ -24,6 +25,10 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 
 function isClassFormDirty(form) {
   return Object.entries(form).some(([key, value]) => key === 'isMinor' ? value : String(value).trim() !== '');
+}
+
+function initialsOf(name) {
+  return (name || '?').split(' ').filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
 }
 
 export default function FacultyClasses() {
@@ -44,6 +49,8 @@ export default function FacultyClasses() {
   const [feedback, setFeedback] = useState('');
   const [students, setStudents] = useState([]);
   const [joinRequests, setJoinRequests] = useState([]);
+  const [facultyJoinRequests, setFacultyJoinRequests] = useState([]);
+  const [facultyJoinRequestsError, setFacultyJoinRequestsError] = useState('');
   const [availableStudents, setAvailableStudents] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [rosterLoading, setRosterLoading] = useState(false);
@@ -56,6 +63,15 @@ export default function FacultyClasses() {
   const selectedSubjectRef = useRef(null);
   const selectedSubjectId = selected?.id;
   const selectedStatus = selected?.status;
+
+  const refreshFacultyJoinRequests = useCallback(async () => {
+    try {
+      setFacultyJoinRequests(await getFacultyJoinRequests());
+      setFacultyJoinRequestsError('');
+    } catch (error) {
+      setFacultyJoinRequestsError(error.message);
+    }
+  }, []);
 
   const [copied, setCopied] = useState(false);
   const copyToClipboard = (text) => {
@@ -93,6 +109,16 @@ export default function FacultyClasses() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    refreshFacultyJoinRequests();
+    const intervalId = window.setInterval(refreshFacultyJoinRequests, 15000);
+    window.addEventListener('focus', refreshFacultyJoinRequests);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshFacultyJoinRequests);
+    };
+  }, [refreshFacultyJoinRequests]);
 
   useEffect(() => {
     let active = true;
@@ -309,6 +335,9 @@ export default function FacultyClasses() {
     try {
       await reviewSubjectJoinRequest(selected.id, joinRequest.studentId, status);
       setJoinRequests(current => current.filter(request => request.studentId !== joinRequest.studentId));
+      setFacultyJoinRequests(current => current.filter(request =>
+        !(request.subjectId === selected.id && request.studentId === joinRequest.studentId)
+      ));
       if (status === 'Approved') {
         const student = {
           id: joinRequest.studentId,
@@ -624,6 +653,39 @@ export default function FacultyClasses() {
 
       {feedback && <div className="fac-class-alert is-success">{feedback}</div>}
       {apiError && <div className="fac-class-alert is-error">{apiError}</div>}
+      {facultyJoinRequestsError && <div className="fac-class-alert is-error">Could not load student join requests: {facultyJoinRequestsError}</div>}
+
+      {!loading && facultyJoinRequests.length > 0 && (
+        <div className="fac-class-roster-card">
+          <div className="fac-class-section-header">
+            <h2 className="fac-class-section-title">
+              Pending Student Requests
+              <span className="fac-class-count-pill is-alert">{facultyJoinRequests.length}</span>
+            </h2>
+          </div>
+          {facultyJoinRequests.map(request => (
+            <button
+              key={`${request.subjectId}-${request.studentId}`}
+              type="button"
+              className="fac-class-card"
+              onClick={() => {
+                const subject = subjects.find(item => item.id === request.subjectId);
+                if (subject) openSubject(subject);
+              }}
+            >
+              <div className="fac-class-card-left">
+                <div className="fac-class-icon-box is-pending" aria-hidden="true">{initialsOf(request.firstName + ' ' + request.lastName)}</div>
+                <div className="fac-class-card-info">
+                  <p className="fac-class-card-code">{request.subjectCode} · {request.subjectName}</p>
+                  <p className="fac-class-card-name">{formatDisplayName(request)}</p>
+                  <div className="fac-class-card-meta">Requested {new Date(request.requestedAt).toLocaleString()} · Open class to review</div>
+                </div>
+              </div>
+              <span className="fac-class-badge is-pending">Pending</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {!showCreate && !selected && <>
       <div className="fac-class-search">

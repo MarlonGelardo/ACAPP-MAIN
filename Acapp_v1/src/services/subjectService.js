@@ -32,6 +32,7 @@ async function request(path, options = {}) {
 }
 
 export const getFacultySubjects = () => request('/faculty');
+export const getFacultyJoinRequests = () => request('/faculty/join-requests');
 export const getStudentSubjects = () => request('/student');
 export const getStudentJoinRequests = () => request('/student/join-requests');
 export const requestSubjectJoinByCode = (classCode) => request('/student/join-requests', {

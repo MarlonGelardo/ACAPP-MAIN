@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, Routes, Route, useLocation } from 'react-router-dom';
 import Welcome from './pages/Welcome';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
@@ -50,6 +50,23 @@ import AdminLogsReports from './pages/admin/AdminLogsReports';
 import AdminSubjectApprovals from './pages/admin/AdminSubjectApprovals';
 import AdminActivity from './pages/admin/AdminActivity';
 
+function RequireRole({ allowedRole }) {
+  const location = useLocation();
+  const token = localStorage.getItem('token');
+  const role = localStorage.getItem('role');
+
+  if (!token) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (role !== allowedRole) {
+    const home = role === 'Admin' ? '/admin' : role === 'Faculty' ? '/faculty' : role === 'Student' ? '/student' : '/login';
+    return <Navigate to={home} replace />;
+  }
+
+  return <Outlet />;
+}
+
 function App() {
   const location = useLocation();
 
@@ -61,6 +78,7 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/register" element={<Register />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route element={<RequireRole allowedRole="Student" />}>
       <Route path="/student/academic-details" element={<StudentAcademicDetails />} />
 
       {/* ── Student ── */}
@@ -80,8 +98,10 @@ function App() {
       <Route path="/student/modules/process-analysis" element={<StudentModuleDetails />} />
       <Route path="/student/resources" element={<StudentResources />} />
       <Route path="/student/orgs" element={<StudentOrgs />} />
+      </Route>
 
       {/* ── Faculty ── */}
+      <Route element={<RequireRole allowedRole="Faculty" />}>
       <Route path="/faculty" element={<FacultyDashboard />} />
       <Route path="/faculty/classes" element={<FacultyClasses />} />
       <Route path="/faculty/schedule" element={<FacultySchedule />} />
@@ -96,21 +116,24 @@ function App() {
       <Route path="/faculty/exams" element={<FacultyAssessments assessmentType="Exams" />} />
       <Route path="/faculty/assignments" element={<FacultyAssessments assessmentType="Assignments" />} />
       <Route path="/faculty/assessments" element={<FacultyAssessments />} />
+      </Route>
 
       {/* ── Admin ── */}
-      <Route path="/admin"               element={<AdminDashboard />} />
-      <Route path="/admin/inbox"         element={<AdminInbox />} />
-      <Route path="/admin/pulse"         element={<AdminPulse />} />
-      <Route path="/admin/profile"       element={<AdminProfile />} />
-      <Route path="/admin/tools"         element={<AdminTools />} />
-      <Route path="/admin/users"         element={<AdminUserManagement />} />
-      <Route path="/admin/roles"         element={<AdminRolesPermissions />} />
-      <Route path="/admin/settings"      element={<AdminSettings />} />
-      <Route path="/admin/database"      element={<AdminDatabaseBackups />} />
-      <Route path="/admin/logs"          element={<AdminLogsReports />} />
-      <Route path="/admin/activity"      element={<AdminActivity />} />
-      <Route path="/admin/classes"       element={<AdminSubjectApprovals />} />
-      <Route path="/admin/subjects"      element={<AdminSubjectApprovals />} />
+      <Route element={<RequireRole allowedRole="Admin" />}>
+        <Route path="/admin"               element={<AdminDashboard />} />
+        <Route path="/admin/inbox"         element={<AdminInbox />} />
+        <Route path="/admin/pulse"         element={<AdminPulse />} />
+        <Route path="/admin/profile"       element={<AdminProfile />} />
+        <Route path="/admin/tools"         element={<AdminTools />} />
+        <Route path="/admin/users"         element={<AdminUserManagement />} />
+        <Route path="/admin/roles"         element={<AdminRolesPermissions />} />
+        <Route path="/admin/settings"      element={<AdminSettings />} />
+        <Route path="/admin/database"      element={<AdminDatabaseBackups />} />
+        <Route path="/admin/logs"          element={<AdminLogsReports />} />
+        <Route path="/admin/activity"      element={<AdminActivity />} />
+        <Route path="/admin/classes"       element={<AdminSubjectApprovals />} />
+        <Route path="/admin/subjects"      element={<AdminSubjectApprovals />} />
+      </Route>
       </Routes>
     </main>
   );

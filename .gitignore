@@ -6,3 +6,8 @@ dist/
 # .NET build output
 bin/
 obj/
+
+# Deployment secrets in ASP.NET Core hosting configuration
+/acapp-api/web.config
+/publish/
+/acapp-api/publish/
