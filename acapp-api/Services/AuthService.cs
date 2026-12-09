@@ -177,7 +177,7 @@ public class AuthService : IAuthService
     public async Task<List<UserActivityDto>> GetUserActivityAsync(int limit)
     {
         var boundedLimit = Math.Clamp(limit, 1, 500);
-        return await _DbContext.UserActivityEvents
+        var activities = await _DbContext.UserActivityEvents
             .AsNoTracking()
             .OrderByDescending(activity => activity.OccurredAtUtc)
             .ThenByDescending(activity => activity.Id)
@@ -196,6 +196,12 @@ public class AuthService : IAuthService
                 OccurredAtUtc = activity.OccurredAtUtc,
             })
             .ToListAsync();
+        // SQL datetime2 stores no timezone metadata. Mark these known UTC values
+        // explicitly so JSON emits the UTC offset and browsers don't read them
+        // as local time (which makes every event appear eight hours old).
+        foreach (var activity in activities)
+            activity.OccurredAtUtc = DateTime.SpecifyKind(activity.OccurredAtUtc, DateTimeKind.Utc);
+        return activities;
     }
 
     public async Task<UserDto> CreateAdminUserAsync(AdminCreateUserRequest request, int adminUserId)

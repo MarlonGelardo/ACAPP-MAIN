@@ -609,7 +609,8 @@ function AdminActivity() {
   useEffect(() => {
     mountedRef.current = true;
     syncActivity();
-    const intervalId = window.setInterval(syncActivity, 30000);
+    // Activity is a live admin feed; poll frequently while this page is open.
+    const intervalId = window.setInterval(syncActivity, 5000);
     window.addEventListener('focus', syncActivity);
     return () => {
       mountedRef.current = false;
