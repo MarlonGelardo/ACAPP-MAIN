@@ -59,6 +59,10 @@ body {
   animation: acapp-route-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.acapp-route-transition.acapp-route-no-motion {
+  animation: none;
+}
+
 @keyframes acapp-route-enter {
   from {
     opacity: 0;

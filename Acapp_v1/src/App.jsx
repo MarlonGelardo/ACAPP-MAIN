@@ -68,7 +68,10 @@ function App() {
   const location = useLocation();
 
   return (
-    <main key={location.pathname} className="acapp-route-transition">
+    <main
+      key={location.pathname}
+      className={`acapp-route-transition${location.pathname.endsWith('/inbox') ? ' acapp-route-no-motion' : ''}`}
+    >
       <Suspense fallback={<div role="status" style={{ padding: 24, textAlign: 'center' }}>Loading page…</div>}>
       <Routes location={location}>
       <Route path="/" element={<Welcome />} />
