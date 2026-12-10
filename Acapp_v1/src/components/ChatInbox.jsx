@@ -575,6 +575,10 @@ export default function ChatInbox({ role, nav }) {
   const activeId = activeConversation?.id;
   const isThreadOpen = view === 'thread' && activeConversation;
   const isAssistantOpen = view === 'assistant';
+  const latestOutgoingMessageId = messages.reduce(
+    (latestId, message) => message.senderId === currentUserId ? Math.max(latestId, message.id) : latestId,
+    0,
+  );
   const composer = isThreadOpen || isAssistantOpen ? (
     <form className="chat-inbox-composer" style={s.composer} onSubmit={handleSend}>
       {isThreadOpen && <label className="chat-inbox-attach-button" style={s.attachButton} title="Attach a file">
@@ -874,7 +878,7 @@ export default function ChatInbox({ role, nav }) {
                                 </div>
                               ))}
                               <p className="chat-inbox-message-meta" style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
-                              {outgoing && (() => {
+                              {outgoing && message.id === latestOutgoingMessageId && (() => {
                                 const seenByCount = (activeConversation.otherMembersReadStates || [])
                                   .filter(readState => readState.lastReadMessageId !== null && readState.lastReadMessageId >= message.id)
                                   .length;
