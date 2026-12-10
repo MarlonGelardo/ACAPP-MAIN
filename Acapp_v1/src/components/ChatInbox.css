@@ -360,6 +360,17 @@
   font-size: 10px !important;
 }
 
+.chat-inbox-read-receipt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 3px 0 0;
+  color: #dbeafe;
+  font-size: 9px;
+  font-weight: 700;
+}
+
 .chat-inbox-date-divider {
   margin: 12px 0 15px !important;
   padding: 5px 11px !important;

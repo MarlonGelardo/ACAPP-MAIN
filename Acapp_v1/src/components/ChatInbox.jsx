@@ -849,6 +849,20 @@ export default function ChatInbox({ role, nav }) {
                                 </div>
                               ))}
                               <p className="chat-inbox-message-meta" style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
+                              {outgoing && (() => {
+                                const seenByCount = (activeConversation.otherMembersLastReadMessageIds || [])
+                                  .filter(lastReadMessageId => lastReadMessageId !== null && lastReadMessageId >= message.id)
+                                  .length;
+                                if (seenByCount === 0) return null;
+                                return (
+                                  <p className="chat-inbox-read-receipt" aria-label={activeConversation.type === 'Group' ? `Seen by ${seenByCount} people` : 'Seen'}>
+                                    <svg width="14" height="10" viewBox="0 0 16 11" fill="none" aria-hidden="true">
+                                      <path d="m1 5.5 3.2 3.2L10.5 2.4M6.2 5.5l3.2 3.2L15.5 2.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                    {activeConversation.type === 'Group' ? `Seen by ${seenByCount}` : 'Seen'}
+                                  </p>
+                                );
+                              })()}
                             </div>
                             {outgoing && <div className="chat-inbox-avatar is-message-avatar" style={s.messageAvatar}><ChatUserAvatarContent userId={message.senderId} displayName={localStorage.getItem('name') || 'Me'} /></div>}
                           </div>

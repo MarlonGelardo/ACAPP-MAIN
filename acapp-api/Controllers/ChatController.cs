@@ -572,6 +572,15 @@ public sealed class ChatController : ControllerBase
             select new { ConversationId = unread.Key, Count = unread.Count() })
             .ToDictionaryAsync(item => item.ConversationId, item => item.Count, cancellationToken);
 
+        var otherMemberReadStates = await _db.ChatConversationMembers
+            .AsNoTracking()
+            .Where(member => ids.Contains(member.ConversationId) && member.UserId != userId)
+            .Select(member => new { member.ConversationId, member.LastReadMessageId })
+            .ToListAsync(cancellationToken);
+        var otherMembersLastReadMessageIds = otherMemberReadStates
+            .GroupBy(member => member.ConversationId)
+            .ToDictionary(group => group.Key, group => group.Select(member => member.LastReadMessageId).ToArray());
+
         return conversations.Select(conversation =>
         {
             var contact = conversation.Type == "Direct"
@@ -591,7 +600,8 @@ public sealed class ChatController : ControllerBase
                     contact.Role),
                 lastMessages.GetValueOrDefault(conversation.Id),
                 unreadCounts.GetValueOrDefault(conversation.Id),
-                conversation.UpdatedAt);
+                conversation.UpdatedAt,
+                otherMembersLastReadMessageIds.GetValueOrDefault(conversation.Id) ?? Array.Empty<int?>());
         }).ToArray();
     }
 
