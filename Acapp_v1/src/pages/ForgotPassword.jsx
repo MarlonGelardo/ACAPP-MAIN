@@ -124,9 +124,9 @@ export default function ForgotPassword() {
               </label>
 
               {codeSent && <>
-                <label style={{ display: 'grid', gap: 7, color: '#334155', fontSize: 13, fontWeight: 700 }}>
+                <label style={{ display: 'grid', justifyItems: 'center', gap: 7, color: '#334155', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>
                   6-digit reset code
-                  <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required value={code} onChange={event => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); setCodeVerified(false); }} style={{ ...inputStyle, letterSpacing: '.3em' }} />
+                  <input className="auth-otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" placeholder="123456" aria-label="6-digit reset code, for example 123456" required value={code} onChange={event => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); setCodeVerified(false); }} style={{ ...inputStyle, maxWidth: 340, marginInline: 'auto', textAlign: 'center', fontSize: 20, fontWeight: 700, letterSpacing: '.55em' }} />
                 </label>
                 {codeVerified && <>
                 <label style={{ display: 'grid', gap: 7, color: '#334155', fontSize: 13, fontWeight: 700 }}>

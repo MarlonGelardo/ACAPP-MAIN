@@ -110,6 +110,11 @@
   transition: color 140ms ease;
 }
 
+.auth-card input.auth-otp-input::placeholder {
+  color: #94a3b8;
+  letter-spacing: 0.45em;
+}
+
 .auth-card input:focus::placeholder {
   color: #9aa6b5;
 }
