@@ -420,6 +420,14 @@ export default function Deadlines() {
                               ? ` · ${formatDate(assignment.submissionUploadedAt)}`
                               : ''}
                           </p>
+                          {assignment.isLate && (
+                            <span
+                              role="status"
+                              style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#fee2e2', color: '#b91c1c', fontSize: 11, fontWeight: 800, lineHeight: 1.2, whiteSpace: 'nowrap' }}
+                            >
+                              Submitted late
+                            </span>
+                          )}
                         </div>
                         <button
                           style={s.secondaryBtn}
