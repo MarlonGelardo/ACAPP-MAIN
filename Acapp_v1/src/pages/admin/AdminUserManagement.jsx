@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
 import PasswordInput from '../../components/PasswordInput';
@@ -18,6 +18,7 @@ const ROLES  = ['Student', 'Faculty', 'Admin'];
 const ROLE_LABELS = { Student: 'University Student', Faculty: 'Faculty Instructor', Admin: 'System Admin' };
 const ROLE_FILTERS = [
   { value: 'All', label: 'All' },
+  { value: 'Pending', label: 'Pending' },
   { value: 'Student', label: 'Students' },
   { value: 'Faculty', label: 'Faculty' },
   { value: 'Admin', label: 'Admins' },
@@ -276,6 +277,7 @@ const m = {
 
 export default function AdminUserManagement() {
   const navigate = useNavigate();
+  const location = useLocation();
   const confirm = useConfirm();
 
   const [users,    setUsers]    = useState([]);
@@ -283,7 +285,7 @@ export default function AdminUserManagement() {
   const [apiError, setApiError] = useState('');
   const [search,   setSearch]   = useState('');
   const [selected, setSelected] = useState(null);
-  const [roleFilter, setRoleFilter] = useState('All');
+  const [roleFilter, setRoleFilter] = useState(() => new URLSearchParams(window.location.search).get('status') === 'pending' ? 'Pending' : 'All');
 
   /* which modal is open: null | 'add' | 'edit' | 'modify' | 'deactivate' | 'delete' | 'success' */
   const [modal,  setModal]  = useState(null);
@@ -303,6 +305,10 @@ export default function AdminUserManagement() {
   const [prevRole, setPrevRole]         = useState('');
   const [modifyLoading, setModifyLoading] = useState(false);
   const [modifyError,   setModifyError]   = useState('');
+
+  useEffect(() => {
+    setRoleFilter(new URLSearchParams(location.search).get('status') === 'pending' ? 'Pending' : 'All');
+  }, [location.search]);
 
   useEffect(() => {
     let active = true;
@@ -559,14 +565,14 @@ export default function AdminUserManagement() {
 
   const filtered = users
     .filter(u =>
-      (roleFilter === 'All' || u.role === roleFilter) &&
+      (roleFilter === 'All' || (roleFilter === 'Pending' ? u.requiresApproval : u.role === roleFilter)) &&
       (
         u.name.toLowerCase().includes(search.toLowerCase()) ||
         u.email.toLowerCase().includes(search.toLowerCase())
       )
     )
     .sort((left, right) => `${left.lastName || ''} ${left.firstName || ''}`.localeCompare(`${right.lastName || ''} ${right.firstName || ''}`, undefined, { sensitivity: 'base' }));
-  const selectedMatchesFilter = selected && (roleFilter === 'All' || selected.role === roleFilter);
+  const selectedMatchesFilter = selected && (roleFilter === 'All' || (roleFilter === 'Pending' ? selected.requiresApproval : selected.role === roleFilter));
 
   return (
     <PhoneShell nav={<AdminBottomNav />}>
@@ -611,7 +617,9 @@ export default function AdminUserManagement() {
             {ROLE_FILTERS.map(filter => {
               const count = filter.value === 'All'
                 ? users.length
-                : users.filter(user => user.role === filter.value).length;
+                : filter.value === 'Pending'
+                  ? users.filter(user => user.requiresApproval).length
+                  : users.filter(user => user.role === filter.value).length;
               const active = roleFilter === filter.value;
               return (
                 <button
@@ -1074,7 +1082,7 @@ const s = {
   card:       { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   cardTitle:  { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 10px' },
   pendingCount: { display: 'inline-block', marginLeft: '8px', padding: '3px 8px', borderRadius: '999px', backgroundColor: '#fff7ed', color: '#b45309', fontSize: '10px', fontWeight: '700', verticalAlign: 'middle' },
-  roleFilters: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '6px', marginBottom: '8px' },
+  roleFilters: { display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '6px', marginBottom: '8px' },
   roleFilter: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', minWidth: 0, border: '1px solid #dbe3eb', borderRadius: '9px', padding: '7px 3px', backgroundColor: '#fff', color: '#475569', fontSize: '10px', fontWeight: '600', cursor: 'pointer' },
   roleFilterActive: { borderColor: '#2563eb', backgroundColor: '#eff6ff', color: '#1d4ed8' },
   roleFilterCount: { fontSize: '11px', fontWeight: '700' },

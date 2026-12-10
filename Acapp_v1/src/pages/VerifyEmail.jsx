@@ -60,36 +60,38 @@ export default function VerifyEmail() {
   if (submitted) {
     return (
       <PhoneShell>
-        <div style={s.page}>
-          <div style={s.topBar}>
-            <span style={s.topTitle}>Registration submitted</span>
-          </div>
-          <div style={s.content}>
-            <div style={s.logoRow}>
-              <img src={logo} alt="ACAPP" style={s.logo} />
-              <div>
-                <p style={s.appName}>ACADEMIC</p>
-                <p style={s.appName}>CENTRALIZED APP</p>
+        <div className="auth-page auth-page-login auth-registration-submitted">
+          <div className="auth-frame auth-frame-login auth-registration-submitted-frame">
+            <AuthWelcome mode="register" />
+            <div className="auth-card auth-registration-submitted-card">
+              <div style={s.logoRow}>
+                <img src={logo} alt="ACAPP" style={s.logo} />
+                <div>
+                  <p style={s.appName}>ACADEMIC</p>
+                  <p style={s.appName}>CENTRALIZED APP</p>
+                </div>
+              </div>
+              <div className="auth-registration-submitted-content">
+                <span className="auth-registration-success-icon" aria-hidden="true">✓</span>
+                <h1 style={s.heading}>Registration submitted</h1>
+                <p style={s.subtitle}>Your email address has been verified.</p>
+                <div style={s.card}>
+                  <p style={s.name}>{submitted.firstName} {submitted.lastName}</p>
+                  <p style={s.detail}>Requested role · {submitted.role}</p>
+                  <p style={s.detail}>{submitted.email}</p>
+                </div>
+                <div style={s.pendingCard}>
+                  <p style={s.pendingTitle}>Waiting for admin approval</p>
+                  <p style={s.pendingText}>
+                    Your {submitted.role.toLowerCase()} account is created but inactive. An administrator must approve it before you can log in.
+                  </p>
+                </div>
+                <p style={s.nextText}>You can log in after an administrator approves your account.</p>
+                <button type="button" style={s.primaryButton} onClick={() => navigate('/login')}>
+                  Continue to log in
+                </button>
               </div>
             </div>
-            <h1 style={s.heading}>You're one step closer.</h1>
-            <p style={s.subtitle}>Your email address has been verified.</p>
-            <div style={s.card}>
-              <p style={s.name}>{submitted.firstName} {submitted.lastName}</p>
-              <p style={s.detail}>Requested role · {submitted.role}</p>
-              <p style={s.detail}>{submitted.email}</p>
-            </div>
-            <div style={s.pendingCard}>
-              <p style={s.pendingTitle}>Waiting for admin approval</p>
-              <p style={s.pendingText}>
-                Your {submitted.role.toLowerCase()} account is created but inactive. An administrator must approve it before you can log in.
-              </p>
-            </div>
-            <p style={s.nextLabel}>NEXT STEP</p>
-            <p style={s.nextText}>You can try logging in after an administrator approves your account.</p>
-            <button type="button" style={s.primaryButton} onClick={() => navigate('/login')}>
-              Continue to log in
-            </button>
           </div>
         </div>
       </PhoneShell>
@@ -198,3 +200,4 @@ const s = {
   nextText: { alignSelf: 'flex-start', fontSize: '13px', color: '#374151', margin: '0 0 24px', lineHeight: '1.5' },
   link: { color: '#1d4ed8', fontWeight: '600', textDecoration: 'none' },
 };
+

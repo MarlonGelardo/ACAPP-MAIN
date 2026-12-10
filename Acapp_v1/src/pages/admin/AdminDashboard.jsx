@@ -506,6 +506,15 @@ const ADMIN_DASH_CSS = `
 
 .adm-dash-feed li:hover { transform: translateX(4px); box-shadow: var(--ad-shadow-md); }
 
+.adm-dash-review-pending { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #fed7aa; border-radius: 999px; background: #fff7ed; color: #b45309; font-size: 10px; font-weight: 800; cursor: pointer; }
+.adm-dash-pending-accounts { margin-bottom: 12px; padding: 13px 14px; border: 1px solid #fed7aa; border-radius: 14px; background: linear-gradient(135deg, #fffaf3, #fff7ed); }
+.adm-dash-pending-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #92400e; font-size: 12px; }
+.adm-dash-pending-heading span { display: grid; min-width: 22px; height: 22px; padding: 0 5px; place-items: center; border-radius: 7px; background: #ffedd5; color: #b45309; font-size: 11px; font-weight: 800; }
+.adm-dash-pending-accounts ul { display: grid; gap: 8px; margin: 11px 0 0; padding: 0; list-style: none; }
+.adm-dash-pending-accounts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ad-ink); font-size: 11px; font-weight: 700; }
+.adm-dash-pending-accounts li small { flex: 0 0 auto; color: #9a6a37; font-size: 10px; font-weight: 600; }
+.adm-dash-pending-accounts > button { margin-top: 12px; padding: 0; border: 0; background: none; color: #b45309; font-size: 11px; font-weight: 800; cursor: pointer; }
+
 .adm-dash-avatar { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #1d5eab, #3187cc); color: #fff; font-family: var(--ad-display); font-size: 19px; letter-spacing: 0.05em; }
 
 .adm-dash-feed-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
@@ -892,6 +901,12 @@ export default function AdminDashboard() {
     () => [...users].sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt)).slice(0, 3),
     [users],
   );
+  const pendingApprovalUsers = useMemo(
+    () => [...users]
+      .filter(user => user.requiresApproval)
+      .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt)),
+    [users],
+  );
 
   const roleBars = [
     { label: 'Students', count: studentCount },
@@ -1105,7 +1120,39 @@ export default function AdminDashboard() {
             <div className="adm-dash-col">
               {/* Recent registrations */}
               <Reveal className="adm-dash-section is-recent">
-                <SectionHeading icon="activity" tone="green" title="Recent registrations" />
+                <SectionHeading
+                  icon="activity"
+                  tone="green"
+                  title="Recent registrations"
+                  count={loading ? undefined : pendingApprovalUsers.length}
+                  action={pendingApprovalUsers.length > 0 && (
+                    <button type="button" className="adm-dash-review-pending" onClick={() => navigate('/admin/users?status=pending')}>
+                      Review pending
+                    </button>
+                  )}
+                />
+
+                {!loading && pendingApprovalUsers.length > 0 && (
+                  <div className="adm-dash-pending-accounts" role="status">
+                    <div className="adm-dash-pending-heading">
+                      <strong>Accounts awaiting your approval</strong>
+                      <span>{pendingApprovalUsers.length}</span>
+                    </div>
+                    <ul>
+                      {pendingApprovalUsers.slice(0, 5).map(user => (
+                        <li key={user.id}>
+                          <span>{formatDisplayName(user)}</span>
+                          <small>{user.role} · {timeAgo(user.createdAt)}</small>
+                        </li>
+                      ))}
+                    </ul>
+                    {pendingApprovalUsers.length > 5 && (
+                      <button type="button" onClick={() => navigate('/admin/users?status=pending')}>
+                        View all {pendingApprovalUsers.length} pending accounts
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {loading ? (
                   <div className="adm-dash-skeleton-list">
