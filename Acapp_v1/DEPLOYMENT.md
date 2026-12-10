@@ -22,7 +22,7 @@ For the Messages AI assistant, create an API key in OpenRouter and set `OpenRout
 
 Use HTTPS for both the website and API. Configure `GoogleOAuth__RedirectUri` to the exact production callback URL and add that same URL to the Google OAuth client's authorized redirect URIs. Set `GoogleOAuth__FrontendSettingsUrl` to `https://acappmain.vercel.app/admin/settings`. Reconnect the Gmail sender after deploying.
 
-Persist `DataProtection__KeysPath` across API restarts so the encrypted Gmail refresh token remains decryptable. Create the configured backup directory and grant both the API process and SQL Server service account the required access.
+Persist `DataProtection__KeysPath` across API restarts so the encrypted Gmail refresh token remains decryptable. Configure `DatabaseBackups__Directory` as private writable storage outside the public web root and grant the API process write access. App-created backups are BACPAC exports generated through the API's SQL connection, so the SQL Server service account does not need access to the API's files.
 
 ## Prepare the database and publish the API
 

@@ -441,7 +441,7 @@ const COMMANDS = [
 ];
 
 const SEGMENT_COLORS = ['#2563eb', '#7c3aed', '#0d9488', '#d97706', '#db2777'];
-const FILTERS = ['All', 'Manual'];
+const FILTERS = ['All', 'App Export', 'Manual'];
 
 const megabytes = backup => (Number(backup.sizeBytes) || 0) / (1024 * 1024);
 const formatSize = bytes => {
@@ -552,6 +552,10 @@ function AdminDatabaseBackups() {
         showToast('Expand a backup first to select it for restore.', 'warn');
         return;
       }
+      if (!selectedBackupName.toLowerCase().endsWith('.bak')) {
+        showToast('App exports are .bacpac files. Restore them through a SQL Server import workflow.', 'warn');
+        return;
+      }
       const confirmed = await confirm({
         title: 'Restore database?',
         message: `Restore ${selectedBackupName}? Current database contents will be overwritten.`,
@@ -626,7 +630,8 @@ function AdminDatabaseBackups() {
 
   const counts = {
     All: backups.length,
-    Manual: backups.length,
+    'App Export': backups.filter(backup => backup.type === 'App Export').length,
+    Manual: backups.filter(backup => backup.type === 'Manual').length,
   };
   const visible = filter === 'All' ? backups : backups.filter(b => b.type === filter);
 
@@ -670,7 +675,7 @@ function AdminDatabaseBackups() {
             </div>
 
             <h1 className="adm-db-title">Database &amp; Backups</h1>
-            <p className="adm-db-subtitle">Secure Restores &amp; System Backups</p>
+            <p className="adm-db-subtitle">Create, store, and download database exports</p>
           </header>
 
           {/* ================= SUMMARY ================= */}
@@ -811,7 +816,7 @@ function AdminDatabaseBackups() {
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                             <button type="button" className="adm-db-btn" onClick={() => copyName(b.name)}><Icon name="copy" size={14} strokeWidth={2.4} /> Copy file name</button>
                             <button type="button" className="adm-db-btn" disabled={busyId !== null} onClick={async () => { setBusyId(b.name); try { await downloadDatabaseBackup(b.name); } catch (error) { showToast(error.message, 'warn'); } finally { setBusyId(null); } }}><Icon name="database" size={14} /> Download</button>
-                            <button type="button" className="adm-db-btn" disabled={busyId !== null} onClick={() => runCmd('restore', b.name)}>Restore this backup</button>
+                            <button type="button" className="adm-db-btn" disabled={busyId !== null || !b.name.toLowerCase().endsWith('.bak')} title={b.name.toLowerCase().endsWith('.bacpac') ? 'BACPAC exports require a SQL Server import workflow.' : undefined} onClick={() => runCmd('restore', b.name)}>Restore this backup</button>
                             <button type="button" className="adm-db-btn" disabled={busyId !== null} onClick={() => handleDelete(b)}>Delete backup</button>
                           </div>
                         </div>
@@ -830,7 +835,7 @@ function AdminDatabaseBackups() {
               <p className="adm-db-warn-title">Disaster Recovery Note</p>
             </div>
             <p className="adm-db-warn-text">
-              Restoring any backup will overwrite existing transactional tables immediately. Ensure you perform a manual configuration dump first.
+              App-created BACPAC exports contain the database schema and data. The in-app restore action accepts SQL Server .bak files only; MonsterASP also requires .bak files for hosted restores.
             </p>
           </div>
 

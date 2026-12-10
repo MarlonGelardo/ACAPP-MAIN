@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using Microsoft.SqlServer.Dac;
 
 namespace acapp_api.Controllers;
 
@@ -10,10 +11,12 @@ namespace acapp_api.Controllers;
 public sealed class DatabaseBackupsController : ControllerBase
 {
     private readonly IConfiguration _configuration;
+    private readonly IWebHostEnvironment _environment;
 
-    public DatabaseBackupsController(IConfiguration configuration)
+    public DatabaseBackupsController(IConfiguration configuration, IWebHostEnvironment environment)
     {
         _configuration = configuration;
+        _environment = environment;
     }
 
     [HttpGet]
@@ -23,7 +26,8 @@ public sealed class DatabaseBackupsController : ControllerBase
         {
             var directory = GetBackupDirectory();
             Directory.CreateDirectory(directory);
-            var backups = Directory.EnumerateFiles(directory, "*.bak", SearchOption.TopDirectoryOnly)
+            var backups = Directory.EnumerateFiles(directory, "*.*", SearchOption.TopDirectoryOnly)
+                .Where(IsSupportedBackupName)
                 .Select(path => new FileInfo(path))
                 .OrderByDescending(file => file.CreationTimeUtc)
                 .Select(file => new
@@ -31,16 +35,13 @@ public sealed class DatabaseBackupsController : ControllerBase
                     name = file.Name,
                     sizeBytes = file.Length,
                     createdAt = file.CreationTimeUtc,
-                    type = "Manual",
+                    type = file.Extension.Equals(".bacpac", StringComparison.OrdinalIgnoreCase) ? "App Export" : "Manual",
                 });
             return Ok(backups);
         }
-        catch (UnauthorizedAccessException)
+        catch (Exception exception) when (exception is UnauthorizedAccessException or InvalidOperationException)
         {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
-            {
-                message = "The backup folder is not accessible. Configure DatabaseBackups:Directory and grant the API and SQL Server service accounts access.",
-            });
+            return BackupDirectoryUnavailable();
         }
     }
 
@@ -61,35 +62,40 @@ public sealed class DatabaseBackupsController : ControllerBase
             directory = GetBackupDirectory();
             Directory.CreateDirectory(directory);
         }
-        catch (UnauthorizedAccessException)
+        catch (Exception exception) when (exception is UnauthorizedAccessException or InvalidOperationException)
         {
             return BackupDirectoryUnavailable();
         }
-        var fileName = $"ACAPP_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bak";
+        var fileName = $"ACAPP_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bacpac";
         var path = Path.Combine(directory, fileName);
-        var sql = $"BACKUP DATABASE {QuoteIdentifier(database)} TO DISK = N'{EscapeLiteral(path)}' WITH COPY_ONLY, INIT, CHECKSUM;";
 
         try
         {
-            await using var connection = new SqlConnection(connectionString);
-            await connection.OpenAsync(cancellationToken);
-            await using var command = new SqlCommand(sql, connection) { CommandTimeout = 0 };
-            await command.ExecuteNonQueryAsync(cancellationToken);
+            var dacServices = new DacServices(connectionString);
+            await Task.Run(
+                () => dacServices.ExportBacpac(path, database, DacSchemaModelStorageType.File, cancellationToken: cancellationToken),
+                cancellationToken);
             var file = new FileInfo(path);
-            return Ok(new { name = file.Name, sizeBytes = file.Length, createdAt = file.CreationTimeUtc, type = "Manual" });
+            return Ok(new { name = file.Name, sizeBytes = file.Length, createdAt = file.CreationTimeUtc, type = "App Export" });
         }
         catch (Exception exception)
         {
-            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
-            return StatusCode(StatusCodes.Status500InternalServerError, new { message = $"Backup creation failed: {exception.Message}" });
+            if (System.IO.File.Exists(path))
+                System.IO.File.Delete(path);
+            return StatusCode(StatusCodes.Status500InternalServerError, new
+            {
+                message = $"Database export failed: {exception.Message}",
+            });
         }
     }
 
     [HttpGet("{fileName}")]
     public async Task<IActionResult> Download(string fileName, CancellationToken cancellationToken)
     {
-        if (!IsValidBackupName(fileName)) return BadRequest(new { message = "Invalid backup file name." });
-        var path = Path.Combine(GetBackupDirectory(), fileName);
+        if (!IsSupportedBackupName(fileName)) return BadRequest(new { message = "Invalid backup file name." });
+        string path;
+        try { path = Path.Combine(GetBackupDirectory(), fileName); }
+        catch (InvalidOperationException) { return BackupDirectoryUnavailable(); }
         if (!System.IO.File.Exists(path)) return NotFound(new { message = "Backup file not found." });
         return PhysicalFile(path, "application/octet-stream", fileName, enableRangeProcessing: true);
     }
@@ -97,8 +103,10 @@ public sealed class DatabaseBackupsController : ControllerBase
     [HttpDelete("{fileName}")]
     public async Task<IActionResult> Delete(string fileName, CancellationToken cancellationToken)
     {
-        if (!IsValidBackupName(fileName)) return BadRequest(new { message = "Invalid backup file name." });
-        var path = Path.Combine(GetBackupDirectory(), fileName);
+        if (!IsSupportedBackupName(fileName)) return BadRequest(new { message = "Invalid backup file name." });
+        string path;
+        try { path = Path.Combine(GetBackupDirectory(), fileName); }
+        catch (InvalidOperationException) { return BackupDirectoryUnavailable(); }
         if (!System.IO.File.Exists(path)) return NotFound(new { message = "Backup file not found." });
         System.IO.File.Delete(path);
         return NoContent();
@@ -107,8 +115,11 @@ public sealed class DatabaseBackupsController : ControllerBase
     [HttpPost("{fileName}/restore")]
     public async Task<IActionResult> Restore(string fileName, CancellationToken cancellationToken)
     {
-        if (!IsValidBackupName(fileName)) return BadRequest(new { message = "Invalid backup file name." });
-        var backupPath = Path.Combine(GetBackupDirectory(), fileName);
+        if (!IsBakBackupName(fileName))
+            return BadRequest(new { message = "The app creates BACPAC exports. This restore action accepts SQL Server .bak files only." });
+        string backupPath;
+        try { backupPath = Path.Combine(GetBackupDirectory(), fileName); }
+        catch (InvalidOperationException) { return BackupDirectoryUnavailable(); }
         if (!System.IO.File.Exists(backupPath)) return NotFound(new { message = "Backup file not found." });
 
         var connectionString = _configuration.GetConnectionString("DefaultConnection");
@@ -158,20 +169,49 @@ public sealed class DatabaseBackupsController : ControllerBase
     private string GetBackupDirectory()
     {
         var configured = _configuration["DatabaseBackups:Directory"];
-        if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured);
-        return Path.Combine(AppContext.BaseDirectory, "DatabaseBackups");
+        var webRoot = string.IsNullOrWhiteSpace(_environment.WebRootPath)
+            ? null
+            : Path.GetFullPath(_environment.WebRootPath);
+        var directory = !string.IsNullOrWhiteSpace(configured)
+            ? Path.GetFullPath(configured)
+            : Path.Combine(Path.GetFullPath(AppContext.BaseDirectory), "DatabaseBackups");
+
+        if (webRoot is not null && IsSameOrChildPath(directory, webRoot))
+        {
+            if (!string.IsNullOrWhiteSpace(configured))
+                throw new InvalidOperationException("DatabaseBackups:Directory must be outside the public web root.");
+
+            var webRootParent = Directory.GetParent(webRoot)?.FullName;
+            if (string.IsNullOrWhiteSpace(webRootParent))
+                throw new InvalidOperationException("A private backup directory could not be resolved.");
+            directory = Path.Combine(webRootParent, "DatabaseBackups");
+        }
+
+        return directory;
+    }
+
+    private static bool IsSameOrChildPath(string path, string root)
+    {
+        var relativePath = Path.GetRelativePath(root, path);
+        if (relativePath == ".") return true;
+        if (Path.IsPathRooted(relativePath) || relativePath == "..") return false;
+        return !relativePath.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+            && !relativePath.StartsWith($"..{Path.AltDirectorySeparatorChar}", StringComparison.Ordinal);
     }
 
     private ObjectResult BackupDirectoryUnavailable() => StatusCode(StatusCodes.Status503ServiceUnavailable, new
     {
-        message = "The backup folder is not accessible. Configure DatabaseBackups:Directory and grant the API and SQL Server service accounts access.",
+        message = "The private backup folder is not accessible. Configure DatabaseBackups:Directory outside the public web root and grant the API process write access.",
     });
 
-    private static bool IsValidBackupName(string fileName) =>
+    private static bool IsSupportedBackupName(string fileName) =>
         !string.IsNullOrWhiteSpace(fileName)
         && string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal)
+        && (fileName.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
+            || fileName.EndsWith(".bacpac", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsBakBackupName(string fileName) =>
+        IsSupportedBackupName(fileName)
         && fileName.EndsWith(".bak", StringComparison.OrdinalIgnoreCase);
 
-    private static string QuoteIdentifier(string identifier) => $"[{identifier.Replace("]", "]]", StringComparison.Ordinal)}]";
-    private static string EscapeLiteral(string value) => value.Replace("'", "''", StringComparison.Ordinal);
 }
