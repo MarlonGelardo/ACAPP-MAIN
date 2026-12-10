@@ -11,6 +11,18 @@ ACAPP is a web application for students, faculty, and administrators to manage a
 - **Frontend environment template:** [`Acapp_v1/.env.example`](Acapp_v1/.env.example)
 - **Backend environment template:** [`acapp-api/.env.example`](acapp-api/.env.example)
 
+## Run the application locally
+
+The frontend and backend are separate projects. Start the API first, then start the frontend. Full instructions, configuration details, publishing steps, and troubleshooting are in the linked project READMEs.
+
+1. Install the prerequisites: Node.js with npm, .NET 10 SDK, and a reachable SQL Server instance.
+2. Configure `acapp-api/.env` from [`acapp-api/.env.example`](acapp-api/.env.example), including the SQL connection string and a random JWT secret of at least 32 bytes.
+3. From `acapp-api/`, run `dotnet restore` and `dotnet run`. The API applies pending EF Core migrations at startup in the configured database.
+4. Configure `Acapp_v1/.env.local` from [`Acapp_v1/.env.example`](Acapp_v1/.env.example), pointing `VITE_API_URL` to the running API base URL ending in `/api`.
+5. From `Acapp_v1/`, run `npm ci` and `npm run dev`.
+
+Do not commit `.env`, `.env.local`, database credentials, or production secrets. The `.env.example` files contain templates only.
+
 ### Test accounts
 
 | Role | Email | Password |
