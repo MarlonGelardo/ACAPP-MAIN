@@ -15,8 +15,6 @@ namespace acapp_api.Services;
 
 public class AuthService : IAuthService
 {
-    private static readonly DateTime ApprovalRequiredSinceUtc = new(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc);
-
     private readonly AppDbContext _DbContext;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IConfiguration _configuration;
@@ -235,8 +233,7 @@ public class AuthService : IAuthService
             {
                 if (latestRegistrationByUser.TryGetValue(user.Id, out var registeredAt))
                     user.RegistrationAtUtc = DateTime.SpecifyKind(registeredAt, DateTimeKind.Utc);
-                user.RequiresApproval = latestStatus.Action == "AccountRegistered"
-                    && latestStatus.OccurredAtUtc >= ApprovalRequiredSinceUtc;
+                user.RequiresApproval = latestStatus.Action == "AccountRegistered";
             }
         }
 
@@ -534,8 +531,7 @@ public class AuthService : IAuthService
             .Select(activity => new { activity.Id, activity.Action, activity.OccurredAtUtc })
             .FirstOrDefaultAsync();
 
-        return latestStatus?.Action == "AccountRegistered"
-            && latestStatus.OccurredAtUtc >= ApprovalRequiredSinceUtc;
+        return latestStatus?.Action == "AccountRegistered";
     }
 
     private async Task<DateTime?> GetLatestRegistrationAtUtcAsync(int userId)

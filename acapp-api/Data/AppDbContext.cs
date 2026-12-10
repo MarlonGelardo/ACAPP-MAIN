@@ -44,7 +44,10 @@ namespace acapp_api.Data
                         entity.Property(u => u.PasswordHash).IsRequired();
                         entity.Property(u => u.Role).IsRequired().HasMaxLength(20);
                         entity.Property(u => u.SubRole).HasMaxLength(20).HasDefaultValue("none");
-                        entity.Property(u => u.IsActive).IsRequired().HasDefaultValue(true);
+                        entity.Property(u => u.IsActive)
+                            .IsRequired()
+                            .HasDefaultValue(true)
+                            .HasSentinel(true);
                         entity.Property(u => u.StudentStatus).IsRequired().HasMaxLength(20).HasDefaultValue("Regular");
                         entity.Property(u => u.Department).IsRequired().HasMaxLength(100).HasDefaultValue("");
                         entity.Property(u => u.AcademicDetailsConfirmedYear);
