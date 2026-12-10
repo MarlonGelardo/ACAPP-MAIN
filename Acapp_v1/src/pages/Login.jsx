@@ -5,6 +5,7 @@ import logo from '../assets/logo.png';
 import PhoneShell from '../components/PhoneShell';
 import PasswordInput from '../components/PasswordInput';
 import AuthWelcome from '../components/AuthWelcome';
+import './AuthPages.css';
 
 const ROLES = ['Student', 'Faculty', 'Admin'];
 

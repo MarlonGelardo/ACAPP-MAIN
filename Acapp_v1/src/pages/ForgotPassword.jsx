@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PhoneShell from '../components/PhoneShell';
 import PasswordInput from '../components/PasswordInput';
+import './AuthPages.css';
 import AuthWelcome from '../components/AuthWelcome';
 import logo from '../assets/logo.png';
 import { requestPasswordResetCode, resetPassword, verifyPasswordResetCode } from '../services/authService';

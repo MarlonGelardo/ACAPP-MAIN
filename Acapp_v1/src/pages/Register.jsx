@@ -7,6 +7,7 @@ import PhoneShell from '../components/PhoneShell';
 import PasswordInput from '../components/PasswordInput';
 import AuthWelcome from '../components/AuthWelcome';
 import DepartmentPicker from '../components/DepartmentPicker';
+import './AuthPages.css';
 
 const ROLES = ['Student', 'Faculty'];
 
