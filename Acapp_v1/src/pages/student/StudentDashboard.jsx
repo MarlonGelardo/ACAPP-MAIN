@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import PhoneShell from '../../components/PhoneShell';
 import { getStudentAnnouncements } from '../../services/announcementService';
-import { getStudentGrades } from '../../services/gradeService';
+import { getStudentGrades, getStudentSubjectGrades } from '../../services/gradeService';
 import { getStudentMaterials } from '../../services/materialService';
 import { getStudentSubjects } from '../../services/subjectService';
 import { getStudentExams } from '../../services/examService';
@@ -30,6 +30,7 @@ export default function StudentDashboard() {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const [subjects, setSubjects] = useState(null);
   const [grades, setGrades] = useState(null);
+  const [subjectGrades, setSubjectGrades] = useState(null);
   const [announcements, setAnnouncements] = useState(null);
   const [materials, setMaterials] = useState(null);
   const [exams, setExams] = useState(null);
@@ -48,6 +49,9 @@ export default function StudentDashboard() {
       if (refreshing) return;
       refreshing = true;
       try {
+        getStudentSubjectGrades()
+          .then(records => { if (active) setSubjectGrades(records); })
+          .catch(() => { if (active) setSubjectGrades(null); });
         const results = await Promise.allSettled([
           getStudentSubjects(),
           getStudentGrades(),
@@ -129,6 +133,15 @@ export default function StudentDashboard() {
       background: '#f0fdfa',
       route: '/student/pulse',
       icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d9488" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>,
+    },
+    {
+      label: 'Grades',
+      value: recordCount(subjectGrades),
+      description: 'Submitted subject grades',
+      accent: '#d97706',
+      background: '#fffbeb',
+      route: '/student/grades',
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg>,
     },
     {
       label: 'Exams & Schoolworks',

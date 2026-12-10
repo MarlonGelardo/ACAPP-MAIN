@@ -45,6 +45,10 @@ export const createSubject = (subject) => request('', {
 });
 // The API's legacy route is named "subjects", but faculty create class offerings.
 export const createClass = createSubject;
+export const updateClass = (subjectId, subject) => request(`/${subjectId}`, {
+  method: 'PUT',
+  body: JSON.stringify(subject),
+});
 export const getPendingSubjects = () => request('/pending');
 export const getAdminSubjects = status => request(`/admin/${encodeURIComponent(status)}`);
 export const archiveSubject = subjectId => request(`/${subjectId}/archive`, { method: 'PUT' });

@@ -316,6 +316,69 @@ public class SubjectsController : ControllerBase
         return Ok(ToDto(subject, faculty));
     }
 
+    [HttpPut("{subjectId:int}")]
+    [Authorize(Roles = "Faculty")]
+    public async Task<IActionResult> UpdateFacultySubject(
+        int subjectId,
+        [FromBody] CreateSubjectRequest request,
+        CancellationToken cancellationToken)
+    {
+        var faculty = await GetCurrentUserAsync("Faculty");
+        if (faculty == null) return Forbid();
+
+        var subject = await _db.Classes.SingleOrDefaultAsync(
+            item => item.Id == subjectId && item.FacultyId == faculty.Id,
+            cancellationToken);
+        if (subject == null) return NotFound(new { message = "Class not found." });
+        if (subject.Status == "Archived")
+            return Conflict(new { message = "Archived classes cannot be edited." });
+        if (request.Department.Trim().Equals("Other", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { message = "Choose a department or enter its name." });
+
+        if (subject.Status == "Approved")
+        {
+            var approvedSubjects = await _db.Classes.AsNoTracking()
+                .Where(item => item.Status == "Approved" && item.Id != subjectId)
+                .Select(item => new SubjectDto
+                {
+                    Id = item.Id,
+                    Code = item.Code,
+                    Schedule = item.Schedule,
+                    Room = item.Room,
+                })
+                .ToListAsync(cancellationToken);
+            var conflict = SubjectScheduleConflictService.FindConflict(
+                request.Schedule, request.Room, request.Code, approvedSubjects);
+            if (conflict != null)
+                return Conflict(new { message = conflict });
+        }
+
+        subject.Code = request.Code.Trim();
+        subject.Name = request.Name.Trim();
+        subject.Section = request.Section.Trim();
+        subject.YearLevel = request.YearLevel;
+        subject.Department = request.Department.Trim();
+        subject.IsMinor = request.IsMinor;
+        subject.Schedule = request.Schedule.Trim();
+        subject.Room = request.Room.Trim();
+
+        var resubmitted = subject.Status == "Rejected";
+        if (resubmitted)
+        {
+            subject.Status = "Pending";
+            subject.ReviewNote = null;
+            subject.ReviewedAt = null;
+            subject.ReviewedById = null;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var response = ToDto(subject, faculty);
+        response.StudentCount = await _db.SubjectEnrollments
+            .CountAsync(enrollment => enrollment.SubjectId == subject.Id, cancellationToken);
+        return Ok(response);
+    }
+
     [HttpGet("admin/{status}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAdminSubjects(string status)

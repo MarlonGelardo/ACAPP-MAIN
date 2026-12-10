@@ -17,6 +17,7 @@ import {
   getSubjectStudents,
   removeStudent,
   reviewSubjectJoinRequest,
+  updateClass,
 } from '../../services/subjectService';
 
 const TABS = ['All', 'Approved', 'Pending', 'Rejected'];
@@ -29,6 +30,23 @@ function isClassFormDirty(form) {
 
 function initialsOf(name) {
   return (name || '?').split(' ').filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+}
+
+function parseSchedule(schedule = '') {
+  const times = {};
+  schedule.split('/').forEach(entry => {
+    const separator = entry.indexOf(':');
+    if (separator < 0) return;
+    const dayValue = entry.slice(0, separator).trim();
+    const day = WEEKDAYS.find(value => value.toLowerCase() === dayValue.toLowerCase());
+    const time = entry.slice(separator + 1).trim();
+    if (day && time) times[day] = time;
+  });
+  return { days: WEEKDAYS.filter(day => times[day]), times };
+}
+
+function formatSchedule(days, times) {
+  return days.map(day => `${day}: ${(times[day] || '').trim()}`).join(' / ');
 }
 
 export default function FacultyClasses() {
@@ -45,6 +63,10 @@ export default function FacultyClasses() {
   const [selectedDays, setSelectedDays] = useState([]);
   const [scheduleTimes, setScheduleTimes] = useState({});
   const [creating, setCreating] = useState(false);
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [editOriginal, setEditOriginal] = useState(null);
   const [createError, setCreateError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [students, setStudents] = useState([]);
@@ -248,6 +270,8 @@ export default function FacultyClasses() {
       const created = await createClass({ ...form, schedule, yearLevel: Number(form.yearLevel) });
       setSubjects(current => [created, ...current]);
       setForm(EMPTY_FORM);
+      setSelectedDays([]);
+      setScheduleTimes({});
       setShowCreate(false);
       setTab('All');
       setFeedback(`Class submitted for admin approval. Class join code: ${created.classCode}. Share it after approval.`);
@@ -258,17 +282,111 @@ export default function FacultyClasses() {
     }
   }
 
+  function startEditClass() {
+    if (!selected) return;
+    const { days, times } = parseSchedule(selected.schedule);
+    const currentForm = {
+      code: selected.code || '',
+      name: selected.name || '',
+      section: selected.section || '',
+      yearLevel: String(selected.yearLevel || ''),
+      department: selected.department || '',
+      isMinor: Boolean(selected.isMinor),
+      room: selected.room || '',
+    };
+    setForm(currentForm);
+    setEditOriginal({ ...currentForm, schedule: formatSchedule(days, times) });
+    setSelectedDays(days);
+    setScheduleTimes(times);
+    setEditError('');
+    setFeedback('');
+    setShowEditForm(true);
+  }
+
+  function isEditDirty() {
+    if (!editOriginal) return false;
+    const fieldsChanged = Object.entries(form).some(([key, value]) => key === 'isMinor'
+      ? value !== editOriginal[key]
+      : String(value).trim() !== String(editOriginal[key] ?? '').trim());
+    return fieldsChanged || formatSchedule(selectedDays, scheduleTimes) !== editOriginal.schedule.trim();
+  }
+
+  async function cancelEditClass() {
+    if (!await confirmDiscardChanges(isEditDirty(), confirm)) return;
+    setShowEditForm(false);
+    setEditError('');
+    setEditOriginal(null);
+  }
+
+  async function handleUpdateClass(event) {
+    event.preventDefault();
+    if (!selected) return;
+    if (!form.department.trim() || form.department === 'Other') {
+      setEditError('Choose a department or enter its name.');
+      return;
+    }
+    if (selectedDays.length === 0) {
+      setEditError('Select at least one class day.');
+      return;
+    }
+    if (selectedDays.some(day => !scheduleTimes[day]?.trim())) {
+      setEditError('Enter a class time for every selected day.');
+      return;
+    }
+
+    const approvedClass = selected.status === 'Approved';
+    const confirmed = await confirm({
+      title: approvedClass ? 'Update approved class?' : 'Submit class changes?',
+      message: approvedClass
+        ? 'These changes will appear immediately for enrolled students. Schedule conflicts with other approved classes will be blocked.'
+        : selected.status === 'Rejected'
+          ? 'Your revised class details will be sent to an administrator for approval.'
+          : 'Your class details will remain pending administrator approval.',
+      confirmLabel: approvedClass ? 'Save changes' : 'Submit changes',
+    });
+    if (!confirmed) return;
+
+    setSavingEdit(true);
+    setEditError('');
+    setFeedback('');
+    try {
+      const updated = await updateClass(selected.id, {
+        ...form,
+        schedule: formatSchedule(selectedDays, scheduleTimes),
+        yearLevel: Number(form.yearLevel),
+      });
+      const current = { ...updated, studentCount: updated.studentCount ?? selected.studentCount };
+      setSelected(current);
+      selectedSubjectRef.current = current;
+      setSubjects(items => items.map(item => item.id === current.id ? current : item));
+      if (selected.status === 'Rejected') setTab('All');
+      setShowEditForm(false);
+      setEditOriginal(null);
+      setFeedback(current.status === 'Pending'
+        ? 'Class details updated and submitted for admin approval.'
+        : 'Class details updated successfully.');
+    } catch (error) {
+      setEditError(error.message);
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   async function toggleCreateForm() {
     if (showCreate) {
       const isDirty = isClassFormDirty(form);
       if (!await confirmDiscardChanges(isDirty, confirm)) return;
       setForm(EMPTY_FORM);
+      setSelectedDays([]);
+      setScheduleTimes({});
       setCreateError('');
       setShowCreate(false);
       return;
     }
 
     setForm(EMPTY_FORM);
+    setSelectedDays([]);
+    setScheduleTimes({});
     setCreateError('');
     setShowCreate(true);
   }
@@ -369,12 +487,50 @@ export default function FacultyClasses() {
   const renderDetailView = () => (
     <div className="fac-class-page">
       <div className="fac-class-topbar">
-        <button className="fac-class-icon-btn" onClick={closeSubject} aria-label="Back to classes">
+        <button className="fac-class-icon-btn" onClick={showEditForm ? cancelEditClass : closeSubject} aria-label={showEditForm ? 'Cancel editing class' : 'Back to classes'} disabled={savingEdit}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
         </button>
-        <h1 className="fac-class-header-title">Class Details</h1>
+        <h1 className="fac-class-header-title">{showEditForm ? 'Edit Class' : 'Class Details'}</h1>
       </div>
 
+      {showEditForm ? (
+        <form className="fac-class-form-card" onSubmit={handleUpdateClass}>
+          <h2 className="fac-class-form-title">Update Class Details</h2>
+          <div className="fac-class-form-grid">
+            <FormField label="Course Code" value={form.code} onChange={value => setForm(current => ({ ...current, code: value }))} placeholder="e.g. PC316" maxLength={20} />
+            <FormField label="Course Name" value={form.name} onChange={value => setForm(current => ({ ...current, name: value }))} placeholder="e.g. System Analysis and Design" maxLength={120} />
+            <FormField label="Section" value={form.section} onChange={value => setForm(current => ({ ...current, section: value }))} placeholder="e.g. Section 1A" maxLength={40} />
+            <label className="fac-class-field">
+              <span>Year level</span>
+              <select className="fac-class-input" value={form.yearLevel} onChange={event => setForm(current => ({ ...current, yearLevel: event.target.value }))} required>
+                <option value="" disabled>Select year level</option>
+                {[1, 2, 3, 4].map(year => <option key={year} value={year}>{year}{year === 1 ? 'st' : year === 2 ? 'nd' : year === 3 ? 'rd' : 'th'} year</option>)}
+              </select>
+            </label>
+            <DepartmentPicker className="fac-class-field" value={form.department} onChange={value => setForm(current => ({ ...current, department: value }))} />
+            <label className="fac-class-muted"><input type="checkbox" checked={form.isMinor} onChange={event => setForm(current => ({ ...current, isMinor: event.target.checked }))} /> Minor subject (irregular students from other departments may enroll)</label>
+            <label className="fac-class-field">
+              <span>Schedule</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {WEEKDAYS.map(day => <label key={day} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><input type="checkbox" checked={selectedDays.includes(day)} onChange={event => setSelectedDays(current => event.target.checked ? [...current, day] : current.filter(value => value !== day))} />{day.slice(0, 3)}</label>)}
+              </div>
+              {selectedDays.map(day => <label key={day} style={{ display: 'grid', gridTemplateColumns: '70px 1fr', alignItems: 'center', gap: 8 }}><span>{day}</span><input className="fac-class-input" value={scheduleTimes[day] || ''} onChange={event => setScheduleTimes(current => ({ ...current, [day]: event.target.value }))} placeholder="e.g. 1:00–3:00 PM" maxLength={40} required /></label>)}
+            </label>
+            <FormField label="Room" value={form.room} onChange={value => setForm(current => ({ ...current, room: value }))} placeholder="e.g. Room 204" maxLength={50} />
+          </div>
+          {editError && <div className="fac-class-alert is-error">{editError}</div>}
+          <p className="fac-class-muted text-center">
+            {selected.status === 'Approved'
+              ? 'Changes apply to this approved class immediately. Schedule conflicts are rejected.'
+              : 'The updated class details will be reviewed by an administrator.'}
+          </p>
+          <div className="fac-class-form-actions">
+            <button className="fac-class-btn-primary full-width" type="submit" disabled={savingEdit}>{savingEdit ? 'Saving...' : 'Save Class Changes'}</button>
+            <button className="fac-class-btn-secondary" type="button" onClick={cancelEditClass} disabled={savingEdit}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+      <>
       <div className="fac-class-detail-card">
         
         {/* Moved the text directly into the colored padding */}
@@ -456,7 +612,11 @@ export default function FacultyClasses() {
             <div>This class request was not approved. Review the admin note before submitting a revised class.</div>
           </div>
         )}
+        {selected.status !== 'Archived' && (
+          <button className="fac-class-btn-secondary" type="button" onClick={startEditClass}>Edit class details</button>
+        )}
       </div>
+      {feedback && <div className="fac-class-alert is-success">{feedback}</div>}
 
       {selected.status === 'Approved' && (
         <>
@@ -596,6 +756,8 @@ export default function FacultyClasses() {
       )}
       <button className="fac-class-btn-ghost" onClick={closeSubject}>Back to classes</button>
       <div style={{ height: '24px' }} />
+      </>
+      )}
     </div>
   );
 

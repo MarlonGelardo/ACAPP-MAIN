@@ -51,6 +51,7 @@ export default function FacultyAssessments({ assessmentType }) {
   const confirm = useConfirm();
   const attachmentInput = useRef(null);
   const [selectedType, setSelectedType] = useState(assessmentType || 'Exams');
+  const [hubOpen, setHubOpen] = useState(() => !assessmentType);
   const tab = assessmentType || selectedType;
   const tabLabel = tab === 'Exams' ? 'Exams' : 'Schoolworks';
   const earliestDateTime = toLocalDateTimeInputValue();
@@ -440,6 +441,62 @@ export default function FacultyAssessments({ assessmentType }) {
     `${first.subjectCode} ${first.section}`.localeCompare(`${second.subjectCode} ${second.section}`),
   );
 
+  if (!assessmentType && hubOpen) {
+    const hubCardStyle = {
+      display: 'flex', alignItems: 'center', gap: 16, width: '100%', padding: 18,
+      border: 0, borderRadius: 16, background: '#fff', color: '#0c2347',
+      font: 'inherit', textAlign: 'left', cursor: 'pointer', boxShadow: '0 4px 16px rgba(15,20,25,.06)',
+    };
+    const openType = type => {
+      setSelectedType(type);
+      setHubOpen(false);
+    };
+
+    return (
+      <PhoneShell nav={<FacultyBottomNav />}>
+        <style>{`
+          .fac-assess-hub-page { min-height: 100vh; padding: 16px 10px 28px; background: #eaf5ff; color: #0c2347; font-family: system-ui, 'Segoe UI', sans-serif; }
+          .fac-assess-hub-cards { display: grid; gap: 14px; padding: 0 32px; }
+          @media (max-width: 760px) {
+            .fac-assess-hub-page { padding: 17px 14px 24px; }
+            .fac-assess-hub-cards { padding-right: 16px; padding-left: 16px; }
+          }
+          @media (max-width: 360px) {
+            .fac-assess-hub-page { padding-right: 11px; padding-left: 11px; }
+            .fac-assess-hub-cards { padding-right: 12px; padding-left: 12px; }
+          }
+        `}</style>
+        <main className="fac-assess-hub-page">
+          <header style={{ position: 'relative', marginBottom: 24, padding: '22px', overflow: 'hidden', border: '1px solid rgba(255,255,255,.18)', borderRadius: 18, background: 'linear-gradient(128deg,#081f48 0%,#123b77 38%,#1d5eab 70%,#2f86cd 100%)', boxShadow: '0 6px 18px rgba(10,42,94,.14)', color: '#fff' }}>
+            <button type="button" onClick={navigateBack} aria-label="Back to dashboard" style={{ display: 'grid', placeItems: 'center', width: 38, height: 38, marginBottom: 18, border: '1px solid rgba(255,255,255,.24)', borderRadius: 12, background: 'rgba(255,255,255,.14)', color: '#fff', cursor: 'pointer' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <p style={{ margin: '0 0 5px', color: '#c7ddf6', fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase' }}>Academic Record</p>
+            <h1 style={{ margin: '0 0 6px', color: '#fff', fontSize: 26, fontWeight: 800, letterSpacing: -0.5 }}>Exams &amp; Schoolworks</h1>
+            <p style={{ margin: 0, color: 'rgba(255,255,255,.86)', fontSize: 13, fontWeight: 500, lineHeight: 1.5 }}>Manage exam schedules and class assignments in one place.</p>
+          </header>
+
+          <section className="fac-assess-hub-cards" aria-label="Exams and schoolworks">
+            <button type="button" onClick={() => openType('Exams')} style={hubCardStyle}>
+              <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', width: 48, height: 48, flex: '0 0 48px', borderRadius: 14, background: '#ecfeff', color: '#0891b2' }}>
+                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h3M8 18h8"/></svg>
+              </span>
+              <span style={{ display: 'grid', flex: 1, gap: 5 }}><strong style={{ fontSize: 14 }}>Exam schedules</strong><span style={{ fontSize: 13, lineHeight: 1.5 }}>Publish and manage exams for your approved classes.</span></span>
+              <span aria-hidden="true" style={{ color: '#94a3b8', fontSize: 26, lineHeight: 1 }}>›</span>
+            </button>
+            <button type="button" onClick={() => openType('Assignments')} style={hubCardStyle}>
+              <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', width: 48, height: 48, flex: '0 0 48px', borderRadius: 14, background: '#f5f3ff', color: '#7c3aed' }}>
+                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
+              </span>
+              <span style={{ display: 'grid', flex: 1, gap: 5 }}><strong style={{ fontSize: 14 }}>Schoolworks</strong><span style={{ fontSize: 13, lineHeight: 1.5 }}>Publish coursework, review submissions, and manage scores.</span></span>
+              <span aria-hidden="true" style={{ color: '#94a3b8', fontSize: 26, lineHeight: 1 }}>›</span>
+            </button>
+          </section>
+        </main>
+      </PhoneShell>
+    );
+  }
+
   return (
     <PhoneShell nav={<FacultyBottomNav />}>
       <style>{`
@@ -469,7 +526,7 @@ export default function FacultyAssessments({ assessmentType }) {
 
           background-color: var(--ass-bg);
           min-height: 100vh;
-          padding: 16px 16px 0;
+          padding: 16px 10px 0;
           font-family: 'Montserrat', sans-serif;
           animation: assFadeIn 0.4s ease-out both;
         }
@@ -1027,6 +1084,13 @@ export default function FacultyAssessments({ assessmentType }) {
           box-shadow: var(--ass-shadow-sm);
         }
 
+        @media (max-width: 760px) {
+          .fac-assess-page { padding: 17px 14px 0; }
+        }
+        @media (max-width: 360px) {
+          .fac-assess-page { padding-right: 11px; padding-left: 11px; }
+        }
+
         /* ===============================
            Animations
            =============================== */
@@ -1052,12 +1116,12 @@ export default function FacultyAssessments({ assessmentType }) {
         <div className="fac-assess-topbar">
           <button
             className="fac-assess-icon-btn"
-            onClick={formOpen ? cancelForm : navigateBack}
-            aria-label={formOpen ? 'Cancel assessment form' : 'Back to dashboard'}
+            onClick={formOpen ? cancelForm : !assessmentType ? () => setHubOpen(true) : navigateBack}
+            aria-label={formOpen ? 'Cancel assessment form' : assessmentType ? 'Back to dashboard' : 'Back to exams and schoolworks'}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
-          <h1 className="fac-assess-header-title">{assessmentType ? tabLabel : 'Exams & Schoolworks'}</h1>
+          <h1 className="fac-assess-header-title">{!assessmentType && hubOpen ? 'Exams & Schoolworks' : tabLabel}</h1>
           {!formOpen && (
             <button 
               className="fac-assess-add-btn" 

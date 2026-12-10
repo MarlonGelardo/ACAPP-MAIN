@@ -388,6 +388,12 @@ button:focus-visible, a:focus-visible {
   color: #172b45;
 }
 
+.student-dashboard-overview,
+.student-dashboard-main {
+  margin-right: 32px;
+  margin-left: 32px;
+}
+
 .student-dashboard-hero {
   position: relative;
   isolation: isolate;
@@ -641,6 +647,12 @@ button:focus-visible, a:focus-visible {
 .student-dashboard-notification-wrap * { color: #fff; }
 
 @media (max-width: 760px) {
+  .student-dashboard-overview,
+  .student-dashboard-main {
+    margin-right: 16px;
+    margin-left: 16px;
+  }
+
   .student-dashboard-hero { gap: 12px; padding: 16px; }
   .student-dashboard-hero-body { align-items: flex-start; flex-direction: column; }
   .student-dashboard-hero-actions { align-items: center; flex-direction: row; flex-wrap: wrap; justify-content: space-between; width: 100%; }
@@ -836,6 +848,12 @@ button:focus-visible, a:focus-visible {
 }
 
 @media (max-width: 380px) {
+  .student-dashboard-overview,
+  .student-dashboard-main {
+    margin-right: 12px;
+    margin-left: 12px;
+  }
+
   .student-dashboard-live-pill {
     display: none;
   }

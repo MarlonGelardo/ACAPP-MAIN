@@ -2,7 +2,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 100%;
-  padding: 24px 28px 28px !important;
+  padding: 24px 10px 28px !important;
   color: #0c2347;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   background:
@@ -20,7 +20,7 @@
   min-height: 100%;
   max-width: none;
   margin: 0 auto;
-  padding: 24px 28px 28px !important;
+  padding: 24px 10px 28px !important;
   color: #0c2347;
   background:
     radial-gradient(circle at 96% 2%, rgba(116, 188, 255, 0.22), transparent 24%),
