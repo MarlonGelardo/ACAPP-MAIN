@@ -40,6 +40,7 @@ const AdminPulse = lazy(() => import('./pages/admin/AdminPulse'));
 const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
 const AdminTools = lazy(() => import('./pages/admin/AdminTools'));
 const AdminUserManagement = lazy(() => import('./pages/admin/AdminUserManagement'));
+const AdminAccountApprovals = lazy(() => import('./pages/admin/AdminAccountApprovals'));
 const AdminRolesPermissions = lazy(() => import('./pages/admin/AdminRolesPermissions'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminDatabaseBackups = lazy(() => import('./pages/admin/AdminDatabaseBackups'));
@@ -128,6 +129,7 @@ function App() {
         <Route path="/admin/profile"       element={<AdminProfile />} />
         <Route path="/admin/tools"         element={<AdminTools />} />
         <Route path="/admin/users"         element={<AdminUserManagement />} />
+        <Route path="/admin/account-approvals" element={<AdminAccountApprovals />} />
         <Route path="/admin/roles"         element={<AdminRolesPermissions />} />
         <Route path="/admin/settings"      element={<AdminSettings />} />
         <Route path="/admin/database"      element={<AdminDatabaseBackups />} />

@@ -15,6 +15,8 @@ namespace acapp_api.Services;
 
 public class AuthService : IAuthService
 {
+    private static readonly DateTime ApprovalRequiredSinceUtc = new(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc);
+
     private readonly AppDbContext _DbContext;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IConfiguration _configuration;
@@ -63,14 +65,23 @@ public class AuthService : IAuthService
             };
         }
 
+        if (await IsPendingApprovalAsync(user.Id))
+        {
+            return new LoginResponse
+            {
+                Token = string.Empty,
+                Message = "Your email is verified. Your account is waiting for an administrator to approve it before you can sign in.",
+                Expiration = DateTime.UtcNow,
+                Role = string.Empty,
+            };
+        }
+
         if (!user.IsActive)
         {
             return new LoginResponse
             {
                 Token = string.Empty,
-                Message = await IsPendingApprovalAsync(user.Id)
-                    ? "Your email is verified. Your account is waiting for an administrator to approve it before you can sign in."
-                    : "This account is inactive. Contact an administrator if you need access restored.",
+                Message = "This account is inactive. Contact an administrator if you need access restored.",
                 Expiration = DateTime.UtcNow,
                 Role = string.Empty,
             };
@@ -198,29 +209,35 @@ public class AuthService : IAuthService
 
         if (users.Count == 0) return users;
 
-        var inactiveUserIds = users.Where(user => !user.IsActive).Select(user => user.Id).ToArray();
-        if (inactiveUserIds.Length == 0) return users;
+        var userIds = users.Select(user => user.Id).ToArray();
 
-        var accountStatusEvents = await _DbContext.UserActivityEvents
+        var accountEvents = await _DbContext.UserActivityEvents
             .AsNoTracking()
-            .Where(activity => inactiveUserIds.Contains(activity.TargetUserId)
+            .Where(activity => userIds.Contains(activity.TargetUserId)
                 && (activity.Action == "AccountRegistered"
                     || activity.Action == "AccountApproved"
                     || activity.Action == "AccountReactivated"
                     || activity.Action == "AccountDeactivated"))
             .OrderByDescending(activity => activity.OccurredAtUtc)
             .ThenByDescending(activity => activity.Id)
-            .Select(activity => new { activity.TargetUserId, activity.Action })
+            .Select(activity => new { activity.TargetUserId, activity.Action, activity.OccurredAtUtc })
             .ToListAsync();
-        var latestStatusByUser = accountStatusEvents
+        var latestStatusByUser = accountEvents
             .GroupBy(activity => activity.TargetUserId)
-            .ToDictionary(group => group.Key, group => group.First().Action);
-
+            .ToDictionary(group => group.Key, group => group.First());
+        var latestRegistrationByUser = accountEvents
+            .Where(activity => activity.Action == "AccountRegistered")
+            .GroupBy(activity => activity.TargetUserId)
+            .ToDictionary(group => group.Key, group => group.First().OccurredAtUtc);
         foreach (var user in users)
         {
-            user.RequiresApproval = !user.IsActive
-                && latestStatusByUser.TryGetValue(user.Id, out var latestAction)
-                && latestAction == "AccountRegistered";
+            if (latestStatusByUser.TryGetValue(user.Id, out var latestStatus))
+            {
+                if (latestRegistrationByUser.TryGetValue(user.Id, out var registeredAt))
+                    user.RegistrationAtUtc = DateTime.SpecifyKind(registeredAt, DateTimeKind.Utc);
+                user.RequiresApproval = latestStatus.Action == "AccountRegistered"
+                    && latestStatus.OccurredAtUtc >= ApprovalRequiredSinceUtc;
+            }
         }
 
         return users;
@@ -314,7 +331,7 @@ public class AuthService : IAuthService
 
         var actor = userId == adminUserId ? user : await GetActivityActorAsync(adminUserId);
         var wasActive = user.IsActive;
-        var wasPendingApproval = !wasActive && await IsPendingApprovalAsync(userId);
+        var wasPendingApproval = await IsPendingApprovalAsync(userId);
         user.FirstName = firstName;
         user.LastName = lastName;
         user.Username = username;
@@ -336,7 +353,24 @@ public class AuthService : IAuthService
         };
         AddUserActivity(actor, user, action, details);
         await _DbContext.SaveChangesAsync();
-        return ToUserDto(user, user.IsActive ? false : wasPendingApproval);
+        return ToUserDto(user, wasPendingApproval);
+    }
+
+    public async Task<UserDto?> ApproveUserAsync(int userId, int adminUserId)
+    {
+        var user = await _DbContext.Users.FindAsync(userId);
+        if (user is null) return null;
+        if (!await IsPendingApprovalAsync(userId))
+            throw new InvalidOperationException("This account is not waiting for approval.");
+        if (userId == adminUserId)
+            throw new InvalidOperationException("You cannot approve your own account.");
+
+        var actor = await GetActivityActorAsync(adminUserId);
+        user.IsActive = true;
+        user.UpdatedAt = DateTime.UtcNow;
+        AddUserActivity(actor, user, "AccountApproved", "Approved the pending self-service registration.");
+        await _DbContext.SaveChangesAsync();
+        return ToUserDto(user);
     }
 
     public async Task<bool> DeleteUserPermanentlyAsync(int userId, int adminUserId)
@@ -481,22 +515,39 @@ public class AuthService : IAuthService
         AddUserActivity(actor, user, "RoleChanged", $"Changed role from {previousRole} to {user.Role}.");
         await _DbContext.SaveChangesAsync();
 
-        return ToUserDto(user, !user.IsActive && await IsPendingApprovalAsync(user.Id));
+        return ToUserDto(user, await IsPendingApprovalAsync(user.Id));
     }
 
     private async Task<bool> IsLastActiveAdminAsync(int userId) =>
         !await _DbContext.Users.AnyAsync(user => user.Id != userId && user.Role == "Admin" && user.IsActive);
 
-    private Task<bool> IsPendingApprovalAsync(int userId) => _DbContext.UserActivityEvents
-        .Where(activity => activity.TargetUserId == userId
-            && (activity.Action == "AccountRegistered"
-                || activity.Action == "AccountApproved"
-                || activity.Action == "AccountReactivated"
-                || activity.Action == "AccountDeactivated"))
-        .OrderByDescending(activity => activity.OccurredAtUtc)
-        .ThenByDescending(activity => activity.Id)
-        .Select(activity => activity.Action == "AccountRegistered")
-        .FirstOrDefaultAsync();
+    private async Task<bool> IsPendingApprovalAsync(int userId)
+    {
+        var latestStatus = await _DbContext.UserActivityEvents
+            .Where(activity => activity.TargetUserId == userId
+                && (activity.Action == "AccountRegistered"
+                    || activity.Action == "AccountApproved"
+                    || activity.Action == "AccountReactivated"
+                    || activity.Action == "AccountDeactivated"))
+            .OrderByDescending(activity => activity.OccurredAtUtc)
+            .ThenByDescending(activity => activity.Id)
+            .Select(activity => new { activity.Id, activity.Action, activity.OccurredAtUtc })
+            .FirstOrDefaultAsync();
+
+        return latestStatus?.Action == "AccountRegistered"
+            && latestStatus.OccurredAtUtc >= ApprovalRequiredSinceUtc;
+    }
+
+    private async Task<DateTime?> GetLatestRegistrationAtUtcAsync(int userId)
+    {
+        var registeredAt = await _DbContext.UserActivityEvents
+            .Where(activity => activity.TargetUserId == userId && activity.Action == "AccountRegistered")
+            .OrderByDescending(activity => activity.OccurredAtUtc)
+            .ThenByDescending(activity => activity.Id)
+            .Select(activity => (DateTime?)activity.OccurredAtUtc)
+            .FirstOrDefaultAsync();
+        return registeredAt.HasValue ? DateTime.SpecifyKind(registeredAt.Value, DateTimeKind.Utc) : null;
+    }
 
     private async Task<User> GetActivityActorAsync(int userId) =>
         await _DbContext.Users.SingleOrDefaultAsync(user => user.Id == userId)

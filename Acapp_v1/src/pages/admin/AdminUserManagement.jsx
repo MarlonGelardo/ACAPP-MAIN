@@ -5,6 +5,7 @@ import AdminBottomNav from '../../components/AdminBottomNav';
 import PasswordInput from '../../components/PasswordInput';
 import { useConfirm } from '../../components/useConfirm';
 import {
+  approveAccount,
   createAdminUser,
   getAllUsers,
   permanentlyDeleteUser,
@@ -242,7 +243,7 @@ function mapUser(user) {
     id: user.username,
     active: user.isActive,
     requiresApproval: Boolean(user.requiresApproval),
-    createdAt: user.createdAt,
+    createdAt: user.registrationAtUtc || user.createdAt,
   };
 }
 
@@ -481,14 +482,7 @@ export default function AdminUserManagement() {
     setUserActionLoading(true);
     setUserActionError('');
     try {
-      const updated = mapUser(await updateAdminUser(selected.dbId, {
-        firstName: selected.firstName,
-        lastName: selected.lastName,
-        username: selected.id,
-        email: selected.email,
-        phoneNumber: selected.phoneNumber,
-        isActive: true,
-      }));
+      const updated = mapUser(await approveAccount(selected.dbId));
       setUsers(current => current.map(user => user.dbId === updated.dbId ? updated : user));
       setSelected(updated);
       showSuccess(`${updated.name}'s account is approved. They can now sign in.`);

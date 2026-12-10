@@ -13,4 +13,5 @@ public class UserDto
     public bool   IsActive  { get; set; }
     public bool   RequiresApproval { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? RegistrationAtUtc { get; set; }
 }

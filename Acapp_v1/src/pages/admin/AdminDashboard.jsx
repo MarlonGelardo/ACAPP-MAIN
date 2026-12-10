@@ -898,13 +898,13 @@ export default function AdminDashboard() {
   const maxRoleCount = Math.max(studentCount, facultyCount, adminCount, 1);
   const totalUsers = users.length;
   const recentUsers = useMemo(
-    () => [...users].sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt)).slice(0, 3),
+    () => [...users].sort((left, right) => new Date(right.registrationAtUtc || right.createdAt) - new Date(left.registrationAtUtc || left.createdAt)).slice(0, 3),
     [users],
   );
   const pendingApprovalUsers = useMemo(
     () => [...users]
       .filter(user => user.requiresApproval)
-      .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt)),
+      .sort((left, right) => new Date(right.registrationAtUtc || right.createdAt) - new Date(left.registrationAtUtc || left.createdAt)),
     [users],
   );
 
@@ -1125,9 +1125,9 @@ export default function AdminDashboard() {
                   tone="green"
                   title="Recent registrations"
                   count={loading ? undefined : pendingApprovalUsers.length}
-                  action={pendingApprovalUsers.length > 0 && (
-                    <button type="button" className="adm-dash-review-pending" onClick={() => navigate('/admin/users?status=pending')}>
-                      Review pending
+                  action={(
+                    <button type="button" className="adm-dash-review-pending" onClick={() => navigate('/admin/account-approvals')}>
+                      Review accounts
                     </button>
                   )}
                 />
@@ -1147,7 +1147,7 @@ export default function AdminDashboard() {
                       ))}
                     </ul>
                     {pendingApprovalUsers.length > 5 && (
-                      <button type="button" onClick={() => navigate('/admin/users?status=pending')}>
+                      <button type="button" onClick={() => navigate('/admin/account-approvals')}>
                         View all {pendingApprovalUsers.length} pending accounts
                       </button>
                     )}
@@ -1171,7 +1171,7 @@ export default function AdminDashboard() {
                         <span className="adm-dash-avatar" aria-hidden="true">{initials(user)}</span>
                         <span className="adm-dash-feed-body">
                           <span className="adm-dash-feed-title">{formatDisplayName(user)}</span>
-                          <span className="adm-dash-feed-time">{timeAgo(user.createdAt)}</span>
+                          <span className="adm-dash-feed-time">{timeAgo(user.registrationAtUtc || user.createdAt)}</span>
                         </span>
                         <span className="adm-dash-role-chip">{user.role}</span>
                       </li>

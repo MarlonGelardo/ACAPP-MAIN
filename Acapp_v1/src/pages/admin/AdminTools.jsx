@@ -3,6 +3,7 @@ import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
 
 const TOOLS = [
+  { label: 'Account Approvals', sub: 'Review verified student and faculty registrations.', route: '/admin/account-approvals', icon: 'users' },
   { label: 'User Management', sub: 'Manage accounts, identity and account status.', route: '/admin/users', icon: 'users' },
   { label: 'Roles & Permissions', sub: 'Admin, Faculty and Student access only.', route: '/admin/roles', icon: 'shield' },
   { label: 'Settings & Security', sub: 'Configure app settings and security policies.', route: '/admin/settings', icon: 'settings' },

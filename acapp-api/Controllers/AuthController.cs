@@ -127,6 +127,24 @@ namespace acapp_api.Controllers
             }
         }
 
+        [HttpPost("users/{id:int}/approve")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ApproveUser(int id)
+        {
+            if (!TryGetAuthenticatedUserId(out var adminUserId))
+                return Unauthorized(new { message = "Your session is invalid. Please sign in again." });
+
+            try
+            {
+                var user = await _authService.ApproveUserAsync(id, adminUserId);
+                return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
         [HttpDelete("users/{id:int}")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteAdminUser(int id)

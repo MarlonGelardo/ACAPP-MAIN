@@ -158,6 +158,16 @@ export const updateAdminUser = async (userId, user) => {
   return data;
 };
 
+export const approveAccount = async userId => {
+  const response = await fetch(`${API_BASE_URL}/users/${userId}/approve`, {
+    method: 'POST',
+    headers: getAdminHeaders(),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to approve account.'));
+  return data;
+};
+
 export const permanentlyDeleteUser = async (userId) => {
   const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
     method: 'DELETE',
