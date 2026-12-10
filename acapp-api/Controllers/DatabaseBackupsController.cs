@@ -214,4 +214,10 @@ public sealed class DatabaseBackupsController : ControllerBase
         IsSupportedBackupName(fileName)
         && fileName.EndsWith(".bak", StringComparison.OrdinalIgnoreCase);
 
+    private static string QuoteIdentifier(string identifier) =>
+        $"[{identifier.Replace("]", "]]", StringComparison.Ordinal)}]";
+
+    private static string EscapeLiteral(string value) =>
+        value.Replace("'", "''", StringComparison.Ordinal);
+
 }
