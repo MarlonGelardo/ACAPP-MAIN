@@ -308,7 +308,11 @@ export default function FacultyAssessments({ assessmentType }) {
 
   function startDueDateEdit(assignment) {
     setEditingDueDateId(assignment.id);
-    setDueDateDraft(toLocalDateTimeInputValue(new Date(assignment.dueAt)));
+    const existingDueAt = new Date(assignment.dueAt);
+    const initialDueAt = existingDueAt.getTime() > Date.now()
+      ? existingDueAt
+      : new Date(Date.now() + 60_000);
+    setDueDateDraft(toLocalDateTimeInputValue(initialDueAt));
     setError('');
     setFeedback('');
   }
@@ -316,8 +320,8 @@ export default function FacultyAssessments({ assessmentType }) {
   async function handleUpdateAssignmentDueDate(event, assignment) {
     event.preventDefault();
     const parsedDueAt = new Date(dueDateDraft);
-    if (!dueDateDraft || Number.isNaN(parsedDueAt.getTime())) {
-      setError('Choose a valid due date and time.');
+    if (!dueDateDraft || Number.isNaN(parsedDueAt.getTime()) || parsedDueAt.getTime() <= Date.now()) {
+      setError('Choose a due date and time in the future.');
       return;
     }
 
@@ -1477,6 +1481,7 @@ export default function FacultyAssessments({ assessmentType }) {
                                   New due date and time
                                   <input
                                     type="datetime-local"
+                                    min={earliestDateTime}
                                     value={dueDateDraft}
                                     onChange={event => setDueDateDraft(event.target.value)}
                                     required

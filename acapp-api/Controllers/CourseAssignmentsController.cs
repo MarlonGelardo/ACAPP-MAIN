@@ -83,6 +83,8 @@ public class CourseAssignmentsController : ControllerBase
         var instructions = request.Instructions.Trim();
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(instructions) || request.DueAt == default)
             return BadRequest(new { message = "Title, instructions, and due date are required." });
+        if (request.DueAt <= DateTimeOffset.UtcNow)
+            return BadRequest(new { message = "The due date and time must be in the future." });
 
         var assignment = new CourseAssignment
         {
@@ -129,6 +131,8 @@ public class CourseAssignmentsController : ControllerBase
         if (facultyId == null) return Forbid();
         if (request.DueAt == default)
             return BadRequest(new { message = "Choose a valid due date and time." });
+        if (request.DueAt <= DateTimeOffset.UtcNow)
+            return BadRequest(new { message = "The due date and time must be in the future." });
 
         var assignment = await _db.CourseAssignments.SingleOrDefaultAsync(item =>
             item.Id == assignmentId && item.CreatedByFacultyId == facultyId.Value);

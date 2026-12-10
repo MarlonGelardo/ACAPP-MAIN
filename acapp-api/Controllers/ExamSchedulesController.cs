@@ -69,6 +69,8 @@ public class ExamSchedulesController : ControllerBase
         var room = request.Room.Trim();
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(room) || request.StartsAt == default)
             return BadRequest(new { message = "Title, exam date and time, and room are required." });
+        if (request.StartsAt <= DateTimeOffset.UtcNow)
+            return BadRequest(new { message = "The exam date and time must be in the future." });
 
         var startsAt = request.StartsAt.ToUniversalTime();
         var endsAt = startsAt.AddMinutes(request.DurationMinutes);
