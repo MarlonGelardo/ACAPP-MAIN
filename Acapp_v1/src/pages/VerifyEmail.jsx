@@ -4,6 +4,8 @@ import { registerUser, requestRegistrationVerificationCode } from '../services/a
 import { clearRegistrationDraft, getRegistrationDraft } from '../utils/registrationDraft';
 import logo from '../assets/logo.png';
 import PhoneShell from '../components/PhoneShell';
+import AuthWelcome from '../components/AuthWelcome';
+import './AuthPages.css';
 
 export default function VerifyEmail() {
   const navigate = useNavigate();
@@ -110,52 +112,57 @@ export default function VerifyEmail() {
 
   return (
     <PhoneShell>
-      <div style={s.page}>
-        <div style={s.topBar}>
-          <button type="button" style={s.backButton} onClick={() => navigate('/register')}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5M12 5l-7 7 7 7" />
-            </svg>
-          </button>
-          <span style={s.topTitle}>Verify your email</span>
-        </div>
-        <div style={s.content}>
-          <div style={s.logoRow}>
-            <img src={logo} alt="ACAPP" style={s.logo} />
-            <div>
-              <p style={s.appName}>ACADEMIC</p>
-              <p style={s.appName}>CENTRALIZED APP</p>
+      <div className="auth-page auth-page-login">
+        <div className="auth-frame auth-frame-login">
+          <AuthWelcome mode="register" />
+          <div className="auth-card" style={{ width: '100%', maxWidth: 460, padding: '32px 30px', boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
+              <img src={logo} alt="ACAPP" style={{ width: 48, height: 48, objectFit: 'contain' }} />
+              <div style={{ color: '#0c2347', fontSize: 13, fontWeight: 800, letterSpacing: '.07em', lineHeight: 1.5 }}>
+                <div>ACADEMIC</div><div>CENTRALIZED APP</div>
+              </div>
+            </div>
+
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 14, padding: '7px 11px', borderRadius: 999, background: '#eff6ff', color: '#1d4ed8', fontSize: 11, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase' }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/><path d="M12 14v3"/></svg>
+              Verify your email
+            </div>
+
+            <h1 style={{ margin: '0 0 8px', color: '#0c2347', fontSize: 26, fontWeight: 800 }}>Enter your verification code</h1>
+            <p style={{ margin: '0 0 24px', color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>We sent a 6-digit code to {registration.email}. Verify it to finish creating your account.</p>
+
+            <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 12 }}>
+              <label htmlFor="verificationCode" style={{ display: 'grid', justifyItems: 'center', gap: 7, color: '#334155', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>6-digit verification code</label>
+              <input
+                id="verificationCode"
+                className="auth-otp-input"
+                type="text"
+                value={verificationCode}
+                onChange={event => {
+                  setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6));
+                  setError('');
+                }}
+                placeholder="123456"
+                aria-label="6-digit verification code, for example 123456"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                style={{ width: '100%', maxWidth: 340, marginInline: 'auto', padding: '13px 14px', border: '1px solid #d1d5db', borderRadius: 10, boxSizing: 'border-box', background: '#fff', color: '#0c2347', fontSize: 20, fontWeight: 700, letterSpacing: '.55em', textAlign: 'center' }}
+              />
+              <p style={{ margin: 0, color: '#64748b', fontSize: 12 }}>The code expires in 10 minutes.</p>
+              <button type="button" onClick={handleResend} disabled={loading} style={{ justifySelf: 'start', padding: 0, border: 0, background: 'transparent', color: '#2563eb', fontSize: 13, fontWeight: 700, cursor: loading ? 'wait' : 'pointer' }}>
+                Send a new code
+              </button>
+              {error && <p role="alert" style={{ margin: 0, color: '#b91c1c', fontSize: 13 }}>{error}</p>}
+              {message && <p role="status" style={{ margin: 0, color: '#047857', fontSize: 13 }}>{message}</p>}
+              <button type="submit" style={{ marginTop: 2, padding: '13px 16px', border: 0, borderRadius: 10, background: '#1d4ed8', color: '#fff', fontWeight: 800, fontSize: 14, cursor: loading ? 'wait' : 'pointer', opacity: loading ? .7 : 1 }} disabled={loading}>
+                {loading ? 'Verifying...' : 'Verify and create account'}
+              </button>
+            </form>
+            <div style={{ marginTop: 22, textAlign: 'center', fontSize: 13 }}>
+              <Link to="/register" style={{ color: '#1d4ed8', fontWeight: 700, textDecoration: 'none' }}>Back to sign up</Link>
             </div>
           </div>
-          <h1 style={s.heading}>Enter your verification code</h1>
-          <p style={s.subtitle}>We sent a 6-digit code to {registration.email}.</p>
-
-          <form onSubmit={handleSubmit} style={s.form}>
-            <label htmlFor="verificationCode" style={s.label}>Gmail verification code</label>
-            <input
-              id="verificationCode"
-              type="text"
-              value={verificationCode}
-              onChange={event => {
-                setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6));
-                setError('');
-              }}
-              placeholder="000000"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              style={s.input}
-            />
-            <p style={s.expiry}>The code expires in 10 minutes.</p>
-            {error && <p role="alert" style={s.error}>{error}</p>}
-            {message && <p role="status" style={s.message}>{message}</p>}
-            <button type="submit" style={s.primaryButton} disabled={loading}>
-              {loading ? 'Verifying...' : 'Verify and create account'}
-            </button>
-            <button type="button" style={s.resendButton} onClick={handleResend} disabled={loading}>
-              Send a new code
-            </button>
-          </form>
         </div>
       </div>
     </PhoneShell>
