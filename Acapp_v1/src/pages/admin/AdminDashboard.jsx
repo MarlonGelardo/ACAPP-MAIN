@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
-import { getAllUsers, getMyProfile } from '../../services/authService';
+import { getAllUsers, getMyProfile, getUserActivity } from '../../services/authService';
 import { getPendingSubjects } from '../../services/subjectService';
 import { formatDisplayName } from '../../utils/displayName';
 import DashboardNotifications from '../../components/DashboardNotifications';
@@ -837,6 +837,7 @@ export default function AdminDashboard() {
     return full || localStorage.getItem('name') || '';
   });
   const [users, setUsers] = useState([]);
+  const [registrationActivities, setRegistrationActivities] = useState([]);
   const [pendingSubjects, setPendingSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -852,13 +853,16 @@ export default function AdminDashboard() {
     busyRef.current = true;
     setRefreshing(true);
     try {
-      const [accounts, proposals, profile] = await Promise.all([
+      const [accounts, proposals, profile, activities] = await Promise.all([
         getAllUsers(),
         getPendingSubjects(),
         getMyProfile(),
+        getUserActivity(500),
       ]);
       if (!mountedRef.current) return;
       setUsers(accounts);
+      setRegistrationActivities(activities.filter(activity =>
+        activity.action === 'AccountRegistered' || activity.action === 'AccountCreated'));
       setPendingSubjects(proposals);
       const fullName = `${profile.firstName} ${profile.lastName}`.trim();
       setDisplayName(fullName);
@@ -898,8 +902,23 @@ export default function AdminDashboard() {
   const maxRoleCount = Math.max(studentCount, facultyCount, adminCount, 1);
   const totalUsers = users.length;
   const recentUsers = useMemo(
-    () => [...users].sort((left, right) => new Date(right.registrationAtUtc || right.createdAt) - new Date(left.registrationAtUtc || left.createdAt)).slice(0, 3),
-    [users],
+    () => [...registrationActivities]
+      .sort((left, right) => new Date(right.occurredAtUtc) - new Date(left.occurredAtUtc))
+      .slice(0, 3)
+      .map(activity => {
+        const account = users.find(user => Number(user.id) === Number(activity.targetUserId));
+        const usernameParts = (activity.targetUsername || '').split(/[._-]+/).filter(Boolean);
+        return {
+          ...account,
+          id: activity.targetUserId,
+          firstName: account?.firstName || usernameParts[0] || activity.targetUsername || 'Unknown',
+          lastName: account?.lastName || usernameParts.slice(1).join(' '),
+          role: account?.role || activity.targetRole || 'User',
+          targetUsername: activity.targetUsername,
+          registrationAtUtc: activity.occurredAtUtc,
+        };
+      }),
+    [registrationActivities, users],
   );
   const pendingApprovalUsers = useMemo(
     () => [...users]
@@ -1124,7 +1143,7 @@ export default function AdminDashboard() {
                   icon="activity"
                   tone="green"
                   title="Recent registrations"
-                  count={loading ? undefined : pendingApprovalUsers.length}
+                  count={loading ? undefined : registrationActivities.length}
                   action={(
                     <button type="button" className="adm-dash-review-pending" onClick={() => navigate('/admin/account-approvals')}>
                       Review accounts
@@ -1171,7 +1190,7 @@ export default function AdminDashboard() {
                         <span className="adm-dash-avatar" aria-hidden="true">{initials(user)}</span>
                         <span className="adm-dash-feed-body">
                           <span className="adm-dash-feed-title">{formatDisplayName(user)}</span>
-                          <span className="adm-dash-feed-time">{timeAgo(user.registrationAtUtc || user.createdAt)}</span>
+                          <span className="adm-dash-feed-time">{timeAgo(user.registrationAtUtc)}</span>
                         </span>
                         <span className="adm-dash-role-chip">{user.role}</span>
                       </li>
