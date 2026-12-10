@@ -74,6 +74,17 @@ public class AuthService : IAuthService
             };
         }
 
+        if (await IsRejectedRegistrationAsync(user.Id))
+        {
+            return new LoginResponse
+            {
+                Token = string.Empty,
+                Message = "Your account registration was not approved. Please contact an administrator if you believe this is a mistake.",
+                Expiration = DateTime.UtcNow,
+                Role = string.Empty,
+            };
+        }
+
         if (!user.IsActive)
         {
             return new LoginResponse
@@ -214,6 +225,7 @@ public class AuthService : IAuthService
             .Where(activity => userIds.Contains(activity.TargetUserId)
                 && (activity.Action == "AccountRegistered"
                     || activity.Action == "AccountApproved"
+                    || activity.Action == "AccountRejected"
                     || activity.Action == "AccountReactivated"
                     || activity.Action == "AccountDeactivated"))
             .OrderByDescending(activity => activity.OccurredAtUtc)
@@ -366,6 +378,23 @@ public class AuthService : IAuthService
         user.IsActive = true;
         user.UpdatedAt = DateTime.UtcNow;
         AddUserActivity(actor, user, "AccountApproved", "Approved the pending self-service registration.");
+        await _DbContext.SaveChangesAsync();
+        return ToUserDto(user);
+    }
+
+    public async Task<UserDto?> RejectUserAsync(int userId, int adminUserId)
+    {
+        var user = await _DbContext.Users.FindAsync(userId);
+        if (user is null) return null;
+        if (!await IsPendingApprovalAsync(userId))
+            throw new InvalidOperationException("This account is not waiting for approval.");
+        if (userId == adminUserId)
+            throw new InvalidOperationException("You cannot reject your own account.");
+
+        var actor = await GetActivityActorAsync(adminUserId);
+        user.IsActive = false;
+        user.UpdatedAt = DateTime.UtcNow;
+        AddUserActivity(actor, user, "AccountRejected", "Rejected the self-service registration.");
         await _DbContext.SaveChangesAsync();
         return ToUserDto(user);
     }
@@ -524,6 +553,7 @@ public class AuthService : IAuthService
             .Where(activity => activity.TargetUserId == userId
                 && (activity.Action == "AccountRegistered"
                     || activity.Action == "AccountApproved"
+                    || activity.Action == "AccountRejected"
                     || activity.Action == "AccountReactivated"
                     || activity.Action == "AccountDeactivated"))
             .OrderByDescending(activity => activity.OccurredAtUtc)
@@ -532,6 +562,23 @@ public class AuthService : IAuthService
             .FirstOrDefaultAsync();
 
         return latestStatus?.Action == "AccountRegistered";
+    }
+
+    private async Task<bool> IsRejectedRegistrationAsync(int userId)
+    {
+        var latestStatus = await _DbContext.UserActivityEvents
+            .Where(activity => activity.TargetUserId == userId
+                && (activity.Action == "AccountRegistered"
+                    || activity.Action == "AccountApproved"
+                    || activity.Action == "AccountRejected"
+                    || activity.Action == "AccountReactivated"
+                    || activity.Action == "AccountDeactivated"))
+            .OrderByDescending(activity => activity.OccurredAtUtc)
+            .ThenByDescending(activity => activity.Id)
+            .Select(activity => activity.Action)
+            .FirstOrDefaultAsync();
+
+        return latestStatus == "AccountRejected";
     }
 
     private async Task<DateTime?> GetLatestRegistrationAtUtcAsync(int userId)

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import PhoneShell from '../../components/PhoneShell';
 import AdminBottomNav from '../../components/AdminBottomNav';
 import { useConfirm } from '../../components/useConfirm';
-import { approveAccount, getAllUsers } from '../../services/authService';
+import { approveAccount, getAllUsers, rejectAccount } from '../../services/authService';
 import { formatDisplayName } from '../../utils/displayName';
 
 function relativeTime(value) {
@@ -67,6 +67,26 @@ export default function AdminAccountApprovals() {
     }
   }
 
+  async function reject(user) {
+    const accepted = await confirm({
+      title: 'Reject registration?',
+      message: `Reject ${formatDisplayName(user)}? They will not be able to sign in.`,
+      confirmLabel: 'Reject registration',
+    });
+    if (!accepted) return;
+
+    setBusyId(user.id);
+    setError('');
+    try {
+      await rejectAccount(user.id);
+      setUsers(current => current.filter(account => account.id !== user.id));
+    } catch (requestError) {
+      setError(requestError.message || 'Could not reject this account.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <PhoneShell nav={<AdminBottomNav />}>
       <main style={styles.page}>
@@ -109,14 +129,24 @@ export default function AdminAccountApprovals() {
                   <span style={styles.email}>{user.email}</span>
                   <span style={styles.meta}>{user.role} · {relativeTime(user.registrationAtUtc || user.createdAt)}</span>
                 </div>
-                <button
-                  type="button"
-                  style={{ ...styles.approve, opacity: busyId === user.id ? 0.65 : 1 }}
-                  onClick={() => approve(user)}
-                  disabled={busyId !== null}
-                >
-                  {busyId === user.id ? 'Approving…' : 'Approve'}
-                </button>
+                <div style={styles.actions}>
+                  <button
+                    type="button"
+                    style={{ ...styles.reject, opacity: busyId === user.id ? 0.65 : 1 }}
+                    onClick={() => reject(user)}
+                    disabled={busyId !== null}
+                  >
+                    {busyId === user.id ? 'Saving…' : 'Reject'}
+                  </button>
+                  <button
+                    type="button"
+                    style={{ ...styles.approve, opacity: busyId === user.id ? 0.65 : 1 }}
+                    onClick={() => approve(user)}
+                    disabled={busyId !== null}
+                  >
+                    {busyId === user.id ? 'Saving…' : 'Approve'}
+                  </button>
+                </div>
               </article>
             ))}
           </div>
@@ -145,6 +175,8 @@ const styles = {
   name: { overflow: 'hidden', color: '#102a50', fontSize: 13, textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   email: { overflow: 'hidden', color: '#53677f', fontSize: 11, textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   meta: { color: '#9a6a37', fontSize: 10, fontWeight: 700 },
+  actions: { display: 'flex', flex: '0 0 auto', gap: 7 },
+  reject: { padding: '10px 12px', border: '1px solid #fecaca', borderRadius: 10, color: '#b91c1c', background: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' },
   approve: { flex: '0 0 auto', padding: '10px 13px', border: 0, borderRadius: 10, color: '#fff', background: '#059669', fontSize: 11, fontWeight: 800, cursor: 'pointer' },
   error: { margin: '0 0 12px', padding: '11px 13px', borderRadius: 10, color: '#b91c1c', background: '#fef2f2', fontSize: 12 },
   empty: { padding: 16, color: '#64748b', fontSize: 13 },

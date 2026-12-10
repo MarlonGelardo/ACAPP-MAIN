@@ -168,6 +168,16 @@ export const approveAccount = async userId => {
   return data;
 };
 
+export const rejectAccount = async userId => {
+  const response = await fetch(`${API_BASE_URL}/users/${userId}/reject`, {
+    method: 'POST',
+    headers: getAdminHeaders(),
+  });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(getErrorMessage(data, 'Failed to reject account.'));
+  return data;
+};
+
 export const permanentlyDeleteUser = async (userId) => {
   const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
     method: 'DELETE',

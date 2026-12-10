@@ -13,6 +13,7 @@ public interface IAuthService
     Task<UserDto>             CreateAdminUserAsync(AdminCreateUserRequest request, int adminUserId);
     Task<UserDto?>            UpdateAdminUserAsync(int userId, AdminUpdateUserRequest request, int adminUserId);
     Task<UserDto?>            ApproveUserAsync(int userId, int adminUserId);
+    Task<UserDto?>            RejectUserAsync(int userId, int adminUserId);
     Task<bool>                DeleteUserPermanentlyAsync(int userId, int adminUserId);
     Task<MyProfileDto?>       GetMyProfileAsync(int userId);
     Task<MyProfileDto?>       UpdateMyProfileAsync(int userId, UpdateMyProfileRequest request);
