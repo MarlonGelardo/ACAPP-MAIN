@@ -206,6 +206,20 @@ function messagePreview(message, currentUserId) {
   return `${prefix}${message.text || (message.attachments?.length ? 'Attachment' : '')}`;
 }
 
+function mergeConversationReadStates(conversation, previous) {
+  if (!previous || previous.id !== conversation.id) return conversation;
+
+  const states = new Map();
+  [...(previous.otherMembersReadStates || []), ...(conversation.otherMembersReadStates || [])]
+    .forEach(state => {
+      const previousMessageId = states.get(state.userId)?.lastReadMessageId || 0;
+      const lastReadMessageId = Math.max(previousMessageId, state.lastReadMessageId || 0) || null;
+      states.set(state.userId, { userId: state.userId, lastReadMessageId });
+    });
+
+  return { ...conversation, otherMembersReadStates: [...states.values()] };
+}
+
 export default function ChatInbox({ role, nav }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -244,15 +258,20 @@ export default function ChatInbox({ role, nav }) {
   const refreshConversations = useCallback(async () => {
     try {
       const records = await getChatConversations();
-      setConversations(records);
-      setActiveConversation(current => current
-        ? records.find(conversation => conversation.id === current.id) || current
-        : null);
+      setConversations(current => records.map(conversation => mergeConversationReadStates(
+        conversation,
+        current.find(previous => previous.id === conversation.id),
+      )));
+      setActiveConversation(current => {
+        if (!current) return null;
+        const updated = records.find(conversation => conversation.id === current.id);
+        return updated ? mergeConversationReadStates(updated, current) : current;
+      });
       if (requestedConversationIdRef.current) {
         const requestedConversation = records.find(conversation => conversation.id === requestedConversationIdRef.current);
         requestedConversationIdRef.current = null;
         if (requestedConversation) {
-          setActiveConversation(requestedConversation);
+          setActiveConversation(current => mergeConversationReadStates(requestedConversation, current));
           setView('thread');
           setMessages([]);
         }
@@ -369,19 +388,14 @@ export default function ChatInbox({ role, nav }) {
 
       const mergeReadState = conversation => {
         if (conversation.id !== readState.conversationId) return conversation;
-        const previousStates = conversation.otherMembersReadStates || [];
-        const previousState = previousStates.find(state => state.userId === readState.userId);
-        const nextState = {
-          userId: readState.userId,
-          lastReadMessageId: Math.max(previousState?.lastReadMessageId || 0, readState.lastReadMessageId || 0) || null,
-        };
-        return {
+        const nextState = mergeConversationReadStates({
           ...conversation,
-          otherMembersReadStates: [
-            ...previousStates.filter(state => state.userId !== readState.userId),
-            nextState,
-          ],
-        };
+          otherMembersReadStates: [...(conversation.otherMembersReadStates || []), {
+            userId: readState.userId,
+            lastReadMessageId: readState.lastReadMessageId,
+          }],
+        }, conversation);
+        return nextState;
       };
 
       setConversations(current => current.map(mergeReadState));
@@ -526,7 +540,10 @@ export default function ChatInbox({ role, nav }) {
       setMessageText('');
       setAttachment(null);
       if (attachmentInputRef.current) attachmentInputRef.current.value = '';
-      setConversations(current => [activeConversation, ...current.filter(item => item.id !== activeConversation.id)]);
+      setConversations(current => [
+        mergeConversationReadStates(activeConversation, current.find(item => item.id === activeConversation.id)),
+        ...current.filter(item => item.id !== activeConversation.id),
+      ]);
       await refreshConversations();
     } catch (requestError) {
       setError(requestError.message);
