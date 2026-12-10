@@ -73,7 +73,7 @@ public sealed class DatabaseBackupsController : ControllerBase
         {
             var dacServices = new DacServices(connectionString);
             await Task.Run(
-                () => dacServices.ExportBacpac(path, database, DacSchemaModelStorageType.File, cancellationToken: cancellationToken),
+                () => dacServices.ExportBacpac(path, database, DacSchemaModelStorageType.Memory, cancellationToken: cancellationToken),
                 cancellationToken);
             var file = new FileInfo(path);
             return Ok(new { name = file.Name, sizeBytes = file.Length, createdAt = file.CreationTimeUtc, type = "App Export" });
@@ -174,20 +174,64 @@ public sealed class DatabaseBackupsController : ControllerBase
             : Path.GetFullPath(_environment.WebRootPath);
         var directory = !string.IsNullOrWhiteSpace(configured)
             ? Path.GetFullPath(configured)
-            : Path.Combine(Path.GetFullPath(AppContext.BaseDirectory), "DatabaseBackups");
+            : GetPrivateBackupDirectory();
 
         if (webRoot is not null && IsSameOrChildPath(directory, webRoot))
         {
             if (!string.IsNullOrWhiteSpace(configured))
                 throw new InvalidOperationException("DatabaseBackups:Directory must be outside the public web root.");
 
-            var webRootParent = Directory.GetParent(webRoot)?.FullName;
-            if (string.IsNullOrWhiteSpace(webRootParent))
-                throw new InvalidOperationException("A private backup directory could not be resolved.");
-            directory = Path.Combine(webRootParent, "DatabaseBackups");
+            throw new InvalidOperationException("A private backup directory could not be resolved.");
         }
 
+        if (string.IsNullOrWhiteSpace(configured))
+            MigrateLegacyBackups(directory, webRoot);
+
         return directory;
+    }
+
+    private string GetPrivateBackupDirectory()
+    {
+        var contentRoot = Path.GetFullPath(_environment.ContentRootPath);
+        var websiteRoot = Directory.GetParent(contentRoot)?.FullName;
+        if (string.IsNullOrWhiteSpace(websiteRoot))
+            throw new InvalidOperationException("A private backup directory could not be resolved.");
+
+        return Path.Combine(websiteRoot, "private", "DatabaseBackups");
+    }
+
+    private void MigrateLegacyBackups(string destination, string? webRoot)
+    {
+        var legacy = Path.Combine(Path.GetFullPath(AppContext.BaseDirectory), "DatabaseBackups");
+        if (webRoot is not null && IsSameOrChildPath(legacy, webRoot))
+        {
+            var webRootParent = Directory.GetParent(webRoot)?.FullName;
+            if (string.IsNullOrWhiteSpace(webRootParent)) return;
+            legacy = Path.Combine(webRootParent, "DatabaseBackups");
+        }
+
+        if (!Directory.Exists(legacy)
+            || string.Equals(Path.GetFullPath(legacy), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(destination);
+            foreach (var source in Directory.EnumerateFiles(legacy, "*.*", SearchOption.TopDirectoryOnly).Where(IsSupportedBackupName))
+            {
+                var target = Path.Combine(destination, Path.GetFileName(source));
+                if (!System.IO.File.Exists(target))
+                    System.IO.File.Copy(source, target);
+            }
+        }
+        catch (IOException)
+        {
+            // Keep the new private location usable even if an old export cannot be copied.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Keep the new private location usable even if an old export cannot be copied.
+        }
     }
 
     private static bool IsSameOrChildPath(string path, string root)
