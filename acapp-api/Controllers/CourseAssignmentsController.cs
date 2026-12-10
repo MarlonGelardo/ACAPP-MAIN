@@ -170,9 +170,6 @@ public class CourseAssignmentsController : ControllerBase
                 enrollment.SubjectId == assignment.SubjectId && enrollment.StudentId == studentId.Value))
             return Forbid();
 
-        if (DateTimeOffset.UtcNow >= assignment.DueAt)
-            return Conflict(new { message = "The submission deadline has passed. This assignment is closed." });
-
         var validationError = ValidateFile(request.File, out var contentType);
         if (validationError != null) return BadRequest(new { message = validationError });
 
@@ -204,7 +201,7 @@ public class CourseAssignmentsController : ControllerBase
             submission.FileName,
             submission.FileSize,
             submission.UploadedAt,
-            IsLate = submission.UploadedAt > assignment.DueAt,
+            IsLate = submission.UploadedAt >= assignment.DueAt,
         });
     }
 
@@ -231,7 +228,7 @@ public class CourseAssignmentsController : ControllerBase
                 FileName = submission.FileName,
                 FileSize = submission.FileSize,
                 UploadedAt = submission.UploadedAt,
-                IsLate = submission.UploadedAt > assignment.DueAt,
+                IsLate = submission.UploadedAt >= assignment.DueAt,
                 Score = submission.Score,
                 IsScorePublished = submission.IsScorePublished,
             })
@@ -270,7 +267,7 @@ public class CourseAssignmentsController : ControllerBase
             FileName = submission.FileName,
             FileSize = submission.FileSize,
             UploadedAt = submission.UploadedAt,
-            IsLate = submission.UploadedAt > assignment.DueAt,
+            IsLate = submission.UploadedAt >= assignment.DueAt,
             Score = submission.Score,
             IsScorePublished = submission.IsScorePublished,
         });
@@ -308,7 +305,7 @@ public class CourseAssignmentsController : ControllerBase
             FileName = submission.FileName,
             FileSize = submission.FileSize,
             UploadedAt = submission.UploadedAt,
-            IsLate = submission.UploadedAt > assignment.DueAt,
+            IsLate = submission.UploadedAt >= assignment.DueAt,
             Score = submission.Score,
             IsScorePublished = submission.IsScorePublished,
         });
@@ -413,7 +410,7 @@ public class CourseAssignmentsController : ControllerBase
                 .Select(submission => submission.IsScorePublished ? submission.Score : null)
                 .FirstOrDefault(),
             IsLate = assignment.Submissions.Any(submission =>
-                submission.StudentId == studentId && submission.UploadedAt > assignment.DueAt),
+                submission.StudentId == studentId && submission.UploadedAt >= assignment.DueAt),
         };
 
     private async Task<bool> CanAccessAssignmentAsync(CourseAssignment assignment)

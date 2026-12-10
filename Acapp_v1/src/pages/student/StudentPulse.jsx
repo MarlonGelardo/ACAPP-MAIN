@@ -318,7 +318,7 @@ export default function StudentPulse() {
                   >
                     <span style={s.rowInfo}>
                       <span style={s.rowTitle}>{assignment.title} · {assignment.subjectCode}</span>
-                      <span style={s.rowMeta}>Submission closes {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? 'Submitted' : 'Not submitted'}</span>
+                      <span style={s.rowMeta}>Due {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? assignment.isLate ? 'Submitted late' : 'Submitted' : 'Not submitted'}</span>
                     </span>
                     <span style={{ ...s.actionPill, color: '#7c3aed', backgroundColor: '#f5f3ff', borderColor: '#ddd6fe' }}>Task</span>
                   </button>

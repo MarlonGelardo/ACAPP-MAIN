@@ -193,7 +193,7 @@ export default function StudentDashboard() {
       id: `assignment-${assignment.id}-${assignment.createdAt}`,
       kind: 'Assignment',
       title: `Assignment posted · ${assignment.title}`,
-      description: `${assignment.subjectCode} · Submission closes ${formatDate(assignment.dueAt)}`,
+      description: `${assignment.subjectCode} · Due ${formatDate(assignment.dueAt)}`,
       at: assignment.createdAt,
       route: '/student/deadlines',
       state: { subjectId: assignment.subjectId, returnTo: '/student' },
@@ -410,7 +410,7 @@ export default function StudentDashboard() {
                     >
                       <span style={s.announcementInfo}>
                         <span style={s.announcementTitle}>{assignment.title} · {assignment.subjectCode}</span>
-                        <span style={s.recordMeta}>Submission closes {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? 'Submitted' : 'Not submitted'}</span>
+                        <span style={s.recordMeta}>Due {formatDate(assignment.dueAt)} · {assignment.isSubmitted ? assignment.isLate ? 'Submitted late' : 'Submitted' : 'Not submitted'}</span>
                       </span>
                     </button>
                   ))}
