@@ -683,8 +683,8 @@ export default function ChatInbox({ role, nav }) {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f1419" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <div style={s.headerTitleWrap}>
-            <h1 className="chat-inbox-mobile-title" style={s.title}>{view === 'thread' ? activeConversation?.title : view === 'assistant' ? 'ACAPP Assistant' : view === 'new' ? 'New chat' : 'Messages'}</h1>
-            <h1 className="chat-inbox-desktop-title" style={s.title}>{view === 'new' ? 'New chat' : view === 'assistant' ? 'ACAPP Assistant' : 'Messages'}</h1>
+            <h1 className="chat-inbox-mobile-title" style={s.title}>{view === 'thread' ? activeConversation?.title : view === 'assistant' ? 'ACAPP Assistant' : view === 'new' ? 'New chat' : 'Inbox'}</h1>
+            <h1 className="chat-inbox-desktop-title" style={s.title}>{view === 'new' ? 'New chat' : view === 'assistant' ? 'ACAPP Assistant' : 'Inbox'}</h1>
             {view === 'conversations' && (
               <p className="chat-inbox-subtitle" style={s.subtitle}>
                 {role === 'Admin' ? 'Direct messages with active accounts' : 'Student and faculty conversations'}
