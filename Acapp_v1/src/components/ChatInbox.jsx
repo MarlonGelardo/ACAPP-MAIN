@@ -854,13 +854,19 @@ export default function ChatInbox({ role, nav }) {
                                 const seenByCount = (activeConversation.otherMembersLastReadMessageIds || [])
                                   .filter(lastReadMessageId => lastReadMessageId !== null && lastReadMessageId >= message.id)
                                   .length;
-                                if (seenByCount === 0) return null;
+                                const hasBeenSeen = seenByCount > 0;
                                 return (
-                                  <p className="chat-inbox-read-receipt" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5, margin: '5px 0 0', color: '#fff', fontSize: 11, fontWeight: 800, lineHeight: 1 }} aria-label={activeConversation.type === 'Group' ? `Seen by ${seenByCount} people` : 'Seen'}>
-                                    <svg width="21" height="16" viewBox="0 0 21 16" fill="none" aria-hidden="true">
-                                      <path d="m1.5 8 4.1 4.1L14 3.7M7.5 8l4.1 4.1L20 3.7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                                  <p className="chat-inbox-read-receipt" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5, margin: '5px 0 0', color: '#fff', fontSize: 11, fontWeight: 800, lineHeight: 1 }} aria-label={hasBeenSeen ? (activeConversation.type === 'Group' ? `Seen by ${seenByCount} people` : 'Seen') : 'Sent'}>
+                                    <svg width={hasBeenSeen ? 21 : 15} height="16" viewBox="0 0 21 16" fill="none" aria-hidden="true">
+                                      {hasBeenSeen ? (
+                                        <path d="m1.5 8 4.1 4.1L14 3.7M7.5 8l4.1 4.1L20 3.7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                                      ) : (
+                                        <path d="m2 8 4.1 4.1L16 3.7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                                      )}
                                     </svg>
-                                    {activeConversation.type === 'Group' ? `Seen by ${seenByCount}` : 'Seen'}
+                                    {hasBeenSeen
+                                      ? activeConversation.type === 'Group' ? `Seen by ${seenByCount}` : 'Seen'
+                                      : 'Sent'}
                                   </p>
                                 );
                               })()}
