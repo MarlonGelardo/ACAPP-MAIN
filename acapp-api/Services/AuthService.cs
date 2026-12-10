@@ -190,6 +190,12 @@ public class AuthService : IAuthService
             })
             .ToListAsync();
 
+        // SQL datetime2 values do not carry timezone metadata. User CreatedAt
+        // values are written in UTC, so mark them explicitly before JSON output
+        // to keep the dashboard's relative timestamps accurate in browsers.
+        foreach (var user in users)
+            user.CreatedAt = DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc);
+
         if (users.Count == 0) return users;
 
         var inactiveUserIds = users.Where(user => !user.IsActive).Select(user => user.Id).ToArray();
