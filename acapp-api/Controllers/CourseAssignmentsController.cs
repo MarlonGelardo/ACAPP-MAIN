@@ -119,6 +119,31 @@ public class CourseAssignmentsController : ControllerBase
         return Ok(created);
     }
 
+    [HttpPut("{assignmentId:int}/due-date")]
+    [Authorize(Roles = "Faculty")]
+    public async Task<IActionResult> UpdateDueDate(
+        int assignmentId,
+        [FromBody] UpdateCourseAssignmentDueDateRequest request)
+    {
+        var facultyId = await GetCurrentUserIdAsync("Faculty");
+        if (facultyId == null) return Forbid();
+        if (request.DueAt == default)
+            return BadRequest(new { message = "Choose a valid due date and time." });
+
+        var assignment = await _db.CourseAssignments.SingleOrDefaultAsync(item =>
+            item.Id == assignmentId && item.CreatedByFacultyId == facultyId.Value);
+        if (assignment == null) return NotFound(new { message = "Assignment not found." });
+
+        assignment.DueAt = request.DueAt.ToUniversalTime();
+        await _db.SaveChangesAsync();
+
+        var updated = await AssignmentsQuery()
+            .Where(item => item.Id == assignment.Id)
+            .Select(FacultyDto())
+            .SingleAsync();
+        return Ok(updated);
+    }
+
     [HttpDelete("{assignmentId:int}")]
     [Authorize(Roles = "Faculty")]
     public async Task<IActionResult> Delete(int assignmentId)

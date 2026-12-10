@@ -14,6 +14,7 @@ import {
   getFacultyAssignments,
   publishAssignmentSubmissionScore,
   saveAssignmentSubmissionScore,
+  updateAssignmentDueDate,
 } from '../../services/assignmentService';
 import { createExam, deleteExam, getFacultyExams } from '../../services/examService';
 import { getFacultySubjects } from '../../services/subjectService';
@@ -60,6 +61,8 @@ export default function FacultyAssessments({ assessmentType }) {
   const [assignments, setAssignments] = useState([]);
   const [submissions, setSubmissions] = useState({});
   const [openSubmissionsId, setOpenSubmissionsId] = useState(null);
+  const [editingDueDateId, setEditingDueDateId] = useState(null);
+  const [dueDateDraft, setDueDateDraft] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [examForm, setExamForm] = useState({ subjectId: '', title: '', startsAt: '', durationMinutes: '120', room: '', details: '' });
   const [assignmentForm, setAssignmentForm] = useState({ subjectId: '', title: '', instructions: '', dueAt: '', maxScore: '100' });
@@ -298,6 +301,39 @@ export default function FacultyAssessments({ assessmentType }) {
       setFeedback('Schoolwork and its submissions deleted.');
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function startDueDateEdit(assignment) {
+    setEditingDueDateId(assignment.id);
+    setDueDateDraft(toLocalDateTimeInputValue(new Date(assignment.dueAt)));
+    setError('');
+    setFeedback('');
+  }
+
+  async function handleUpdateAssignmentDueDate(event, assignment) {
+    event.preventDefault();
+    const parsedDueAt = new Date(dueDateDraft);
+    if (!dueDateDraft || Number.isNaN(parsedDueAt.getTime())) {
+      setError('Choose a valid due date and time.');
+      return;
+    }
+
+    setBusyId(assignment.id);
+    setError('');
+    setFeedback('');
+    try {
+      const updated = await updateAssignmentDueDate(assignment.id, parsedDueAt.toISOString());
+      setAssignments(current => current.map(item => item.id === assignment.id
+        ? { ...item, dueAt: updated.dueAt }
+        : item));
+      setEditingDueDateId(null);
+      setDueDateDraft('');
+      setFeedback(`Due date for "${assignment.title}" updated.`);
+    } catch (requestError) {
+      setError(requestError.message || 'Could not update the due date.');
     } finally {
       setBusyId(null);
     }
@@ -1430,6 +1466,47 @@ export default function FacultyAssessments({ assessmentType }) {
                     {tab === 'Assignments' && (
                       <>
                         <div className="fac-assess-card-details">{record.instructions}</div>
+                        {new Date(record.dueAt).getTime() <= Date.now() && (
+                          <div style={{ margin: '12px 0' }}>
+                            {editingDueDateId === record.id ? (
+                              <form
+                                onSubmit={event => handleUpdateAssignmentDueDate(event, record)}
+                                style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 9, padding: 12, border: '1px solid #cfe0f4', borderRadius: 12, background: '#f8fbff' }}
+                              >
+                                <label style={{ display: 'grid', flex: '1 1 220px', gap: 6, color: '#334155', fontSize: 12, fontWeight: 700 }}>
+                                  New due date and time
+                                  <input
+                                    type="datetime-local"
+                                    value={dueDateDraft}
+                                    onChange={event => setDueDateDraft(event.target.value)}
+                                    required
+                                    style={{ minHeight: 40, padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: 8, color: '#0f172a', font: 'inherit', background: '#fff' }}
+                                  />
+                                </label>
+                                <button type="submit" className="fac-assess-submissions-btn" disabled={busyId === record.id}>
+                                  {busyId === record.id ? 'Saving…' : 'Save date'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="fac-assess-submissions-btn"
+                                  onClick={() => { setEditingDueDateId(null); setDueDateDraft(''); }}
+                                  disabled={busyId === record.id}
+                                >
+                                  Cancel
+                                </button>
+                              </form>
+                            ) : (
+                              <button
+                                type="button"
+                                className="fac-assess-submissions-btn"
+                                onClick={() => startDueDateEdit(record)}
+                                disabled={busyId === record.id}
+                              >
+                                Change due date
+                              </button>
+                            )}
+                          </div>
+                        )}
                         <button className="fac-assess-submissions-btn" onClick={() => toggleSubmissions(record)} disabled={busyId === record.id}>
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                           {openSubmissionsId === record.id ? 'Hide Submissions' : `View Submissions (${record.submissionCount})`}

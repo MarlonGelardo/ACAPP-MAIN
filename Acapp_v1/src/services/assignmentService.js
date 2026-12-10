@@ -51,6 +51,10 @@ async function download(path, fileName) {
 export const getFacultyAssignments = () => request('/faculty');
 export const getStudentAssignments = () => request('/student');
 export const createAssignment = formData => request('', { method: 'POST', body: formData });
+export const updateAssignmentDueDate = (assignmentId, dueAt) => request(`/${assignmentId}/due-date`, {
+  method: 'PUT',
+  body: JSON.stringify({ dueAt }),
+});
 export const deleteAssignment = assignmentId => request(`/${assignmentId}`, { method: 'DELETE' });
 export const getAssignmentSubmissions = assignmentId => request(`/${assignmentId}/submissions`);
 export const saveAssignmentSubmissionScore = (assignmentId, studentId, score) => request(
