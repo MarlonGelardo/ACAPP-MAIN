@@ -101,7 +101,15 @@ export const loginUser = async ({ identifier, password }) => {
   const data = await parseResponse(response);
 
   if (!response.ok) {
-    throw new Error(data.message || 'Login failed');
+    const error = new Error(data.message || 'Login failed');
+    error.accountStatus = data.accountStatus;
+    error.applicant = data.accountStatus === 'PendingApproval' ? {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      email: data.email,
+      role: data.role,
+    } : null;
+    throw error;
   }
 
   return data; // { token, role, message, expiration }

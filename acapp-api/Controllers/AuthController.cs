@@ -24,7 +24,19 @@ namespace acapp_api.Controllers
             {
                 var response = await _authService.LoginAsync(request);
                 if (string.IsNullOrEmpty(response.Token))
+                {
+                    if (response.AccountStatus == "PendingApproval")
+                        return BadRequest(new
+                        {
+                            message = response.Message,
+                            accountStatus = response.AccountStatus,
+                            firstName = response.FirstName,
+                            lastName = response.LastName,
+                            email = response.Email,
+                            role = response.Role,
+                        });
                     return BadRequest(new { message = response.Message });
+                }
                 return Ok(response);
             }
             catch (Exception ex)

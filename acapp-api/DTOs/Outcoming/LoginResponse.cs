@@ -9,4 +9,8 @@ public class LoginResponse
     public string Message { get; set; } = string.Empty;
     public DateTime Expiration { get; set; } = DateTime.UtcNow;
    public string Role { get; set; } = string.Empty;
+   public string? AccountStatus { get; set; }
+   public string? FirstName { get; set; }
+   public string? LastName { get; set; }
+   public string? Email { get; set; }
 }

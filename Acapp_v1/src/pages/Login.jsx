@@ -36,6 +36,7 @@ function Login() {
   const [dropOpen, setDropOpen] = useState(false);
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState('');
+  const [pendingApproval, setPendingApproval] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const cfg = ROLE_CONFIG[role];
@@ -43,12 +44,14 @@ function Login() {
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setError('');
+    setPendingApproval(null);
   };
 
   const handleRoleSelect = (r) => {
     setRole(r);
     setDropOpen(false);
     setError('');
+    setPendingApproval(null);
     setForm({ identifier: '', password: '' });
   };
 
@@ -101,11 +104,49 @@ function Login() {
       else navigate('/student');
 
     } catch (err) {
-      setError(err.message);
+      if (err.accountStatus === 'PendingApproval') {
+        setPendingApproval(err.applicant || { email: form.identifier, role });
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
   };
+
+  if (pendingApproval) {
+    const applicantName = `${pendingApproval.firstName || ''} ${pendingApproval.lastName || ''}`.trim();
+    return (
+      <PhoneShell>
+        <div className="auth-page auth-page-login auth-registration-submitted">
+          <div className="auth-frame auth-frame-login auth-registration-submitted-frame">
+            <AuthWelcome mode="login" />
+            <div className="auth-card auth-registration-submitted-card">
+              <div className="auth-registration-submitted-content">
+                <h1 style={st.pageTitle}>Account awaiting approval</h1>
+                <p style={st.subtitle}>Your email address has been verified.</p>
+                <div style={st.pendingAccountCard}>
+                  <p style={st.pendingName}>{applicantName || pendingApproval.email}</p>
+                  <p style={st.pendingDetail}>Requested role · {pendingApproval.role}</p>
+                  {applicantName && <p style={st.pendingDetail}>{pendingApproval.email}</p>}
+                </div>
+                <div style={st.pendingApprovalCard}>
+                  <p style={st.pendingApprovalTitle}>Waiting for admin approval</p>
+                  <p style={st.pendingApprovalText}>
+                    Your {pendingApproval.role?.toLowerCase() || 'user'} account is created but inactive. An administrator must approve it before you can log in.
+                  </p>
+                </div>
+                <p style={st.pendingNext}>You can log in after an administrator approves your account.</p>
+                <button type="button" style={st.button} onClick={() => setPendingApproval(null)}>
+                  Back to log in
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </PhoneShell>
+    );
+  }
 
   return (
     <PhoneShell>
@@ -273,6 +314,13 @@ const st = {
   forgotRow: { textAlign: 'left', marginTop: '-4px' },
   forgotLink: { fontSize: '13px', fontWeight: '600', color: '#1d4ed8', cursor: 'pointer' },
   errorMsg: { fontSize: '13px', color: '#dc2626', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '10px 14px', margin: 0 },
+  pendingAccountCard: { margin: '14px 0', padding: '14px', border: '1px solid #e2e8f0', borderRadius: '12px', backgroundColor: '#fff', boxShadow: '0 4px 12px rgba(15,35,71,.05)' },
+  pendingName: { margin: '0 0 6px', color: '#102a50', fontSize: '14px', fontWeight: 800 },
+  pendingDetail: { margin: '3px 0 0', color: '#64748b', fontSize: '12px' },
+  pendingApprovalCard: { margin: '12px 0', padding: '13px 14px', border: '1px solid #fed7aa', borderRadius: '12px', backgroundColor: '#fff7ed' },
+  pendingApprovalTitle: { margin: '0 0 6px', color: '#c2410c', fontSize: '12px', fontWeight: 800 },
+  pendingApprovalText: { margin: 0, color: '#9a3412', fontSize: '12px', lineHeight: 1.55 },
+  pendingNext: { margin: '12px 0 16px', color: '#334155', fontSize: '12px', lineHeight: 1.5 },
   button: { padding: '12px', background: 'linear-gradient(105deg, #1d4ed8, #2878d0)', color: '#fff', border: 'none', borderRadius: '9px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', marginTop: '3px', boxShadow: '0 8px 18px rgba(37, 99, 235, 0.22)' },
 
   signupText: { textAlign: 'center', fontSize: '12px', color: '#6b7280', margin: '16px 0 0' },

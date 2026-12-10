@@ -70,7 +70,11 @@ public class AuthService : IAuthService
                 Token = string.Empty,
                 Message = "Your email is verified. Your account is waiting for an administrator to approve it before you can sign in.",
                 Expiration = DateTime.UtcNow,
-                Role = string.Empty,
+                Role = user.Role,
+                AccountStatus = "PendingApproval",
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
             };
         }
 
