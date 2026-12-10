@@ -1,20 +1,45 @@
-<<<<<<< HEAD
-# Acapp
-=======
-# React + Vite
+# ACAPP frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and Vite single-page frontend for the Academic Centralized App.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js and npm (use a current LTS release)
+- The ACAPP API running locally or reachable online
 
-## React Compiler
+## Local setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+From this directory:
 
-## Expanding the ESLint configuration
+```powershell
+npm ci
+Copy-Item .env.example .env.local
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
->>>>>>> fb8ad3f (Register and Login)
+Set `VITE_API_URL` in `.env.local` to the API base URL, including `/api`:
+
+```text
+VITE_API_URL=https://acapp.runasp.net/api
+```
+
+Run the development server:
+
+```powershell
+npm run dev
+```
+
+Create a production build with:
+
+```powershell
+npm run build
+```
+
+Vite writes the deployable frontend to `dist/`. The API URL is embedded at build time, so rebuild after changing `VITE_API_URL`.
+
+## Deployment
+
+The production frontend is hosted at [https://acappmain.vercel.app](https://acappmain.vercel.app). See [`DEPLOYMENT.md`](DEPLOYMENT.md) for frontend and API hosting configuration.
+
+## Test accounts
+
+Create demo accounts through the deployed app and have an administrator approve the Student and Faculty accounts before demonstrating sign-in. Share demo login credentials privately with evaluators; never put passwords in this repository or in `.env.example`.
