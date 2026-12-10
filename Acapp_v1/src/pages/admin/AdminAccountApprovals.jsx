@@ -29,6 +29,7 @@ export default function AdminAccountApprovals() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [successNotice, setSuccessNotice] = useState(null);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -60,6 +61,11 @@ export default function AdminAccountApprovals() {
     try {
       await approveAccount(user.id);
       setUsers(current => current.filter(account => account.id !== user.id));
+      setSuccessNotice({
+        title: 'Account approved',
+        message: `${formatDisplayName(user)} can now sign in.`,
+        action: 'approved',
+      });
     } catch (requestError) {
       setError(requestError.message || 'Could not approve this account.');
     } finally {
@@ -80,6 +86,11 @@ export default function AdminAccountApprovals() {
     try {
       await rejectAccount(user.id);
       setUsers(current => current.filter(account => account.id !== user.id));
+      setSuccessNotice({
+        title: 'Registration rejected',
+        message: `${formatDisplayName(user)} will not be able to sign in.`,
+        action: 'rejected',
+      });
     } catch (requestError) {
       setError(requestError.message || 'Could not reject this account.');
     } finally {
@@ -151,6 +162,25 @@ export default function AdminAccountApprovals() {
             ))}
           </div>
         </section>
+        {successNotice && (
+          <div style={styles.modalOverlay}>
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="account-action-success-title"
+              style={styles.successModal}
+            >
+              <span style={{ ...styles.successIcon, ...(successNotice.action === 'rejected' ? styles.rejectedIcon : {}) }} aria-hidden="true">
+                {successNotice.action === 'approved' ? '✓' : '×'}
+              </span>
+              <h2 id="account-action-success-title" style={styles.successTitle}>{successNotice.title}</h2>
+              <p style={styles.successMessage}>{successNotice.message}</p>
+              <button type="button" style={styles.successButton} onClick={() => setSuccessNotice(null)}>
+                Done
+              </button>
+            </section>
+          </div>
+        )}
       </main>
     </PhoneShell>
   );
@@ -178,6 +208,13 @@ const styles = {
   actions: { display: 'flex', flex: '0 0 auto', gap: 7 },
   reject: { padding: '10px 12px', border: '1px solid #fecaca', borderRadius: 10, color: '#b91c1c', background: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' },
   approve: { flex: '0 0 auto', padding: '10px 13px', border: 0, borderRadius: 10, color: '#fff', background: '#059669', fontSize: 11, fontWeight: 800, cursor: 'pointer' },
+  modalOverlay: { position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: 20, background: 'rgba(8, 25, 51, .52)', backdropFilter: 'blur(3px)' },
+  successModal: { width: 'min(100%, 380px)', padding: '28px 24px 22px', border: '1px solid #dbe7f3', borderRadius: 20, background: '#fff', boxShadow: '0 24px 70px rgba(8,25,51,.28)', textAlign: 'center' },
+  successIcon: { display: 'grid', width: 52, height: 52, margin: '0 auto 14px', placeItems: 'center', borderRadius: '50%', color: '#047857', background: '#dcfce7', fontSize: 28, fontWeight: 800 },
+  rejectedIcon: { color: '#b91c1c', background: '#fee2e2' },
+  successTitle: { margin: 0, color: '#102a50', fontSize: 20, fontWeight: 800 },
+  successMessage: { margin: '9px 0 20px', color: '#64748b', fontSize: 13, lineHeight: 1.55 },
+  successButton: { minWidth: 120, padding: '11px 20px', border: 0, borderRadius: 10, color: '#fff', background: '#1d4ed8', fontSize: 13, fontWeight: 800, cursor: 'pointer' },
   error: { margin: '0 0 12px', padding: '11px 13px', borderRadius: 10, color: '#b91c1c', background: '#fef2f2', fontSize: 12 },
   empty: { padding: 16, color: '#64748b', fontSize: 13 },
   emptyCard: { display: 'grid', justifyItems: 'center', gap: 8, padding: '34px 18px', border: '1px solid #dbe7f3', borderRadius: 16, color: '#102a50', background: '#fff', textAlign: 'center' },
