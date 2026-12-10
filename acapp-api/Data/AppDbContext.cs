@@ -248,6 +248,7 @@ namespace acapp_api.Data
                         entity.Property(assignment => assignment.Instructions).IsRequired().HasMaxLength(3000);
                         entity.Property(assignment => assignment.Semester).IsRequired().HasMaxLength(10);
                         entity.Property(assignment => assignment.MaxScore).HasPrecision(9, 2);
+                        entity.Property(assignment => assignment.OriginalDueAt).IsRequired();
                         entity.Property(assignment => assignment.AttachmentFileName).HasMaxLength(255);
                         entity.Property(assignment => assignment.AttachmentContentType).HasMaxLength(100);
                         entity.Property(assignment => assignment.AttachmentContent).HasColumnType("varbinary(max)");

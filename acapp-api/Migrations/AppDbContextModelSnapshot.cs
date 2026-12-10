@@ -246,6 +246,9 @@ namespace acapp_api.Migrations
                         .HasPrecision(9, 2)
                         .HasColumnType("decimal(9,2)");
 
+                    b.Property<DateTimeOffset>("OriginalDueAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("Semester")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -565,14 +568,12 @@ namespace acapp_api.Migrations
 
                     b.Property<string>("Department")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
                         .HasDefaultValue("");
 
                     b.Property<int>("FacultyId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("YearLevel")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsMinor")
@@ -619,6 +620,9 @@ namespace acapp_api.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("YearLevel")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -762,14 +766,15 @@ namespace acapp_api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
                     b.Property<int?>("AcademicDetailsConfirmedYear")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Department")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
                         .HasDefaultValue("");
@@ -778,16 +783,6 @@ namespace acapp_api.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
-
-                    b.Property<string>("StudentStatus")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Regular");
-
-                    b.Property<int?>("YearLevel")
-                        .HasColumnType("int");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -825,6 +820,13 @@ namespace acapp_api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("StudentStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Regular");
+
                     b.Property<string>("SubRole")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -839,6 +841,9 @@ namespace acapp_api.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("YearLevel")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 

@@ -12,6 +12,7 @@ public class CourseAssignment
     public string Semester { get; set; } = "1st";
     public decimal MaxScore { get; set; } = 100;
     public DateTimeOffset DueAt { get; set; }
+    public DateTimeOffset OriginalDueAt { get; set; }
     public string? AttachmentFileName { get; set; }
     public string? AttachmentContentType { get; set; }
     public long? AttachmentFileSize { get; set; }
