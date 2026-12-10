@@ -364,6 +364,30 @@ export default function ChatInbox({ role, nav }) {
       }
     };
     const refreshFromSignalR = () => refreshConversations();
+    const onConversationRead = readState => {
+      if (readState.userId === currentUserId) return;
+
+      const mergeReadState = conversation => {
+        if (conversation.id !== readState.conversationId) return conversation;
+        const previousStates = conversation.otherMembersReadStates || [];
+        const previousState = previousStates.find(state => state.userId === readState.userId);
+        const nextState = {
+          userId: readState.userId,
+          lastReadMessageId: Math.max(previousState?.lastReadMessageId || 0, readState.lastReadMessageId || 0) || null,
+        };
+        return {
+          ...conversation,
+          otherMembersReadStates: [
+            ...previousStates.filter(state => state.userId !== readState.userId),
+            nextState,
+          ],
+        };
+      };
+
+      setConversations(current => current.map(mergeReadState));
+      setActiveConversation(current => current ? mergeReadState(current) : current);
+      refreshConversations();
+    };
     const start = async () => {
       try {
         await connection.start();
@@ -381,7 +405,7 @@ export default function ChatInbox({ role, nav }) {
 
     connection.on('message.created', onMessageCreated);
     connection.on('conversation.created', refreshFromSignalR);
-    connection.on('conversation.read', refreshFromSignalR);
+    connection.on('conversation.read', onConversationRead);
     connection.onreconnecting(() => {
       if (active) setConnectionState('Reconnecting');
     });
@@ -403,7 +427,7 @@ export default function ChatInbox({ role, nav }) {
       window.clearTimeout(retryTimer);
       connection.off('message.created', onMessageCreated);
       connection.off('conversation.created', refreshFromSignalR);
-      connection.off('conversation.read', refreshFromSignalR);
+      connection.off('conversation.read', onConversationRead);
       connection.stop();
     };
   }, [currentUserId, loadMessages, refreshConversations]);
@@ -851,8 +875,8 @@ export default function ChatInbox({ role, nav }) {
                               ))}
                               <p className="chat-inbox-message-meta" style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
                               {outgoing && (() => {
-                                const seenByCount = (activeConversation.otherMembersLastReadMessageIds || [])
-                                  .filter(lastReadMessageId => lastReadMessageId !== null && lastReadMessageId >= message.id)
+                                const seenByCount = (activeConversation.otherMembersReadStates || [])
+                                  .filter(readState => readState.lastReadMessageId !== null && readState.lastReadMessageId >= message.id)
                                   .length;
                                 const hasBeenSeen = seenByCount > 0;
                                 return (

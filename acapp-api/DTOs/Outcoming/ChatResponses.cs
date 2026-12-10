@@ -34,7 +34,9 @@ public sealed record ChatConversationResponse(
     ChatMessageResponse? LastMessage,
     int UnreadCount,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<int?> OtherMembersLastReadMessageIds);
+    IReadOnlyList<ChatMemberReadStateResponse> OtherMembersReadStates);
+
+public sealed record ChatMemberReadStateResponse(int UserId, int? LastReadMessageId);
 
 /// <summary>Read-state update published to authorized conversation participants.</summary>
 public sealed record ChatReadResponse(int ConversationId, int UserId, int? LastReadMessageId, DateTimeOffset ReadAt);
