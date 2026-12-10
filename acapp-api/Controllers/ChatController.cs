@@ -582,6 +582,10 @@ public sealed class ChatController : ControllerBase
             .ToDictionary(group => group.Key, group => group
                 .Select(member => new ChatMemberReadStateResponse(member.UserId, member.LastReadMessageId))
                 .ToArray());
+        var currentUserReadMessageIds = await _db.ChatConversationMembers
+            .AsNoTracking()
+            .Where(member => ids.Contains(member.ConversationId) && member.UserId == userId)
+            .ToDictionaryAsync(member => member.ConversationId, member => member.LastReadMessageId, cancellationToken);
 
         return conversations.Select(conversation =>
         {
@@ -603,7 +607,8 @@ public sealed class ChatController : ControllerBase
                 lastMessages.GetValueOrDefault(conversation.Id),
                 unreadCounts.GetValueOrDefault(conversation.Id),
                 conversation.UpdatedAt,
-                otherMembersReadStates.GetValueOrDefault(conversation.Id) ?? Array.Empty<ChatMemberReadStateResponse>());
+                otherMembersReadStates.GetValueOrDefault(conversation.Id) ?? Array.Empty<ChatMemberReadStateResponse>(),
+                currentUserReadMessageIds.GetValueOrDefault(conversation.Id));
         }).ToArray();
     }
 

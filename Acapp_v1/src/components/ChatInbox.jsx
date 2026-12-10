@@ -217,7 +217,14 @@ function mergeConversationReadStates(conversation, previous) {
       states.set(state.userId, { userId: state.userId, lastReadMessageId });
     });
 
-  return { ...conversation, otherMembersReadStates: [...states.values()] };
+  return {
+    ...conversation,
+    otherMembersReadStates: [...states.values()],
+    currentUserLastReadMessageId: Math.max(
+      previous.currentUserLastReadMessageId || 0,
+      conversation.currentUserLastReadMessageId || 0,
+    ) || null,
+  };
 }
 
 export default function ChatInbox({ role, nav }) {
@@ -320,8 +327,11 @@ export default function ChatInbox({ role, nav }) {
         const latestMessage = records[records.length - 1];
         const lastMarked = lastMarkedMessageRef.current[conversationId] || 0;
         if (latestMessage && latestMessage.id > lastMarked) {
-          await markConversationRead(conversationId, latestMessage.id);
+          const readState = await markConversationRead(conversationId, latestMessage.id);
           lastMarkedMessageRef.current[conversationId] = latestMessage.id;
+          setActiveConversation(current => current?.id === conversationId
+            ? { ...current, currentUserLastReadMessageId: Math.max(current.currentUserLastReadMessageId || 0, readState.lastReadMessageId || 0) || null }
+            : current);
           await refreshConversations();
         }
       }
@@ -597,10 +607,8 @@ export default function ChatInbox({ role, nav }) {
   const activeId = activeConversation?.id;
   const isThreadOpen = view === 'thread' && activeConversation;
   const isAssistantOpen = view === 'assistant';
-  const latestOutgoingMessageId = messages.reduce(
-    (latestId, message) => message.senderId === currentUserId ? Math.max(latestId, message.id) : latestId,
-    0,
-  );
+  const latestMessageIdBySender = new Map();
+  messages.forEach(message => latestMessageIdBySender.set(message.senderId, message.id));
   const composer = isThreadOpen || isAssistantOpen ? (
     <form className="chat-inbox-composer" style={s.composer} onSubmit={handleSend}>
       {isThreadOpen && <label className="chat-inbox-attach-button" style={s.attachButton} title="Attach a file">
@@ -900,21 +908,22 @@ export default function ChatInbox({ role, nav }) {
                                 </div>
                               ))}
                               <p className="chat-inbox-message-meta" style={{ ...s.messageMeta, ...(outgoing ? s.outgoingMeta : {}) }}>{formatTime(message.sentAt)}</p>
-                              {outgoing && message.id === latestOutgoingMessageId && (() => {
+                              {message.id === latestMessageIdBySender.get(message.senderId) && (outgoing || (activeConversation.currentUserLastReadMessageId || 0) >= message.id) && (() => {
                                 const seenByCount = (activeConversation.otherMembersReadStates || [])
                                   .filter(readState => readState.lastReadMessageId !== null && readState.lastReadMessageId >= message.id)
                                   .length;
-                                const hasBeenSeen = seenByCount > 0;
+                                const hasBeenSeen = outgoing && seenByCount > 0;
                                 return (
-                                  <p className="chat-inbox-read-receipt" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5, margin: '5px 0 0', color: '#fff', fontSize: 11, fontWeight: 800, lineHeight: 1 }} aria-label={hasBeenSeen ? (activeConversation.type === 'Group' ? `Seen by ${seenByCount} people` : 'Seen') : 'Sent'}>
+                                  <p className="chat-inbox-read-receipt" style={{ display: 'flex', alignItems: 'center', justifyContent: outgoing ? 'flex-end' : 'flex-start', gap: 5, margin: '5px 0 0', color: outgoing ? '#fff' : '#1d4ed8', fontSize: 11, fontWeight: 800, lineHeight: 1 }} aria-label={!outgoing ? 'Read' : hasBeenSeen ? (activeConversation.type === 'Group' ? `Seen by ${seenByCount} people` : 'Seen') : 'Sent'}>
                                     <svg width={hasBeenSeen ? 21 : 15} height="16" viewBox="0 0 21 16" fill="none" aria-hidden="true">
                                       {hasBeenSeen ? (
                                         <path d="m1.5 8 4.1 4.1L14 3.7M7.5 8l4.1 4.1L20 3.7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
                                       ) : (
-                                        <path d="m2 8 4.1 4.1L16 3.7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                                        <path d="m2 8 4.1 4.1L16 3.7" stroke={outgoing ? '#fff' : '#1d4ed8'} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
                                       )}
                                     </svg>
-                                    {hasBeenSeen
+                                    {!outgoing ? 'Read'
+                                      : hasBeenSeen
                                       ? activeConversation.type === 'Group' ? `Seen by ${seenByCount}` : 'Seen'
                                       : 'Sent'}
                                   </p>
