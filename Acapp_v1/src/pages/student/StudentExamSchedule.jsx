@@ -59,7 +59,7 @@ export default function StudentExamSchedule() {
   }, [exams, now, subjectId, tab]);
 
   function goBack() {
-    navigate(returnTo === '/student' || returnTo === '/student/pulse' || /^\/student\/class\/[^/]+$/.test(returnTo || '') ? returnTo : '/student', { replace: true });
+    navigate(returnTo === '/student' || returnTo === '/student/pulse' || returnTo === '/student/assessments' || /^\/student\/class\/[^/]+$/.test(returnTo || '') ? returnTo : '/student', { replace: true });
   }
 
   return (

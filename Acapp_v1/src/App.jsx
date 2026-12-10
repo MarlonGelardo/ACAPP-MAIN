@@ -1,54 +1,51 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, Routes, Route, useLocation } from 'react-router-dom';
-import Welcome from './pages/Welcome';
-import Login from './pages/Login';
-import ForgotPassword from './pages/ForgotPassword';
-import Register from './pages/Register';
-import VerifyEmail from './pages/VerifyEmail';
 
-// Student
-import StudentDashboard from './pages/student/StudentDashboard';
-import MyClasses from './pages/student/MyClasses';
-import StudentClassDetail from './pages/student/StudentClassDetail';
-import StudentLearningMaterials from './pages/student/StudentLearningMaterials';
-import Announcements from './pages/student/Announcements';
-import StudentInbox from './pages/student/StudentInbox';
-import Deadlines from './pages/student/Deadlines';
-import Profile from './pages/student/Profile';
-import StudentPulse from './pages/student/StudentPulse';
-import StudentGrades from './pages/student/StudentGrades';
-import StudentSchedule from './pages/student/StudentSchedule';
-import StudentResources from './pages/student/StudentResources';
-import StudentOrgs from './pages/student/StudentOrgs';
-import StudentExamSchedule from './pages/student/StudentExamSchedule';
-import StudentExamDetails from './pages/student/StudentExamDetails';
-import StudentModuleDetails from './pages/student/StudentModuleDetails';
-import StudentAcademicDetails from './pages/student/StudentAcademicDetails';
-
-// Faculty
-import FacultyDashboard from './pages/faculty/FacultyDashboard';
-import FacultyClasses from './pages/faculty/FacultyClasses';
-import FacultySchedule from './pages/faculty/FacultySchedule';
-import FacultyInbox from './pages/faculty/FacultyInbox';
-import FacultyAnnouncements from './pages/faculty/FacultyAnnouncements';
-import FacultyPulse from './pages/faculty/FacultyPulse';
-import FacultyProfile from './pages/faculty/FacultyProfile';
-import FacultyGrades from './pages/faculty/FacultyGrades';
-import FacultyMaterials from './pages/faculty/FacultyMaterials';
-import FacultyAssessments from './pages/faculty/FacultyAssessments';
-
-// Admin
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminInbox from './pages/admin/AdminInbox';
-import AdminPulse from './pages/admin/AdminPulse';
-import AdminProfile from './pages/admin/AdminProfile';
-import AdminTools from './pages/admin/AdminTools';
-import AdminUserManagement from './pages/admin/AdminUserManagement';
-import AdminRolesPermissions from './pages/admin/AdminRolesPermissions';
-import AdminSettings from './pages/admin/AdminSettings';
-import AdminDatabaseBackups from './pages/admin/AdminDatabaseBackups';
-import AdminLogsReports from './pages/admin/AdminLogsReports';
-import AdminSubjectApprovals from './pages/admin/AdminSubjectApprovals';
-import AdminActivity from './pages/admin/AdminActivity';
+const Welcome = lazy(() => import('./pages/Welcome'));
+const Login = lazy(() => import('./pages/Login'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const Register = lazy(() => import('./pages/Register'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
+const MyClasses = lazy(() => import('./pages/student/MyClasses'));
+const StudentClassDetail = lazy(() => import('./pages/student/StudentClassDetail'));
+const StudentLearningMaterials = lazy(() => import('./pages/student/StudentLearningMaterials'));
+const Announcements = lazy(() => import('./pages/student/Announcements'));
+const StudentInbox = lazy(() => import('./pages/student/StudentInbox'));
+const Deadlines = lazy(() => import('./pages/student/Deadlines'));
+const Profile = lazy(() => import('./pages/student/Profile'));
+const StudentPulse = lazy(() => import('./pages/student/StudentPulse'));
+const StudentGrades = lazy(() => import('./pages/student/StudentGrades'));
+const StudentSchedule = lazy(() => import('./pages/student/StudentSchedule'));
+const StudentResources = lazy(() => import('./pages/student/StudentResources'));
+const StudentOrgs = lazy(() => import('./pages/student/StudentOrgs'));
+const StudentExamSchedule = lazy(() => import('./pages/student/StudentExamSchedule'));
+const StudentExamDetails = lazy(() => import('./pages/student/StudentExamDetails'));
+const StudentAssessments = lazy(() => import('./pages/student/StudentAssessments'));
+const StudentModuleDetails = lazy(() => import('./pages/student/StudentModuleDetails'));
+const StudentAcademicDetails = lazy(() => import('./pages/student/StudentAcademicDetails'));
+const FacultyDashboard = lazy(() => import('./pages/faculty/FacultyDashboard'));
+const FacultyClasses = lazy(() => import('./pages/faculty/FacultyClasses'));
+const FacultySchedule = lazy(() => import('./pages/faculty/FacultySchedule'));
+const FacultyInbox = lazy(() => import('./pages/faculty/FacultyInbox'));
+const FacultyAnnouncements = lazy(() => import('./pages/faculty/FacultyAnnouncements'));
+const FacultyPulse = lazy(() => import('./pages/faculty/FacultyPulse'));
+const FacultyProfile = lazy(() => import('./pages/faculty/FacultyProfile'));
+const FacultyGrades = lazy(() => import('./pages/faculty/FacultyGrades'));
+const FacultyMaterials = lazy(() => import('./pages/faculty/FacultyMaterials'));
+const FacultyAssessments = lazy(() => import('./pages/faculty/FacultyAssessments'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminInbox = lazy(() => import('./pages/admin/AdminInbox'));
+const AdminPulse = lazy(() => import('./pages/admin/AdminPulse'));
+const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
+const AdminTools = lazy(() => import('./pages/admin/AdminTools'));
+const AdminUserManagement = lazy(() => import('./pages/admin/AdminUserManagement'));
+const AdminRolesPermissions = lazy(() => import('./pages/admin/AdminRolesPermissions'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminDatabaseBackups = lazy(() => import('./pages/admin/AdminDatabaseBackups'));
+const AdminLogsReports = lazy(() => import('./pages/admin/AdminLogsReports'));
+const AdminSubjectApprovals = lazy(() => import('./pages/admin/AdminSubjectApprovals'));
+const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
 
 function RequireRole({ allowedRole }) {
   const location = useLocation();
@@ -72,6 +69,7 @@ function App() {
 
   return (
     <main key={location.pathname} className="acapp-route-transition">
+      <Suspense fallback={<div role="status" style={{ padding: 24, textAlign: 'center' }}>Loading page…</div>}>
       <Routes location={location}>
       <Route path="/" element={<Welcome />} />
       <Route path="/login" element={<Login />} />
@@ -95,6 +93,7 @@ function App() {
       <Route path="/student/schedule" element={<StudentSchedule />} />
       <Route path="/student/exams" element={<StudentExamSchedule />} />
       <Route path="/student/exams/:examId" element={<StudentExamDetails />} />
+      <Route path="/student/assessments" element={<StudentAssessments />} />
       <Route path="/student/modules/process-analysis" element={<StudentModuleDetails />} />
       <Route path="/student/resources" element={<StudentResources />} />
       <Route path="/student/orgs" element={<StudentOrgs />} />
@@ -135,6 +134,7 @@ function App() {
         <Route path="/admin/subjects"      element={<AdminSubjectApprovals />} />
       </Route>
       </Routes>
+      </Suspense>
     </main>
   );
 }
