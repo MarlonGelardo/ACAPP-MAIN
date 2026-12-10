@@ -431,6 +431,7 @@ export default function ChatInbox({ role, nav }) {
   );
 
   async function openConversation(conversation) {
+    if (activeConversationRef.current?.id === conversation.id && view === 'thread') return;
     setActiveConversation(conversation);
     setView('thread');
     setMessages([]);
@@ -855,9 +856,9 @@ export default function ChatInbox({ role, nav }) {
                                   .length;
                                 if (seenByCount === 0) return null;
                                 return (
-                                  <p className="chat-inbox-read-receipt" aria-label={activeConversation.type === 'Group' ? `Seen by ${seenByCount} people` : 'Seen'}>
-                                    <svg width="14" height="10" viewBox="0 0 16 11" fill="none" aria-hidden="true">
-                                      <path d="m1 5.5 3.2 3.2L10.5 2.4M6.2 5.5l3.2 3.2L15.5 2.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                                  <p className="chat-inbox-read-receipt" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5, margin: '4px 0 0', color: '#a7f3d0', fontSize: 10, fontWeight: 700 }} aria-label={activeConversation.type === 'Group' ? `Seen by ${seenByCount} people` : 'Seen'}>
+                                    <svg width="16" height="12" viewBox="0 0 16 11" fill="none" aria-hidden="true">
+                                      <path d="m1 5.5 3.2 3.2L10.5 2.4M6.2 5.5l3.2 3.2L15.5 2.4" stroke="#a7f3d0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                     </svg>
                                     {activeConversation.type === 'Group' ? `Seen by ${seenByCount}` : 'Seen'}
                                   </p>
