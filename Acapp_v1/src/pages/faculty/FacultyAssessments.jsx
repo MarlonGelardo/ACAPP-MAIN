@@ -1549,7 +1549,11 @@ export default function FacultyAssessments({ assessmentType }) {
                                       {submission.fileName}
                                     </button>
                                     {' · ' + formatSize(submission.fileSize) + ' · ' + formatDate(submission.uploadedAt)}
-                                    {submission.isLate && <span style={{color: '#ef4444', fontWeight: 'bold'}}> · Late</span>}
+                                    {(submission.isLate || new Date(submission.uploadedAt).getTime() >= new Date(record.dueAt).getTime()) && (
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, marginLeft: 6, padding: '3px 8px', background: '#fee2e2', color: '#b91c1c', fontSize: 11, fontWeight: 800, lineHeight: 1.2, whiteSpace: 'nowrap' }}>
+                                        Late
+                                      </span>
+                                    )}
                                   </p>
                                 </div>
                                 <input

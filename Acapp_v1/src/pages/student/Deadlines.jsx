@@ -206,8 +206,12 @@ export default function Deadlines() {
 
   const statusStyle = (assignment) => {
     const pastDue = new Date(assignment.dueAt) < new Date();
+    const submissionIsLate = assignment.isLate || (
+      assignment.submissionUploadedAt
+      && new Date(assignment.submissionUploadedAt).getTime() >= new Date(assignment.dueAt).getTime()
+    );
     if (assignment.isSubmitted) {
-      return { label: assignment.isLate ? 'Submitted late' : 'Submitted', tone: assignment.isLate ? 'danger' : 'success' };
+      return { label: submissionIsLate ? 'Submitted late' : 'Submitted', tone: submissionIsLate ? 'danger' : 'success' };
     }
     if (pastDue) return { label: 'Late submission accepted', tone: 'warning' };
     return { label: 'Not submitted', tone: 'warning' };
@@ -420,7 +424,7 @@ export default function Deadlines() {
                               ? ` · ${formatDate(assignment.submissionUploadedAt)}`
                               : ''}
                           </p>
-                          {assignment.isLate && (
+                          {(assignment.isLate || (assignment.submissionUploadedAt && new Date(assignment.submissionUploadedAt).getTime() >= new Date(assignment.dueAt).getTime())) && (
                             <span
                               role="status"
                               style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#fee2e2', color: '#b91c1c', fontSize: 11, fontWeight: 800, lineHeight: 1.2, whiteSpace: 'nowrap' }}
