@@ -240,6 +240,7 @@ function mapUser(user) {
     role: user.role,
     id: user.username,
     active: user.isActive,
+    requiresApproval: Boolean(user.requiresApproval),
     createdAt: user.createdAt,
   };
 }
@@ -462,6 +463,36 @@ export default function AdminUserManagement() {
     }
   }
 
+  async function handleApprove() {
+    if (!selected?.requiresApproval || userActionLoading) return;
+    const confirmed = await confirm({
+      title: 'Approve account?',
+      message: `Approve ${selected.name}'s registration? They will be able to sign in afterward.`,
+      confirmLabel: 'Approve account',
+    });
+    if (!confirmed) return;
+
+    setUserActionLoading(true);
+    setUserActionError('');
+    try {
+      const updated = mapUser(await updateAdminUser(selected.dbId, {
+        firstName: selected.firstName,
+        lastName: selected.lastName,
+        username: selected.id,
+        email: selected.email,
+        phoneNumber: selected.phoneNumber,
+        isActive: true,
+      }));
+      setUsers(current => current.map(user => user.dbId === updated.dbId ? updated : user));
+      setSelected(updated);
+      showSuccess(`${updated.name}'s account is approved. They can now sign in.`);
+    } catch (error) {
+      setUserActionError(error.message);
+    } finally {
+      setUserActionLoading(false);
+    }
+  }
+
   function reviewRoleChange() {
     setModifyError('');
     setShowRoleConfirm(true);
@@ -570,7 +601,12 @@ export default function AdminUserManagement() {
 
         {/* ── Directory ── */}
         <div className="admin-page-card adm-user-card" style={s.card}>
-          <p className="adm-user-card-title" style={s.cardTitle}>User Directory</p>
+            <p className="adm-user-card-title" style={s.cardTitle}>
+              User Directory
+              {users.some(user => user.requiresApproval) && (
+                <span style={s.pendingCount}>{users.filter(user => user.requiresApproval).length} pending approval</span>
+              )}
+            </p>
           <div className="adm-user-role-filters" style={s.roleFilters} role="group" aria-label="Filter users by role">
             {ROLE_FILTERS.map(filter => {
               const count = filter.value === 'All'
@@ -599,7 +635,7 @@ export default function AdminUserManagement() {
               key={u.dbId}
               type="button"
               className={`adm-user-row${i === 0 ? ' is-first' : ''}${selected?.dbId === u.dbId ? ' is-selected' : ''}${u.active ? '' : ' is-inactive'}`}
-              style={{ ...s.userRow, backgroundColor: selected?.dbId === u.dbId ? '#eff6ff' : '#fff', borderTopWidth: i === 0 ? 0 : 1, opacity: u.active ? 1 : 0.5 }}
+              style={{ ...s.userRow, backgroundColor: selected?.dbId === u.dbId ? '#eff6ff' : '#fff', borderTopWidth: i === 0 ? 0 : 1, opacity: u.active || u.requiresApproval ? 1 : 0.5 }}
               onClick={() => setSelected(u)}
             >
               <div className="adm-user-avatar" style={s.avatar}><span style={s.avatarText}>{u.initials}</span></div>
@@ -608,7 +644,8 @@ export default function AdminUserManagement() {
                 <p className="adm-user-email" style={s.userEmail}>{u.email}</p>
               </div>
               <span className="adm-user-role-badge" style={{ ...s.roleBadge, color: roleColor[u.role] ?? '#6b7280', backgroundColor: roleBg[u.role] ?? '#f3f4f6' }}>{u.role}</span>
-              <div className="adm-user-status-dot" style={{ ...s.dot, backgroundColor: u.active ? '#22c55e' : '#d1d5db' }} />
+              {u.requiresApproval && <span style={s.pendingRowBadge}>Pending</span>}
+              <div className="adm-user-status-dot" style={{ ...s.dot, backgroundColor: u.active ? '#22c55e' : u.requiresApproval ? '#f59e0b' : '#d1d5db' }} />
             </button>
           ))}
           {filtered.length === 0 && <p className="adm-user-empty" style={s.empty}>No users found.</p>}
@@ -634,7 +671,21 @@ export default function AdminUserManagement() {
             <p className="adm-user-detail-label" style={s.detailLabel}>EMAIL ADDRESS</p>
             <p className="adm-user-detail-value" style={s.detailValue}>{selected.email}</p>
             <p className="adm-user-detail-label" style={s.detailLabel}>STATUS</p>
-            <p className="adm-user-detail-value" style={{ ...s.detailValue, color: selected.active ? '#16a34a' : '#dc2626', fontWeight: '700' }}>{selected.active ? 'Active' : 'Inactive'}</p>
+            <p className="adm-user-detail-value" style={{ ...s.detailValue, color: selected.active ? '#16a34a' : selected.requiresApproval ? '#b45309' : '#dc2626', fontWeight: '700' }}>
+              {selected.requiresApproval ? 'Pending admin approval' : selected.active ? 'Active' : 'Inactive'}
+            </p>
+
+            {selected.requiresApproval && (
+              <button
+                type="button"
+                className="adm-user-action is-primary"
+                style={s.approveBtn}
+                onClick={handleApprove}
+                disabled={userActionLoading}
+              >
+                {userActionLoading ? 'Approving…' : 'Approve account'}
+              </button>
+            )}
 
             <div className="adm-user-actions" style={s.actionRow}>
               <button type="button" className="adm-user-action" style={s.editBtn} onClick={() => openEdit(selected)}>Edit User</button>
@@ -1022,6 +1073,7 @@ const s = {
   addBtn:     { backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '10px', padding: '10px 14px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', flexShrink: 0 },
   card:       { backgroundColor: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
   cardTitle:  { fontSize: '15px', fontWeight: '700', color: '#0f1419', margin: '0 0 10px' },
+  pendingCount: { display: 'inline-block', marginLeft: '8px', padding: '3px 8px', borderRadius: '999px', backgroundColor: '#fff7ed', color: '#b45309', fontSize: '10px', fontWeight: '700', verticalAlign: 'middle' },
   roleFilters: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '6px', marginBottom: '8px' },
   roleFilter: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', minWidth: 0, border: '1px solid #dbe3eb', borderRadius: '9px', padding: '7px 3px', backgroundColor: '#fff', color: '#475569', fontSize: '10px', fontWeight: '600', cursor: 'pointer' },
   roleFilterActive: { borderColor: '#2563eb', backgroundColor: '#eff6ff', color: '#1d4ed8' },
@@ -1033,6 +1085,7 @@ const s = {
   userName:   { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
   userEmail:  { fontSize: '11px', color: '#6b7280', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   roleBadge:  { fontSize: '11px', fontWeight: '600', padding: '3px 10px', borderRadius: '20px', flexShrink: 0 },
+  pendingRowBadge: { fontSize: '9px', fontWeight: '700', padding: '3px 6px', borderRadius: '999px', backgroundColor: '#fff7ed', color: '#b45309', flexShrink: 0 },
   dot:        { width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0 },
   selectedRow:{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '14px' },
   avatarLg:   { width: '52px', height: '52px', borderRadius: '50%', backgroundColor: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
@@ -1042,6 +1095,7 @@ const s = {
   detailLabel:{ fontSize: '10px', fontWeight: '700', color: '#9ca3af', letterSpacing: '0.5px', margin: '8px 0 2px' },
   detailValue:{ fontSize: '13px', color: '#0f1419', margin: 0 },
   actionRow:  { display: 'flex', gap: '8px', marginTop: '14px', marginBottom: '8px' },
+  approveBtn: { width: '100%', margin: '4px 0 10px', backgroundColor: '#059669', color: '#fff', border: 'none', borderRadius: '10px', padding: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
   editBtn:    { flex: 1, backgroundColor: '#f3f4f6', color: '#0f1419', border: 'none', borderRadius: '10px', padding: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
   modifyBtn:  { flex: 1, backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '10px', padding: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },
   deactivateBtn:{ width: '100%', backgroundColor: '#fef2f2', color: '#dc2626', border: 'none', borderRadius: '10px', padding: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' },

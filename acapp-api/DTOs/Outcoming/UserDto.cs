@@ -11,5 +11,6 @@ public class UserDto
     public string Role      { get; set; } = string.Empty;
     public string SubRole   { get; set; } = "none";
     public bool   IsActive  { get; set; }
+    public bool   RequiresApproval { get; set; }
     public DateTime CreatedAt { get; set; }
 }

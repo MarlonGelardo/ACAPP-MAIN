@@ -41,7 +41,7 @@ namespace acapp_api.Controllers
             try
             {
                 var response = await _authService.RegisterAsync(request, cancellationToken);
-                return Ok(new { message = "Registration successful" });
+                return Ok(new { message = response.Message });
             }
             catch (ArgumentException ex)
             {

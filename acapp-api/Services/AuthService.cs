@@ -38,7 +38,7 @@ public class AuthService : IAuthService
         var user = await _DbContext.Users.FirstOrDefaultAsync(
             u => u.Email == request.Identifier || u.Username == request.Identifier);
 
-        if (user == null || !user.IsActive)
+        if (user == null)
         {
             return new LoginResponse
             {
@@ -60,6 +60,19 @@ public class AuthService : IAuthService
                 Message = "Invalid email or password",
                 Expiration = DateTime.UtcNow,
                 Role = string.Empty
+            };
+        }
+
+        if (!user.IsActive)
+        {
+            return new LoginResponse
+            {
+                Token = string.Empty,
+                Message = await IsPendingApprovalAsync(user.Id)
+                    ? "Your email is verified. Your account is waiting for an administrator to approve it before you can sign in."
+                    : "This account is inactive. Contact an administrator if you need access restored.",
+                Expiration = DateTime.UtcNow,
+                Role = string.Empty,
             };
         }
 
@@ -139,6 +152,7 @@ public class AuthService : IAuthService
             StudentStatus = "Regular",
             YearLevel = role == "Student" ? request.YearLevel : null,
             Department = role == "Student" ? request.Department.Trim() : string.Empty,
+            IsActive = false,
         };
 
         newUser.PasswordHash = _passwordHasher.HashPassword(newUser, request.Password);
@@ -153,13 +167,14 @@ public class AuthService : IAuthService
         return new RegisterResponse
         {
             Id      = newUser.Id,
-            Message = "Registration successful"
+            Message = "Email verified. Your account is pending administrator approval.",
         };
     }
 
     public async Task<List<UserDto>> GetAllUsersAsync()
     {
-        return await _DbContext.Users
+        var users = await _DbContext.Users
+            .AsNoTracking()
             .Select(user => new UserDto
             {
                 Id = user.Id,
@@ -174,6 +189,35 @@ public class AuthService : IAuthService
                 CreatedAt = user.CreatedAt,
             })
             .ToListAsync();
+
+        if (users.Count == 0) return users;
+
+        var inactiveUserIds = users.Where(user => !user.IsActive).Select(user => user.Id).ToArray();
+        if (inactiveUserIds.Length == 0) return users;
+
+        var accountStatusEvents = await _DbContext.UserActivityEvents
+            .AsNoTracking()
+            .Where(activity => inactiveUserIds.Contains(activity.TargetUserId)
+                && (activity.Action == "AccountRegistered"
+                    || activity.Action == "AccountApproved"
+                    || activity.Action == "AccountReactivated"
+                    || activity.Action == "AccountDeactivated"))
+            .OrderByDescending(activity => activity.OccurredAtUtc)
+            .ThenByDescending(activity => activity.Id)
+            .Select(activity => new { activity.TargetUserId, activity.Action })
+            .ToListAsync();
+        var latestStatusByUser = accountStatusEvents
+            .GroupBy(activity => activity.TargetUserId)
+            .ToDictionary(group => group.Key, group => group.First().Action);
+
+        foreach (var user in users)
+        {
+            user.RequiresApproval = !user.IsActive
+                && latestStatusByUser.TryGetValue(user.Id, out var latestAction)
+                && latestAction == "AccountRegistered";
+        }
+
+        return users;
     }
 
     public async Task<List<UserActivityDto>> GetUserActivityAsync(int limit)
@@ -264,6 +308,7 @@ public class AuthService : IAuthService
 
         var actor = userId == adminUserId ? user : await GetActivityActorAsync(adminUserId);
         var wasActive = user.IsActive;
+        var wasPendingApproval = !wasActive && await IsPendingApprovalAsync(userId);
         user.FirstName = firstName;
         user.LastName = lastName;
         user.Username = username;
@@ -273,16 +318,19 @@ public class AuthService : IAuthService
         user.UpdatedAt = DateTime.UtcNow;
         var action = wasActive == user.IsActive
             ? "AccountUpdated"
-            : user.IsActive ? "AccountReactivated" : "AccountDeactivated";
+            : user.IsActive
+                ? wasPendingApproval ? "AccountApproved" : "AccountReactivated"
+                : "AccountDeactivated";
         var details = action switch
         {
+            "AccountApproved" => "Approved the pending self-service registration.",
             "AccountReactivated" => "Reactivated the account.",
             "AccountDeactivated" => "Deactivated the account.",
             _ => "Updated account details.",
         };
         AddUserActivity(actor, user, action, details);
         await _DbContext.SaveChangesAsync();
-        return ToUserDto(user);
+        return ToUserDto(user, user.IsActive ? false : wasPendingApproval);
     }
 
     public async Task<bool> DeleteUserPermanentlyAsync(int userId, int adminUserId)
@@ -427,11 +475,22 @@ public class AuthService : IAuthService
         AddUserActivity(actor, user, "RoleChanged", $"Changed role from {previousRole} to {user.Role}.");
         await _DbContext.SaveChangesAsync();
 
-        return ToUserDto(user);
+        return ToUserDto(user, !user.IsActive && await IsPendingApprovalAsync(user.Id));
     }
 
     private async Task<bool> IsLastActiveAdminAsync(int userId) =>
         !await _DbContext.Users.AnyAsync(user => user.Id != userId && user.Role == "Admin" && user.IsActive);
+
+    private Task<bool> IsPendingApprovalAsync(int userId) => _DbContext.UserActivityEvents
+        .Where(activity => activity.TargetUserId == userId
+            && (activity.Action == "AccountRegistered"
+                || activity.Action == "AccountApproved"
+                || activity.Action == "AccountReactivated"
+                || activity.Action == "AccountDeactivated"))
+        .OrderByDescending(activity => activity.OccurredAtUtc)
+        .ThenByDescending(activity => activity.Id)
+        .Select(activity => activity.Action == "AccountRegistered")
+        .FirstOrDefaultAsync();
 
     private async Task<User> GetActivityActorAsync(int userId) =>
         await _DbContext.Users.SingleOrDefaultAsync(user => user.Id == userId)
@@ -481,7 +540,7 @@ public class AuthService : IAuthService
     private static string FormatPersonName(string name) =>
         CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.Trim().ToLowerInvariant());
 
-    private static UserDto ToUserDto(User user) => new()
+    private static UserDto ToUserDto(User user, bool requiresApproval = false) => new()
     {
         Id = user.Id,
         FirstName = user.FirstName,
@@ -493,5 +552,6 @@ public class AuthService : IAuthService
         SubRole = "none",
         IsActive = user.IsActive,
         CreatedAt = user.CreatedAt,
+        RequiresApproval = requiresApproval,
     };
 }

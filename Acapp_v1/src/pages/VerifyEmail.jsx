@@ -73,20 +73,20 @@ export default function VerifyEmail() {
               </div>
             </div>
             <h1 style={s.heading}>You're one step closer.</h1>
-            <p style={s.subtitle}>Your Gmail address has been verified.</p>
+            <p style={s.subtitle}>Your email address has been verified.</p>
             <div style={s.card}>
               <p style={s.name}>{submitted.firstName} {submitted.lastName}</p>
               <p style={s.detail}>Requested role · {submitted.role}</p>
               <p style={s.detail}>{submitted.email}</p>
             </div>
             <div style={s.pendingCard}>
-              <p style={s.pendingTitle}>Pending institutional review</p>
+              <p style={s.pendingTitle}>Waiting for admin approval</p>
               <p style={s.pendingText}>
-                Your {submitted.role.toLowerCase()} details will be checked. Account access remains limited until approval.
+                Your {submitted.role.toLowerCase()} account is created but inactive. An administrator must approve it before you can log in.
               </p>
             </div>
             <p style={s.nextLabel}>NEXT STEP</p>
-            <p style={s.nextText}>Your registration has been submitted. Watch your inbox for updates.</p>
+            <p style={s.nextText}>You can try logging in after an administrator approves your account.</p>
             <button type="button" style={s.primaryButton} onClick={() => navigate('/login')}>
               Continue to log in
             </button>
