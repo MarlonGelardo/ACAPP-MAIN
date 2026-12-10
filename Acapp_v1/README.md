@@ -19,7 +19,7 @@ Copy-Item .env.example .env.local
 Set `VITE_API_URL` in `.env.local` to the API base URL, including `/api`:
 
 ```text
-VITE_API_URL=https://acapp.runasp.net/api
+VITE_API_URL=<deployed API base URL ending in /api>
 ```
 
 Run the development server:
@@ -38,7 +38,7 @@ Vite writes the deployable frontend to `dist/`. The API URL is embedded at build
 
 ## Deployment
 
-The production frontend is hosted at [https://acappmain.vercel.app](https://acappmain.vercel.app). See [`DEPLOYMENT.md`](DEPLOYMENT.md) for frontend and API hosting configuration.
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for frontend and API hosting configuration.
 
 ## Test accounts
 

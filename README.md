@@ -2,14 +2,7 @@
 
 ACAPP is a web application for students, faculty, and administrators to manage academic classes, schedules, announcements, grades, assignments, and messages.
 
-## Deliverable 1: Live application
-
-- **Frontend:** [https://accap.vercel.app](https://accap.vercel.app)
-- **Backend API base URL:** [https://acapp.runasp.net/api](https://acapp.runasp.net/api)
-
-The API base URL is used by the frontend. It is not a web page; API routes are below `/api` (for example, `POST /api/Auto/login`).
-
-## Deliverable 2: Source code and setup
+## Source code and setup
 
 - **GitHub repository:** [https://github.com/MarlonGelardo/ACAPP-MAIN](https://github.com/MarlonGelardo/ACAPP-MAIN)
 - **Frontend setup:** [`Acapp_v1/README.md`](Acapp_v1/README.md)

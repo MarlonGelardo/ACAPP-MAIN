@@ -32,7 +32,7 @@ The local API URL is printed in the terminal. Set the frontend `VITE_API_URL` to
 dotnet publish acapp-api.csproj -c Release -o publish
 ```
 
-Deploy the contents of `publish/` to the API host. The production API base URL is [https://acapp.runasp.net/api](https://acapp.runasp.net/api). API routes are below that base URL; it is not a browser UI.
+Deploy the contents of `publish/` to the API host. Configure the frontend's `VITE_API_URL` to the deployed API base URL ending in `/api`.
 
 ## Configuration and secrets
 
