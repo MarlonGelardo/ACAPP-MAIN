@@ -470,13 +470,18 @@ export default function ChatInbox({ role, nav }) {
 
   async function openConversation(conversation) {
     if (activeConversationRef.current?.id === conversation.id && view === 'thread') return;
-    setActiveConversation(conversation);
+    const currentConversation = conversations.find(item => item.id === conversation.id);
+    const conversationWithLatestReadState = mergeConversationReadStates(conversation, currentConversation);
+    setActiveConversation(conversationWithLatestReadState);
     setView('thread');
     setMessages([]);
     setMessageText('');
     setAttachment(null);
     setError('');
-    setConversations(current => [conversation, ...current.filter(item => item.id !== conversation.id)]);
+    setConversations(current => [
+      mergeConversationReadStates(conversationWithLatestReadState, current.find(item => item.id === conversation.id)),
+      ...current.filter(item => item.id !== conversation.id),
+    ]);
     await refreshConversations();
   }
 
