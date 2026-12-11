@@ -1226,6 +1226,7 @@ export default function FacultyAssessments({ assessmentType }) {
               <label className="fac-assess-field">
                 <span>Approved Class</span>
                 <select className="fac-assess-input" value={examForm.subjectId} onChange={e => { setError(''); setExamForm(c => ({ ...c, subjectId: e.target.value })); }} required>
+                  <option value="">Select an approved class</option>
                   {subjectOptions}
                 </select>
               </label>
@@ -1276,6 +1277,7 @@ export default function FacultyAssessments({ assessmentType }) {
               <label className="fac-assess-field">
                 <span>Approved Class</span>
                 <select className="fac-assess-input" value={assignmentForm.subjectId} onChange={e => { setError(''); setAssignmentForm(c => ({ ...c, subjectId: e.target.value })); }} required>
+                  <option value="">Select an approved class</option>
                   {subjectOptions}
                 </select>
               </label>
