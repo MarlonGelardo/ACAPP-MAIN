@@ -186,6 +186,12 @@ export default function FacultyAssessments({ assessmentType }) {
 
   async function handleExamSubmit(event) {
     event.preventDefault();
+    const subjectId = Number(examForm.subjectId);
+    if (!Number.isSafeInteger(subjectId) || subjectId < 1
+      || !approvedSubjects.some(subject => Number(subject.id) === subjectId)) {
+      setError('Choose an approved class before publishing the exam.');
+      return;
+    }
     if (!examForm.startsAt || new Date(examForm.startsAt).getTime() <= Date.now()) {
       setError('Choose an exam start time in the future.');
       return;
@@ -207,7 +213,7 @@ export default function FacultyAssessments({ assessmentType }) {
     try {
       const saved = await createExam({
         ...examForm,
-        subjectId: Number(examForm.subjectId),
+        subjectId,
         startsAt: new Date(examForm.startsAt).toISOString(),
         durationMinutes,
       });
@@ -223,6 +229,12 @@ export default function FacultyAssessments({ assessmentType }) {
 
   async function handleAssignmentSubmit(event) {
     event.preventDefault();
+    const subjectId = Number(assignmentForm.subjectId);
+    if (!Number.isSafeInteger(subjectId) || subjectId < 1
+      || !approvedSubjects.some(subject => Number(subject.id) === subjectId)) {
+      setError('Choose an approved class before publishing schoolwork.');
+      return;
+    }
     if (!assignmentForm.dueAt || new Date(assignmentForm.dueAt).getTime() <= Date.now()) {
       setError('Choose a schoolwork closing date and time in the future.');
       return;
@@ -236,7 +248,7 @@ export default function FacultyAssessments({ assessmentType }) {
     setError('');
     setFeedback('');
     const data = new FormData();
-    data.append('subjectId', assignmentForm.subjectId);
+    data.append('subjectId', String(subjectId));
     data.append('title', assignmentForm.title.trim());
     data.append('instructions', assignmentForm.instructions.trim());
     data.append('dueAt', new Date(assignmentForm.dueAt).toISOString());

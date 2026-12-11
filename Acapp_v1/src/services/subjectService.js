@@ -31,7 +31,15 @@ async function request(path, options = {}) {
   return data;
 }
 
-export const getFacultySubjects = () => request('/faculty');
+export const getFacultySubjects = async () => {
+  const subjects = await request('/faculty');
+  if (!Array.isArray(subjects)) return subjects;
+
+  return subjects.map(subject => ({
+    ...subject,
+    id: subject.id ?? subject.Id ?? subject.subjectId ?? subject.SubjectId ?? subject.classId ?? subject.ClassId,
+  }));
+};
 export const getFacultyJoinRequests = () => request('/faculty/join-requests');
 export const getStudentSubjects = () => request('/student');
 export const getStudentJoinRequests = () => request('/student/join-requests');
