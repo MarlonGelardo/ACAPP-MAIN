@@ -80,7 +80,7 @@ export default function FacultyAssessments({ assessmentType }) {
     [subjects],
   );
   const subjectOptions = approvedSubjects.map(subject => (
-    <option key={subject.id} value={subject.id}>{subject.code} · {subject.section}</option>
+    <option key={subject.id} value={String(subject.id ?? '')}>{subject.code} · {subject.section}</option>
   ));
 
   useEffect(() => {
@@ -1225,7 +1225,7 @@ export default function FacultyAssessments({ assessmentType }) {
               
               <label className="fac-assess-field">
                 <span>Approved Class</span>
-                <select className="fac-assess-input" value={examForm.subjectId} onChange={e => setExamForm(c => ({ ...c, subjectId: e.target.value }))} required>
+                <select className="fac-assess-input" value={examForm.subjectId} onChange={e => { setError(''); setExamForm(c => ({ ...c, subjectId: e.target.value })); }} required>
                   {subjectOptions}
                 </select>
               </label>
@@ -1275,7 +1275,7 @@ export default function FacultyAssessments({ assessmentType }) {
               
               <label className="fac-assess-field">
                 <span>Approved Class</span>
-                <select className="fac-assess-input" value={assignmentForm.subjectId} onChange={e => setAssignmentForm(c => ({ ...c, subjectId: e.target.value }))} required>
+                <select className="fac-assess-input" value={assignmentForm.subjectId} onChange={e => { setError(''); setAssignmentForm(c => ({ ...c, subjectId: e.target.value })); }} required>
                   {subjectOptions}
                 </select>
               </label>

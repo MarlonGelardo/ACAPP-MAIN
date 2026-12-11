@@ -37,7 +37,9 @@ export const getFacultySubjects = async () => {
 
   return subjects.map(subject => ({
     ...subject,
-    id: subject.id ?? subject.Id ?? subject.subjectId ?? subject.SubjectId ?? subject.classId ?? subject.ClassId,
+    id: subject.id ?? subject.Id ?? subject.subjectId ?? subject.SubjectId
+      ?? subject.subjectID ?? subject.SubjectID ?? subject.classId ?? subject.ClassId
+      ?? subject.classID ?? subject.ClassID,
   }));
 };
 export const getFacultyJoinRequests = () => request('/faculty/join-requests');
