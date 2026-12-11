@@ -309,6 +309,18 @@ export default function MyClasses() {
                 </div>
               )}
 
+              {!loading && !error && subjects?.length > 0 && (
+                <button
+                  style={{ ...s.primaryBtn, ...s.joinAnotherBtn }}
+                  onClick={() => {
+                    setFeedback('');
+                    setShowJoinForm(true);
+                  }}
+                >
+                  + Join another class
+                </button>
+              )}
+
               {error && (
                 <div role="alert" style={s.errorBanner}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -643,6 +655,11 @@ const s = {
     background: '#cbd5e1',
     boxShadow: 'none',
     cursor: 'not-allowed',
+  },
+  joinAnotherBtn: {
+    marginBottom: 16,
+    padding: '13px 16px',
+    fontSize: 14,
   },
   secondaryLink: {
     display: 'inline-flex', alignItems: 'center', gap: 4,
