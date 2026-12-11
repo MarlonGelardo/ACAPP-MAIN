@@ -22,6 +22,9 @@ function MyClasses() {
         <p style={s.sub}>Student · BSIT · Section 1A</p>
         <p style={s.sem}>1st semester · AY 2026–2027</p>
 
+        <button style={s.joinBtn}>+ Join a class</button>
+        <p style={s.hint}>Use the class code shared by your instructor.</p>
+
         {classes.filter(c => c.featured).map(c => (
           <div key={c.code} style={s.featured}>
             <p style={s.featCode}>{c.code} · {c.section}</p>
@@ -44,8 +47,6 @@ function MyClasses() {
           </div>
         ))}
 
-        <button style={s.joinBtn}>+ Join a class</button>
-        <p style={s.hint}>Use the class code shared by your instructor.</p>
         <div style={{ height: 16 }} />
       </div>
     </PhoneShell>
@@ -68,8 +69,8 @@ const s = {
   info: { flex: 1 },
   code: { fontSize: '13px', fontWeight: '600', color: '#0f1419', margin: '0 0 2px' },
   sched: { fontSize: '12px', color: '#6b7280', margin: 0 },
-  joinBtn: { width: '100%', padding: '16px', backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '50px', fontSize: '16px', fontWeight: '700', cursor: 'pointer', marginTop: '20px' },
-  hint: { textAlign: 'center', fontSize: '12px', color: '#6b7280', marginTop: '10px' },
+  joinBtn: { width: '100%', padding: '16px', backgroundColor: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '50px', fontSize: '16px', fontWeight: '700', cursor: 'pointer', margin: '0 0 10px' },
+  hint: { textAlign: 'center', fontSize: '12px', color: '#6b7280', margin: '0 0 16px' },
 };
 
 export default MyClasses;
