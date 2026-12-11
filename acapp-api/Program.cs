@@ -25,6 +25,12 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins")
     .Where(origin => !string.IsNullOrWhiteSpace(origin))
     .Select(origin => origin!)
     .ToArray();
+// Keep the production frontend origin allowed even if the API host's optional
+// Cors__AllowedOrigins setting is missing or stale.
+allowedOrigins = allowedOrigins
+    .Append("https://acappmain.vercel.app")
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
 if (builder.Environment.IsDevelopment())
 {
     allowedOrigins = allowedOrigins.Concat([
